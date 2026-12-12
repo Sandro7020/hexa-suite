@@ -27,6 +27,7 @@ import '../persistence/in_memory_preferences_repository.dart';
 import '../persistence/in_memory_progress_repository.dart';
 import '../persistence/in_memory_saved_session_repository.dart';
 import '../persistence/sqlite_auth_session_repository.dart';
+import '../persistence/sqlite_downloaded_level_store.dart';
 import '../persistence/sqlite_preferences_repository.dart';
 import '../persistence/sqlite_progress_repository.dart';
 import '../persistence/sqlite_saved_session_repository.dart';
@@ -63,9 +64,14 @@ final downloadedLevelMappersProvider = Provider<List<IDownloadedLevelMapper>>((
   return const [HexaFitDownloadedLevelMapper()];
 });
 
-/// Local cache of **Downloaded Level**s (`ADR-0013`). In memory for now.
+/// Local cache of **Downloaded Level**s for offline play (`RNF-15`,
+/// `ADR-0013`). Uses SQLite on mobile/desktop and falls back to volatile
+/// memory on Flutter Web (`ADR-0001`, `ADR-0009`). Override in tests.
 final downloadedLevelStoreProvider = Provider<IDownloadedLevelStore>((ref) {
-  return InMemoryDownloadedLevelStore();
+  if (kIsWeb) {
+    return InMemoryDownloadedLevelStore();
+  }
+  return SqliteDownloadedLevelStore(database: ref.watch(appDatabaseProvider));
 });
 
 /// **Level Catalog**: **Bundled Level**s overlaid by cached **Downloaded

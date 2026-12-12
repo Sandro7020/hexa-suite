@@ -87,7 +87,15 @@ final class _UnreadableStore implements IDownloadedLevelStore {
       Future.error(StateError('cache unreadable'));
 
   @override
-  Future<void> replace(String gameId, List<DownloadedLevel> levels) async {}
+  Future<String?> loadEtag(String gameId) =>
+      Future.error(StateError('cache unreadable'));
+
+  @override
+  Future<void> replace(
+    String gameId,
+    List<DownloadedLevel> levels, {
+    required String? etag,
+  }) async {}
 }
 
 Progress _completed(List<int> levelNumbers) => Progress(
@@ -275,7 +283,7 @@ void main() {
         await store.replace(_fit, [
           DownloadedLevel(levelNumber: 2, version: 9, config: const {}),
           downloadedFitLevel(4),
-        ]);
+        ], etag: null);
         final catalog = _mergedOver(bundledCount: 3, store: store);
 
         // When

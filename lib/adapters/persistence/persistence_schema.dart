@@ -7,7 +7,7 @@ import 'package:hexa/application/auth/profile_ids.dart';
 /// thin `sqflite` infrastructure layer in `lib/infrastructure/persistence/`.
 abstract final class PersistenceSchema {
   /// Relational SQLite schema version passed to `openDatabase`.
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 
   /// Default SQLite database filename under the platform databases directory.
   static const String databaseFileName = 'hexablock.db';
@@ -81,4 +81,23 @@ abstract final class AuthSessionTable {
   static const String colUsername = 'username';
   static const String colEmail = 'email';
   static const String colRole = 'role';
+}
+
+/// Table and column constants for the device-global `downloaded_levels`
+/// SQLite table: cached **Downloaded Level**s keyed by `gameId` and **Level
+/// Number**, with the server `config` stored as received (`ADR-0013`).
+abstract final class DownloadedLevelsTable {
+  static const String tableName = 'downloaded_levels';
+  static const String colGameId = 'game_id';
+  static const String colLevelNumber = 'level_number';
+  static const String colVersion = 'version';
+  static const String colConfigJson = 'config_json';
+}
+
+/// Table and column constants for the device-global `level_catalog_sync`
+/// SQLite table: the last **Level Catalog** `ETag` per `gameId` (`ADR-0013`).
+abstract final class LevelCatalogSyncTable {
+  static const String tableName = 'level_catalog_sync';
+  static const String colGameId = 'game_id';
+  static const String colEtag = 'etag';
 }

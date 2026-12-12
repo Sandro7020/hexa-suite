@@ -6,6 +6,7 @@ import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:hexa/infrastructure/app.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
+import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_progress_repository.dart';
 import 'package:hexa/infrastructure/ui/home/home_screen.dart';
 import 'package:hexa/infrastructure/ui/home/title_screen.dart';
@@ -260,6 +261,9 @@ void main() {
                 savedSessionRepositoryProvider.overrideWithValue(
                   FakeSavedSessionRepository(),
                 ),
+                downloadedLevelStoreProvider.overrideWith(
+                  (ref) => InMemoryDownloadedLevelStore(),
+                ),
                 preferencesRepositoryProvider.overrideWithValue(prefsRepo),
                 audioServiceProvider.overrideWithValue(FakeAudioService()),
               ],
@@ -339,6 +343,9 @@ void main() {
                 ),
                 savedSessionRepositoryProvider.overrideWithValue(
                   FakeSavedSessionRepository(),
+                ),
+                downloadedLevelStoreProvider.overrideWith(
+                  (ref) => InMemoryDownloadedLevelStore(),
                 ),
                 preferencesRepositoryProvider.overrideWithValue(prefsRepo),
                 audioServiceProvider.overrideWithValue(FakeAudioService()),

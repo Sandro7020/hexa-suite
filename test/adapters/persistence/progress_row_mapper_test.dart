@@ -255,7 +255,7 @@ void main() {
         );
 
         // Then
-        expect(PersistenceSchema.databaseVersion, equals(3));
+        expect(PersistenceSchema.databaseVersion, greaterThanOrEqualTo(3));
         expect(dirtyRow[ProgressTable.colPendingSync], equals(1));
         expect(cleanRow[ProgressTable.colPendingSync], equals(0));
         expect(mapper.isPendingSync(dirtyRow), isTrue);

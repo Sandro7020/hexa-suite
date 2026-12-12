@@ -23,6 +23,7 @@ export 'network/progress_list_response_dto.dart';
 export 'network/progress_sync_mapper.dart';
 export 'network/register_request_dto.dart';
 export 'persistence/auth_session_row_mapper.dart';
+export 'persistence/downloaded_level_row_mapper.dart';
 export 'persistence/hexa_lines_session_state_codec.dart';
 export 'persistence/hexa_merge_session_state_codec.dart';
 export 'persistence/level_record_dto.dart';

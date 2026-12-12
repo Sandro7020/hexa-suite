@@ -16,6 +16,7 @@ import 'package:hexa/application/ports/seed_generator.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:hexa/infrastructure/app.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
+import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_progress_repository.dart';
 import 'package:hexa/infrastructure/ui/game/game_screen.dart';
 import 'package:hexa/infrastructure/ui/game/variant_ui_registry.dart';
@@ -87,6 +88,9 @@ final class GameRobot {
             progressRepositoryProvider.overrideWithValue(progressRepository),
           savedSessionRepositoryProvider.overrideWithValue(
             savedSessionRepository ?? FakeSavedSessionRepository(),
+          ),
+          downloadedLevelStoreProvider.overrideWith(
+            (ref) => InMemoryDownloadedLevelStore(),
           ),
           preferencesRepositoryProvider.overrideWithValue(
             preferencesRepository ?? FakePreferencesRepository(),

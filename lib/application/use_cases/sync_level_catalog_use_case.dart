@@ -67,7 +67,7 @@ final class SyncLevelCatalogUseCase
       await _store.replace(gameId, [
         for (final level in response.levels)
           if (_maps(mapper, level)) level,
-      ]);
+      ], etag: response.etag);
     } on NetworkUnavailableException {
       return _result(gameId, LevelCatalogSyncStatus.offline);
     } on Object {
