@@ -19,8 +19,9 @@ old one and mark the old one `superseded by ADR-NNNN`.
 | [0008](0008-variant-agnostic-application-and-presentation-seam.md) | Variant-agnostic application and presentation seam via registered variant adapters | accepted |
 | [0009](0009-local-sqlite-persistence.md) | Local SQLite persistence for Progress and SavedSession with codec registry and Web fallback | accepted |
 | [0010](0010-preferences-and-audio-architecture.md) | Device-global SQLite preferences and Open/Closed SFX audio architecture | accepted |
-| [0011](0011-level-catalog-schema-and-generic-level-list.md) | Single per-`gameId` level catalog document, verified solutions, and a generic level list | accepted |
+| [0011](0011-level-catalog-schema-and-generic-level-list.md) | Single per-`gameId` level catalog document, verified solutions, and a generic level list | accepted; partially superseded by 0013 (server payload shape) |
 | [0012](0012-auth-profile-isolation-and-progress-sync.md) | Application-layer Account/AuthSession, SQLite v3 Profile isolation, and offline-first Progress sync | accepted |
+| [0013](0013-downloaded-levels-merge-and-offline-cache.md) | Downloaded Levels merged by Level Number, cached in SQLite, synced on start, resume and reconnect | accepted |
 
 ## Not yet recorded
 

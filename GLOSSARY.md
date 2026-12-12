@@ -100,6 +100,24 @@ _Avoid_: Session, LoginSession, Token
 A local storage scope isolating **Progress** and **SavedSession** records on the device — either Guest or a specific **Account** — so one **Account**'s data never leaks into another.
 _Avoid_: Workspace, Tenant, Namespace
 
+### Level Catalog
+
+**Level Number**:
+The stable positive ordinal of a **Level** within its **GameVariant**, shared with the server as the **Level**'s identity and never renumbered.
+_Avoid_: Order, Index, Position, Level ID (as identity)
+
+**Bundled Level**:
+A **Level** shipped inside the app, always available offline as the base of the **Level Catalog**.
+_Avoid_: Local Level, Default Level, Built-in Level
+
+**Downloaded Level**:
+A **Level** obtained from the server and kept on the device for offline play, taking the place of the **Bundled Level** with the same **Level Number**.
+_Avoid_: Remote Level, Server Level, Cached Level
+
+**Level Catalog**:
+The ordered set of **Level**s offered for a **GameVariant**, combining **Bundled Level**s and **Downloaded Level**s by **Level Number**, of which only the unbroken run starting at **Level Number** 1 is offered to the player.
+_Avoid_: Level Pack, Level Set, Level List (the list is its presentation)
+
 ### Hexa Lines
 
 **Tray**:
@@ -129,7 +147,7 @@ The target move count and elapsed play time for a `hexa_fit` **Level**, against 
 _Avoid_: Goal, Target, Benchmark
 
 **Level Status**:
-The derived availability of a **Level** for a player — `Locked`, `Available` or `Completed` — computed from **Progress** and **Level** order (the first **Level** is always available; each next one becomes available once the previous is completed), never stored.
+The derived availability of a **Level** for a player — `Locked`, `Available` or `Completed` — computed from **Progress** and **Level Number** (the first **Level** is always available; each next one becomes available once the previous is completed), never stored.
 _Avoid_: LevelState, Unlocked flag, LevelLock
 
 ### Hexa Merge

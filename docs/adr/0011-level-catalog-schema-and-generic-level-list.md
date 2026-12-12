@@ -1,6 +1,9 @@
 # ADR-0011: Single per-`gameId` level catalog document, verified solutions, and a generic level list
 
-- Status: accepted
+- Status: accepted; **partially superseded by [ADR-0013](0013-downloaded-levels-merge-and-offline-cache.md)**:
+  only the sentence "The server payload for RF-013 reuses the same document shape; downloaded
+  levels are appended after existing `order`s and never renumber them (BR-002-3)." Everything
+  else in this ADR remains in force.
 - Date: 2026-12-01
 - Requirements: RF-005, RF-013, RF-028, RF-029, RF-033, UC-002, UC-011, BR-002-1, BR-002-2, BR-002-3
 
