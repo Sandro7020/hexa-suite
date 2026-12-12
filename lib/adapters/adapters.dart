@@ -9,6 +9,7 @@ export 'levels/catalog_level_repository.dart';
 export 'levels/hexa_fit_level_mapper.dart';
 export 'levels/in_memory_fit_level_catalog.dart';
 export 'levels/level_document_source.dart';
+export 'levels/level_id_codec.dart';
 export 'levels/level_mapper.dart';
 export 'network/account_dto.dart';
 export 'network/auth_api_error_mapper.dart';
