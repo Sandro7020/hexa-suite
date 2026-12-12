@@ -27,6 +27,7 @@ final class HomeRobot {
     IAuthSessionRepository? authSessionRepository,
     IAuthApiClient? authApiClient,
     IProgressSyncApiClient? progressSyncApiClient,
+    ILevelCatalogApiClient? levelCatalogApiClient,
     IConnectivityMonitor? connectivityMonitor,
     ISavedSessionRepository? savedSessionRepository,
     Map<String, Map<String, SavedSession<Object?>>>?
@@ -59,6 +60,10 @@ final class HomeRobot {
           if (progressSyncApiClient != null)
             progressSyncApiClientProvider.overrideWithValue(
               progressSyncApiClient,
+            ),
+          if (levelCatalogApiClient != null)
+            levelCatalogApiClientProvider.overrideWithValue(
+              levelCatalogApiClient,
             ),
           if (connectivityMonitor != null)
             connectivityMonitorProvider.overrideWithValue(connectivityMonitor)
@@ -103,7 +108,7 @@ final class HomeRobot {
           if (wrapLevelCatalog != null)
             levelCatalogRepositoryProvider.overrideWith(
               (ref) => wrapLevelCatalog(
-                ref.watch(catalogLevelRepositoryProvider),
+                ref.watch(mergedLevelCatalogRepositoryProvider),
               ),
             ),
           if (clock != null) clockProvider.overrideWithValue(clock),

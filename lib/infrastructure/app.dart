@@ -80,6 +80,9 @@ final class _MainAppState extends ConsumerState<MainApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Download the Level Catalog in the background (RF-013, ADR-0013); the
+    // UI reads the cached or bundled levels meanwhile and never waits.
+    unawaited(ref.read(levelCatalogSyncCoordinatorProvider).onAppStarted());
   }
 
   @override

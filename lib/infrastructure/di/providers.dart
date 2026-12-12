@@ -14,12 +14,15 @@ import '../audio/sound_asset_registry.dart';
 import '../levels/bundled_level_document_source.dart';
 import '../network/api_config.dart';
 import '../network/http_auth_api_client.dart';
+import '../network/http_level_catalog_api_client.dart';
 import '../network/http_progress_sync_api_client.dart';
 import '../network/manual_connectivity_monitor.dart';
 import '../network/unconfigured_auth_api_client.dart';
+import '../network/unconfigured_level_catalog_api_client.dart';
 import '../network/unconfigured_progress_sync_api_client.dart';
 import '../persistence/app_database.dart';
 import '../persistence/in_memory_auth_session_repository.dart';
+import '../persistence/in_memory_downloaded_level_store.dart';
 import '../persistence/in_memory_preferences_repository.dart';
 import '../persistence/in_memory_progress_repository.dart';
 import '../persistence/in_memory_saved_session_repository.dart';
@@ -52,9 +55,33 @@ final catalogLevelRepositoryProvider = Provider<CatalogLevelRepository>((ref) {
   return repository;
 });
 
-/// Generic level catalog port keyed by `gameId` (`ADR-0011`).
+/// Downloaded-level mappers, one per level-based variant whose **Level
+/// Catalog** is synced from the backend (`ADR-0013`).
+final downloadedLevelMappersProvider = Provider<List<IDownloadedLevelMapper>>((
+  ref,
+) {
+  return const [HexaFitDownloadedLevelMapper()];
+});
+
+/// Local cache of **Downloaded Level**s (`ADR-0013`). In memory for now.
+final downloadedLevelStoreProvider = Provider<IDownloadedLevelStore>((ref) {
+  return InMemoryDownloadedLevelStore();
+});
+
+/// **Level Catalog**: **Bundled Level**s overlaid by cached **Downloaded
+/// Level**s with the same **Level Number** (`ADR-0013`).
+final mergedLevelCatalogRepositoryProvider =
+    Provider<MergedLevelCatalogRepository>((ref) {
+      return MergedLevelCatalogRepository(
+        bundled: ref.watch(catalogLevelRepositoryProvider),
+        store: ref.watch(downloadedLevelStoreProvider),
+        mappers: ref.watch(downloadedLevelMappersProvider),
+      );
+    });
+
+/// Generic level catalog port keyed by `gameId` (`ADR-0011`, `ADR-0013`).
 final levelCatalogRepositoryProvider = Provider<ILevelCatalogRepository>((ref) {
-  return ref.watch(catalogLevelRepositoryProvider);
+  return ref.watch(mergedLevelCatalogRepositoryProvider);
 });
 
 /// Composition-root registry of enabled [IGameVariant] factories.
@@ -65,7 +92,7 @@ final gameVariantRegistryProvider = Provider<GameVariantRegistry>((ref) {
     ..register(
       HexaFitFactory(
         catalog: CatalogFitLevelCatalog(
-          repository: ref.watch(catalogLevelRepositoryProvider),
+          repository: ref.watch(mergedLevelCatalogRepositoryProvider),
         ),
       ),
     );
@@ -135,6 +162,44 @@ final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>((ref) {
   ref.onDispose(client.close);
   return client;
 });
+
+/// Outbound public **Level Catalog** API port (`RF-013`, `ADR-0013`).
+///
+/// Activates [HttpLevelCatalogApiClient] when `API_BASE_URL` is a valid
+/// HTTP(S) URL; otherwise falls back to [UnconfiguredLevelCatalogApiClient]
+/// so the **Bundled Level**s stay the whole catalog (`BR-G1`).
+final levelCatalogApiClientProvider = Provider<ILevelCatalogApiClient>((ref) {
+  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
+  if (parsedBaseUrl == null) {
+    return const UnconfiguredLevelCatalogApiClient();
+  }
+  final client = HttpLevelCatalogApiClient(baseUrl: parsedBaseUrl);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Generic **Level Catalog** sync use case (`RF-013`, `ADR-0013`). A changed
+/// catalog invalidates the merged catalog memo, so it applies on next read.
+final syncLevelCatalogUseCaseProvider = Provider<SyncLevelCatalogUseCase>((
+  ref,
+) {
+  final catalog = ref.watch(mergedLevelCatalogRepositoryProvider);
+  return SyncLevelCatalogUseCase(
+    apiClient: ref.watch(levelCatalogApiClientProvider),
+    store: ref.watch(downloadedLevelStoreProvider),
+    mappers: ref.watch(downloadedLevelMappersProvider),
+    onCatalogChanged: catalog.invalidate,
+  );
+});
+
+/// Background **Level Catalog** sync, independent of authentication so
+/// guests get new levels too (`RF-013`, `ADR-0013`).
+final levelCatalogSyncCoordinatorProvider =
+    Provider<LevelCatalogSyncCoordinator>((ref) {
+      return LevelCatalogSyncCoordinator(
+        syncLevelCatalog: ref.watch(syncLevelCatalogUseCaseProvider),
+      );
+    });
 
 /// Pure-Dart device connectivity monitor port (`UC-016 E1`, `AC-016-3`,
 /// `ADR-0001`, `ADR-0012`). Defaults to [ManualConnectivityMonitor] with zero

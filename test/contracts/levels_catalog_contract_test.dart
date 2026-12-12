@@ -1,0 +1,203 @@
+import 'dart:convert';
+
+import 'package:hexa/application/application.dart';
+import 'package:hexa/infrastructure/network/http_level_catalog_api_client.dart';
+import 'package:hexa/infrastructure/network/unconfigured_level_catalog_api_client.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:test/test.dart';
+
+import '../_support/fixtures/downloaded_fit_levels.dart';
+
+const _seedEtag = 'W/"levels-hexa_fit-15-1"';
+
+HttpLevelCatalogApiClient _client(MockClient mock) => HttpLevelCatalogApiClient(
+  baseUrl: Uri.parse('http://localhost:3000'),
+  client: mock,
+);
+
+http.Response _json(String body, {int status = 200, String? etag}) =>
+    http.Response(
+      body,
+      status,
+      headers: <String, String>{
+        'content-type': 'application/json; charset=utf-8',
+        'etag': ?etag,
+      },
+    );
+
+void main() {
+  group('GET /api/v1/levels?gameId= HTTP contract', () {
+    test('should_send_public_get_with_game_id_query_and_accept_json_when_fetching_catalog', () async {
+      // Given
+      late http.Request captured;
+      final apiClient = _client(
+        MockClient((request) async {
+          captured = request;
+          return _json('[]');
+        }),
+      );
+
+      // When
+      await apiClient.fetchCatalog('hexa_fit');
+
+      // Then
+      expect(captured.method, 'GET');
+      expect(
+        captured.url,
+        Uri.parse('http://localhost:3000/api/v1/levels?gameId=hexa_fit'),
+      );
+      expect(captured.headers['accept'], contains('application/json'));
+      expect(captured.headers.containsKey('authorization'), isFalse);
+    });
+
+    test(
+      'should_parse_seed_levels_and_etag_when_backend_returns_200',
+      () async {
+        // Given
+        final apiClient = _client(
+          MockClient(
+            (_) async => _json(seedLevelsResponseBody(), etag: _seedEtag),
+          ),
+        );
+
+        // When
+        final response = await apiClient.fetchCatalog('hexa_fit');
+
+        // Then
+        expect(response.etag, _seedEtag);
+        expect(
+          response.levels.map((level) => level.levelNumber),
+          List<int>.generate(15, (i) => i + 1),
+        );
+        final first = response.levels.first;
+        expect(first.version, 1);
+        expect(first.config['parMoves'], 4);
+        expect((first.config['figure']! as Map)['cells'], hasLength(8));
+      },
+    );
+
+    test(
+      'should_keep_only_levels_of_requested_game_when_response_mixes_game_ids',
+      () async {
+        // Given
+        final body = jsonEncode([
+          {
+            'gameId': 'hexa_fit',
+            'levelNumber': 1,
+            'difficulty': 'EASY',
+            'version': 2,
+            'config': downloadedFitConfig(),
+          },
+          {
+            'gameId': 'hexa_other',
+            'levelNumber': 2,
+            'difficulty': 'EASY',
+            'version': 1,
+            'config': downloadedFitConfig(),
+          },
+        ]);
+        final apiClient = _client(MockClient((_) async => _json(body)));
+
+        // When
+        final response = await apiClient.fetchCatalog('hexa_fit');
+
+        // Then
+        expect(response.levels.map((level) => level.levelNumber), [1]);
+        expect(response.levels.single.version, 2);
+      },
+    );
+
+    test(
+      'should_throw_network_unavailable_when_backend_returns_malformed_body',
+      () async {
+        // Given
+        final apiClient = _client(
+          MockClient((_) async => _json('{"not":"an array"}')),
+        );
+
+        // When / Then
+        await expectLater(
+          apiClient.fetchCatalog('hexa_fit'),
+          throwsA(isA<NetworkUnavailableException>()),
+        );
+      },
+    );
+
+    final malformedItems = <String, Object?>{
+      'item_is_not_an_object': 'hexa_fit',
+      'level_number_is_missing': {
+        'gameId': 'hexa_fit',
+        'version': 1,
+        'config': <String, Object?>{},
+      },
+      'level_number_is_below_one': {
+        'gameId': 'hexa_fit',
+        'levelNumber': 0,
+        'version': 1,
+        'config': <String, Object?>{},
+      },
+      'version_is_not_an_integer': {
+        'gameId': 'hexa_fit',
+        'levelNumber': 1,
+        'version': '1',
+        'config': <String, Object?>{},
+      },
+      'config_is_not_an_object': {
+        'gameId': 'hexa_fit',
+        'levelNumber': 1,
+        'version': 1,
+        'config': <Object?>[],
+      },
+    };
+    for (final MapEntry(key: reason, value: item) in malformedItems.entries) {
+      group(reason, () {
+        test(
+          'should_throw_network_unavailable_when_level_envelope_is_malformed',
+          () async {
+            // Given
+            final apiClient = _client(
+              MockClient((_) async => _json(jsonEncode([item]))),
+            );
+
+            // When / Then
+            await expectLater(
+              apiClient.fetchCatalog('hexa_fit'),
+              throwsA(isA<NetworkUnavailableException>()),
+            );
+          },
+        );
+      });
+    }
+
+    test(
+      'should_throw_network_unavailable_when_backend_returns_server_error',
+      () async {
+        // Given
+        final apiClient = _client(
+          MockClient((_) async => _json('{}', status: 503)),
+        );
+
+        // When / Then
+        await expectLater(
+          apiClient.fetchCatalog('hexa_fit'),
+          throwsA(isA<NetworkUnavailableException>()),
+        );
+      },
+    );
+
+    test(
+      'should_throw_network_unavailable_when_api_base_url_is_not_configured',
+      () async {
+        // Given
+        const apiClient = UnconfiguredLevelCatalogApiClient();
+
+        // When / Then
+        await expectLater(
+          apiClient.fetchCatalog('hexa_fit'),
+          throwsA(isA<NetworkUnavailableException>()),
+        );
+      },
+    );
+  });
+}
