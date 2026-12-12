@@ -51,6 +51,6 @@ abstract interface class ILevelCatalogApiClient {
   ///
   /// Throws `NetworkUnavailableException` when offline, on transport errors,
   /// timeouts, `429`, `5xx` or a malformed response, and
-  /// `ApiValidationException` when the backend rejects the request (`400`).
+  /// `ApiValidationException` when the backend rejects the request (`400`, `422`).
   Future<LevelCatalogFetch> fetchCatalog(String gameId, {String? etag});
 }

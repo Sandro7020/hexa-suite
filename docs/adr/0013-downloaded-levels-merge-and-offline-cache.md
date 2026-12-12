@@ -52,7 +52,8 @@ changed by this decision. The server seeds the same 15 levels that ship in the a
   | Outcome | Effect |
   |---|---|
   | `200 []` | Authoritative: clears that game's cache, so only **Bundled Level**s remain |
-  | Network error, timeout, `429`, `5xx` | Leaves cache and ETag untouched |
+  | Network error, timeout, `429`, `5xx`, malformed body | Leaves cache and ETag untouched; reported as `offline` |
+  | `400`, `422` | Leaves cache and ETag untouched; reported as `failed` and logged as an error, since retrying the same request cannot succeed |
   | `304` | No-op |
   | `200` with any skipped level | ETag is **not** stored, so the next sync does a full GET (works around the weak ETag) |
 
@@ -65,8 +66,9 @@ changed by this decision. The server seeds the same 15 levels that ship in the a
   and the cache invalidates its memo after a sync that changed something. A running game
   is never altered, and the level list picks up the new catalog the next time it loads.
 - **Real connectivity regain.** `connectivity_plus` is added behind `IConnectivityMonitor`
-  in `infrastructure/`, replacing the `ManualConnectivityMonitor` stub that never emitted
-  in production. ADR-0012 avoids *unnecessary* native plugins. This one is necessary for
+  in `infrastructure/`. It replaces the `ManualConnectivityMonitor` stub, which never emitted
+  in production, on Android (the target platform) and Web (the development target, ADR-0001).
+  Other platforms keep the stub. ADR-0012 avoids *unnecessary* native plugins. This one is necessary for
   the explicit "sync on reconnect" requirement (UC-016, RF-013), and it also completes
   progress sync.
 
