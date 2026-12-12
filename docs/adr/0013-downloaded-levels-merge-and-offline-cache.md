@@ -52,7 +52,8 @@ changed by this decision. The server seeds the same 15 levels that ship in the a
   | Outcome | Effect |
   |---|---|
   | `200 []` | Authoritative: clears that game's cache, so only **Bundled Level**s remain |
-  | Network error, timeout, `429`, `5xx`, malformed body | Leaves cache and ETag untouched; reported as `offline` |
+  | Network error, timeout, `429`, `5xx`, body that is not a JSON array | Leaves cache and ETag untouched; reported as `offline` |
+  | An entry with an unreadable envelope (no string `gameId`, positive integer `levelNumber`, integer `version` or object `config`) | Skipped like an invalid level; the other entries still apply and the ETag is not stored |
   | `400`, `422` | Leaves cache and ETag untouched; reported as `failed` and logged as an error, since retrying the same request cannot succeed |
   | `304` | No-op |
   | `200` with any skipped level | ETag is **not** stored, so the next sync does a full GET (works around the weak ETag) |

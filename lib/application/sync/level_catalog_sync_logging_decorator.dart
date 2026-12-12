@@ -36,9 +36,11 @@ final class LevelCatalogSyncLoggingDecorator implements ISyncLevelCatalog {
   void _log(LevelCatalogSyncResult result) {
     final gameId = result.gameId;
     for (final skip in result.skipped) {
+      final what = skip.levelNumber == null
+          ? 'an entry without a readable Level Number'
+          : 'level ${skip.levelNumber}';
       _logger.warning(
-        'Level catalog sync of $gameId skipped level ${skip.levelNumber}: '
-        '${skip.reason}',
+        'Level catalog sync of $gameId skipped $what: ${skip.reason}',
       );
     }
     switch (result.status) {

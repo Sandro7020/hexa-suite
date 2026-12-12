@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hexa/adapters/levels/catalog_level_repository.dart';
 import 'package:hexa/adapters/levels/hexa_fit_downloaded_level_mapper.dart';
 import 'package:hexa/adapters/levels/hexa_fit_level_mapper.dart';
@@ -6,7 +8,10 @@ import 'package:hexa/adapters/levels/merged_level_catalog_repository.dart';
 import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:hexa/domain/variants/hexa_fit/hexa_fit.dart';
+import 'package:hexa/infrastructure/network/http_level_catalog_api_client.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 
 import '../_support/fakes/fake_level_catalog_api_client.dart';
@@ -607,5 +612,128 @@ void main() {
       expect(result.skipped.map((skip) => skip.levelNumber), [5]);
       expect(invalidations, 1);
     });
+  });
+
+  group('Malformed level entries over HTTP (ADR-0013, #67)', () {
+    Map<String, Object?> wireLevel(int levelNumber, {int version = 1}) => {
+      'gameId': _fit,
+      'levelNumber': levelNumber,
+      'difficulty': 1,
+      'version': version,
+      'config': downloadedFitConfig(),
+    };
+
+    /// Real HTTP client, use case and merged catalog over an in-memory store,
+    /// answering each request with the next body of [bodies].
+    ({
+      SyncLevelCatalogUseCase sync,
+      MergedLevelCatalogRepository catalog,
+      List<String?> sentEtags,
+    })
+    httpSync({required int bundledCount, required List<List<Object?>> bodies}) {
+      final sentEtags = <String?>[];
+      var call = 0;
+      final api = HttpLevelCatalogApiClient(
+        baseUrl: Uri.parse('http://localhost:3000'),
+        client: MockClient((request) async {
+          sentEtags.add(request.headers['If-None-Match']);
+          return http.Response(
+            jsonEncode(bodies[call++]),
+            200,
+            headers: {'content-type': 'application/json', 'etag': _etag},
+          );
+        }),
+      );
+      final store = InMemoryDownloadedLevelStore();
+      final catalog = _mergedOver(bundledCount: bundledCount, store: store);
+      return (
+        sync: SyncLevelCatalogUseCase(
+          apiClient: api,
+          store: store,
+          mappers: const [HexaFitDownloadedLevelMapper()],
+          onCatalogChanged: catalog.invalidate,
+        ),
+        catalog: catalog,
+        sentEtags: sentEtags,
+      );
+    }
+
+    test(
+      'should_skip_only_that_entry_and_store_the_rest_when_an_entry_has_no_level_number',
+      () async {
+        // Given — 3 Bundled Levels; the server sends 1, 3 and 4 plus an
+        // entry with no levelNumber
+        final harness = httpSync(
+          bundledCount: 3,
+          bodies: [
+            [
+              wireLevel(1),
+              {'gameId': _fit, 'version': 1, 'config': downloadedFitConfig()},
+              wireLevel(3),
+              wireLevel(4),
+            ],
+            [wireLevel(1)],
+          ],
+        );
+
+        // When
+        final result = await harness.sync(_fit);
+
+        // Then — the download is applied; only the entry is skipped
+        expect(result.status, LevelCatalogSyncStatus.updated);
+        expect(result.skipped, hasLength(1));
+        expect(result.skipped.single.levelNumber, isNull);
+        expect(result.skipped.single.reason, isNotEmpty);
+        final levels = await harness.catalog.listLevels(_fit);
+        expect(levels.map((level) => level.levelId), [
+          _id(1),
+          _id(2),
+          _id(3),
+          _id(4),
+        ]);
+
+        // When — the next sync runs
+        await harness.sync(_fit);
+
+        // Then — no ETag was kept, so it does a full download
+        expect(harness.sentEtags, [null, null]);
+      },
+    );
+
+    test(
+      'should_keep_the_last_valid_copy_when_an_entry_with_a_readable_level_number_is_malformed',
+      () async {
+        // Given — level 4 (Par 7) was downloaded; its next envelope has a
+        // non-integer version
+        final harness = httpSync(
+          bundledCount: 3,
+          bodies: [
+            [
+              {...wireLevel(4), 'config': downloadedFitConfig(parMoves: 7)},
+            ],
+            [
+              wireLevel(1),
+              {...wireLevel(4), 'version': '2'},
+            ],
+          ],
+        );
+        await harness.sync(_fit);
+
+        // When
+        final result = await harness.sync(_fit);
+
+        // Then — level 4 keeps its last valid content
+        expect(result.skipped.map((skip) => skip.levelNumber), [4]);
+        expect(
+          (await harness.catalog.listLevels(_fit)).map((level) => level.levelId),
+          [_id(1), _id(2), _id(3), _id(4)],
+        );
+        await harness.catalog.findLevel(_fit, _id(4));
+        expect(
+          (harness.catalog.cachedGoals(_fit, _id(4))! as FitLevelGoals).parMoves,
+          7,
+        );
+      },
+    );
   });
 }

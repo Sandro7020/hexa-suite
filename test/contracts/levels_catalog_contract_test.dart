@@ -177,47 +177,81 @@ void main() {
       },
     );
 
-    final malformedItems = <String, Object?>{
-      'item_is_not_an_object': 'hexa_fit',
-      'level_number_is_missing': {
-        'gameId': 'hexa_fit',
-        'version': 1,
-        'config': <String, Object?>{},
-      },
-      'level_number_is_below_one': {
-        'gameId': 'hexa_fit',
-        'levelNumber': 0,
-        'version': 1,
-        'config': <String, Object?>{},
-      },
-      'version_is_not_an_integer': {
-        'gameId': 'hexa_fit',
-        'levelNumber': 1,
-        'version': '1',
-        'config': <String, Object?>{},
-      },
-      'config_is_not_an_object': {
-        'gameId': 'hexa_fit',
-        'levelNumber': 1,
-        'version': 1,
-        'config': <Object?>[],
-      },
+    // Each malformed entry, with the Level Number the client can still read
+    // from it (null when the number itself is unreadable).
+    final malformedItems = <String, (Object?, int?)>{
+      'item_is_not_an_object': ('hexa_fit', null),
+      'game_id_is_missing': (
+        {'levelNumber': 2, 'version': 1, 'config': <String, Object?>{}},
+        2,
+      ),
+      'level_number_is_missing': (
+        {'gameId': 'hexa_fit', 'version': 1, 'config': <String, Object?>{}},
+        null,
+      ),
+      'level_number_is_below_one': (
+        {
+          'gameId': 'hexa_fit',
+          'levelNumber': 0,
+          'version': 1,
+          'config': <String, Object?>{},
+        },
+        null,
+      ),
+      'version_is_not_an_integer': (
+        {
+          'gameId': 'hexa_fit',
+          'levelNumber': 2,
+          'version': '1',
+          'config': <String, Object?>{},
+        },
+        2,
+      ),
+      'config_is_not_an_object': (
+        {
+          'gameId': 'hexa_fit',
+          'levelNumber': 2,
+          'version': 1,
+          'config': <Object?>[],
+        },
+        2,
+      ),
     };
-    for (final MapEntry(key: reason, value: item) in malformedItems.entries) {
+    for (final MapEntry(key: reason, value: (item, levelNumber))
+        in malformedItems.entries) {
       group(reason, () {
         test(
-          'should_throw_network_unavailable_when_level_envelope_is_malformed',
+          'should_reject_only_that_entry_and_keep_the_others_when_one_level_envelope_is_malformed',
           () async {
-            // Given
+            // Given — a valid level 1 next to one malformed entry
             final apiClient = _client(
-              MockClient((_) async => _json(jsonEncode([item]))),
+              MockClient(
+                (_) async => _json(
+                  jsonEncode([
+                    {
+                      'gameId': 'hexa_fit',
+                      'levelNumber': 1,
+                      'difficulty': 1,
+                      'version': 1,
+                      'config': <String, Object?>{'figure': <String, Object?>{}},
+                    },
+                    item,
+                  ]),
+                  etag: _seedEtag,
+                ),
+              ),
             );
 
-            // When / Then
-            await expectLater(
-              apiClient.fetchCatalog('hexa_fit'),
-              throwsA(isA<NetworkUnavailableException>()),
-            );
+            // When
+            final response =
+                await apiClient.fetchCatalog('hexa_fit') as LevelCatalogResponse;
+
+            // Then
+            expect(response.levels.map((level) => level.levelNumber), [1]);
+            expect(response.rejected, hasLength(1));
+            expect(response.rejected.single.levelNumber, levelNumber);
+            expect(response.rejected.single.reason, isNotEmpty);
+            expect(response.etag, _seedEtag);
           },
         );
       });

@@ -18,6 +18,20 @@ final class DownloadedLevel {
   String toString() => 'DownloadedLevel($levelNumber, version: $version)';
 }
 
+/// A served entry whose envelope (`gameId`, `levelNumber`, `version`,
+/// `config`) could not be read. It is skipped like any invalid level, without
+/// failing the rest of the download (ADR-0013).
+final class RejectedLevelEntry {
+  /// The entry's **Level Number** when it is readable, otherwise `null`.
+  final int? levelNumber;
+  final String reason;
+
+  const RejectedLevelEntry({required this.levelNumber, required this.reason});
+
+  @override
+  String toString() => 'RejectedLevelEntry($levelNumber, $reason)';
+}
+
 /// Outcome of one Level Catalog fetch: [LevelCatalogNotModified] or
 /// [LevelCatalogResponse] (ADR-0013).
 sealed class LevelCatalogFetch {
@@ -31,13 +45,19 @@ final class LevelCatalogNotModified extends LevelCatalogFetch {
 }
 
 /// The backend served the active levels of one `gameId` ordered by **Level
-/// Number** (possibly none), and the response `ETag` if any.
+/// Number** (possibly none), the entries whose envelope could not be read,
+/// and the response `ETag` if any.
 final class LevelCatalogResponse extends LevelCatalogFetch {
   final List<DownloadedLevel> levels;
+  final List<RejectedLevelEntry> rejected;
   final String? etag;
 
-  LevelCatalogResponse({required Iterable<DownloadedLevel> levels, this.etag})
-    : levels = List<DownloadedLevel>.unmodifiable(levels);
+  LevelCatalogResponse({
+    required Iterable<DownloadedLevel> levels,
+    Iterable<RejectedLevelEntry> rejected = const <RejectedLevelEntry>[],
+    this.etag,
+  }) : levels = List<DownloadedLevel>.unmodifiable(levels),
+       rejected = List<RejectedLevelEntry>.unmodifiable(rejected);
 }
 
 /// Outbound public Level Catalog API port (RF-013, ADR-0013). No
@@ -49,8 +69,11 @@ abstract interface class ILevelCatalogApiClient {
   /// Fetches the active levels of [gameId], sending [etag] (the one stored
   /// with the cache) as `If-None-Match` when given.
   ///
+  /// An entry with an unreadable envelope is returned in
+  /// [LevelCatalogResponse.rejected] instead of failing the response.
+  ///
   /// Throws `NetworkUnavailableException` when offline, on transport errors,
-  /// timeouts, `429`, `5xx` or a malformed response, and
+  /// timeouts, `429`, `5xx` or a body that is not a JSON array, and
   /// `ApiValidationException` when the backend rejects the request (`400`, `422`).
   Future<LevelCatalogFetch> fetchCatalog(String gameId, {String? etag});
 }

@@ -22,7 +22,7 @@ void main() {
     final downloaded = LevelCatalogResponseMapper.decode(
       seedLevelsResponseBody(),
       gameId: 'hexa_fit',
-    );
+    ).levels;
     const mapper = HexaFitDownloadedLevelMapper();
 
     // When

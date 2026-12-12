@@ -55,11 +55,13 @@ final class HttpLevelCatalogApiClient implements ILevelCatalogApiClient {
       );
     }
     try {
+      final decoded = LevelCatalogResponseMapper.decode(
+        response.body,
+        gameId: gameId,
+      );
       return LevelCatalogResponse(
-        levels: LevelCatalogResponseMapper.decode(
-          response.body,
-          gameId: gameId,
-        ),
+        levels: decoded.levels,
+        rejected: decoded.rejected,
         etag: response.headers['etag'],
       );
     } on FormatException {

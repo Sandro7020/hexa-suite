@@ -26,11 +26,13 @@ enum LevelCatalogSyncStatus {
   unsupported,
 }
 
-/// A served **Downloaded Level** that failed validation and was not stored
-/// (ADR-0013): its last valid cached copy, the **Bundled Level** or a gap
-/// stands in for it.
+/// A served **Downloaded Level** that failed validation, or a served entry
+/// whose envelope could not be read, and was not stored (ADR-0013): its last
+/// valid cached copy, the **Bundled Level** or a gap stands in for it.
 final class SkippedLevel {
-  final int levelNumber;
+  /// The skipped entry's **Level Number**, or `null` when even that could not
+  /// be read.
+  final int? levelNumber;
   final String reason;
 
   const SkippedLevel({required this.levelNumber, required this.reason});
@@ -53,7 +55,8 @@ final class LevelCatalogSyncResult {
   final String gameId;
   final LevelCatalogSyncStatus status;
 
-  /// Served levels that failed validation, ordered by **Level Number**.
+  /// Served levels or entries that failed validation, ordered by **Level
+  /// Number**, entries without a readable number last.
   final List<SkippedLevel> skipped;
 
   const LevelCatalogSyncResult({
@@ -90,8 +93,9 @@ abstract interface class ISyncLevelCatalog
 /// - `200 []`: the cache and `ETag` are cleared, so only **Bundled Level**s
 ///   remain;
 /// - `200` with levels: valid levels are stored and numbers no longer
-///   served are removed. An invalid level is [SkippedLevel]: its last valid
-///   cached copy is kept if any. The `ETag` is stored only when nothing was
+///   served are removed. An invalid level, or an entry whose envelope could
+///   not be read, is a [SkippedLevel]: its last valid cached copy is kept if
+///   its Level Number is known, and the rest of the download still applies. The `ETag` is stored only when nothing was
 ///   skipped, so the next sync is a full download;
 /// - a failure leaves the cache and `ETag` untouched.
 ///
@@ -128,8 +132,8 @@ final class SyncLevelCatalogUseCase implements ISyncLevelCatalog {
       switch (fetch) {
         case LevelCatalogNotModified():
           return _result(gameId, LevelCatalogSyncStatus.unchanged);
-        case LevelCatalogResponse(:final levels, :final etag):
-          applied = await _apply(gameId, mapper, levels, etag);
+        case LevelCatalogResponse(:final levels, :final rejected, :final etag):
+          applied = await _apply(gameId, mapper, levels, rejected, etag);
       }
     } on NetworkUnavailableException {
       return _result(gameId, LevelCatalogSyncStatus.offline);
@@ -147,38 +151,51 @@ final class SyncLevelCatalogUseCase implements ISyncLevelCatalog {
   }
 
   /// Stores the valid [served] levels (falling back to the last valid cached
-  /// copy of each invalid one) and reports the skips and whether the cached
-  /// levels changed.
+  /// copy of each invalid level and of each [rejected] entry with a known
+  /// Level Number) and reports the skips and whether the cached levels
+  /// changed.
   Future<_Applied> _apply(
     String gameId,
     IDownloadedLevelMapper mapper,
     List<DownloadedLevel> served,
+    List<RejectedLevelEntry> rejected,
     String? etag,
   ) async {
     final cachedLevels = await _store.load(gameId);
     final cached = {for (final level in cachedLevels) level.levelNumber: level};
-    final kept = <DownloadedLevel>[];
+    final kept = <int, DownloadedLevel>{};
     final skipped = <SkippedLevel>[];
+    void skip(int? levelNumber, String reason) {
+      skipped.add(SkippedLevel(levelNumber: levelNumber, reason: reason));
+      final lastValid = levelNumber == null ? null : cached[levelNumber];
+      if (lastValid != null && _rejection(mapper, lastValid) == null) {
+        kept.putIfAbsent(lastValid.levelNumber, () => lastValid);
+      }
+    }
+
     for (final level in served) {
       final reason = _rejection(mapper, level);
       if (reason == null) {
-        kept.add(level);
-        continue;
-      }
-      skipped.add(SkippedLevel(levelNumber: level.levelNumber, reason: reason));
-      final lastValid = cached[level.levelNumber];
-      if (lastValid != null && _rejection(mapper, lastValid) == null) {
-        kept.add(lastValid);
+        kept[level.levelNumber] = level;
+      } else {
+        skip(level.levelNumber, reason);
       }
     }
+    for (final entry in rejected) {
+      skip(entry.levelNumber, entry.reason);
+    }
+    skipped.sort(
+      (a, b) => (a.levelNumber ?? 1 << 30).compareTo(b.levelNumber ?? 1 << 30),
+    );
+    final keptLevels = kept.values.toList();
     await _store.replace(
       gameId,
-      kept,
+      keptLevels,
       etag: served.isEmpty || skipped.isNotEmpty ? null : etag,
     );
     return (
       skipped: List<SkippedLevel>.unmodifiable(skipped),
-      changed: !_sameLevels(cachedLevels, kept),
+      changed: !_sameLevels(cachedLevels, keptLevels),
     );
   }
 

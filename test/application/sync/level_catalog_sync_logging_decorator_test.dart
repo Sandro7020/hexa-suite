@@ -83,6 +83,38 @@ void main() {
       verifyNever(() => logger.error(any()));
     });
 
+    test(
+      'should_log_the_skipped_entry_without_a_number_when_its_level_number_is_unreadable',
+      () async {
+        // Given
+        final result = _result(
+          LevelCatalogSyncStatus.updated,
+          skipped: const [
+            SkippedLevel(
+              levelNumber: null,
+              reason: 'Missing or invalid "levelNumber"',
+            ),
+          ],
+        );
+
+        // When
+        await decorate(result)('hexa_fit');
+
+        // Then
+        final message =
+            verify(() => logger.warning(captureAny())).captured.single as String;
+        expect(
+          message,
+          allOf(
+            contains('hexa_fit'),
+            contains('without a readable Level Number'),
+            contains('levelNumber'),
+          ),
+        );
+        expect(message, isNot(contains('null')));
+      },
+    );
+
     test('should_log_warning_with_game_id_when_sync_is_offline', () async {
       // Given
       final result = _result(LevelCatalogSyncStatus.offline);
