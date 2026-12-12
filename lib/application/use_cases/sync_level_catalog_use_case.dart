@@ -71,6 +71,15 @@ final class LevelCatalogSyncResult {
       'skipped: $skipped)';
 }
 
+/// Syncs the **Level Catalog** of one `gameId` (RF-013, ADR-0013): the port
+/// the background coordinator runs, implemented by [SyncLevelCatalogUseCase]
+/// and its AOP decorators.
+abstract interface class ISyncLevelCatalog
+    implements IUseCase<String, LevelCatalogSyncResult> {
+  /// The `gameId`s that can be synced.
+  Iterable<String> get gameIds;
+}
+
 /// Generic use case downloading the **Level Catalog** of one `gameId` into
 /// the local cache (RF-013, ADR-0013). Runs for guests and signed-in players
 /// alike (the endpoint is public).
@@ -88,8 +97,7 @@ final class LevelCatalogSyncResult {
 ///
 /// Never throws. [onCatalogChanged] fires after the cache changed so readers
 /// pick it up on their next read; a running game is never altered.
-final class SyncLevelCatalogUseCase
-    implements IUseCase<String, LevelCatalogSyncResult> {
+final class SyncLevelCatalogUseCase implements ISyncLevelCatalog {
   final ILevelCatalogApiClient _apiClient;
   final IDownloadedLevelStore _store;
   final Map<String, IDownloadedLevelMapper> _mappers;
@@ -102,7 +110,7 @@ final class SyncLevelCatalogUseCase
     this._onCatalogChanged,
   }) : _mappers = {for (final mapper in mappers) mapper.gameId: mapper};
 
-  /// The `gameId`s this use case can sync.
+  @override
   Iterable<String> get gameIds => _mappers.keys;
 
   @override

@@ -12,6 +12,7 @@ import 'package:hexa/domain/variants/hexa_merge/hexa_merge.dart';
 import '../audio/audioplayers_audio_service.dart';
 import '../audio/sound_asset_registry.dart';
 import '../levels/bundled_level_document_source.dart';
+import '../logging/developer_logger.dart';
 import '../network/api_config.dart';
 import '../network/http_auth_api_client.dart';
 import '../network/http_level_catalog_api_client.dart';
@@ -184,17 +185,22 @@ final levelCatalogApiClientProvider = Provider<ILevelCatalogApiClient>((ref) {
   return client;
 });
 
-/// Generic **Level Catalog** sync use case (`RF-013`, `ADR-0013`). A changed
-/// catalog invalidates the merged catalog memo, so it applies on next read.
-final syncLevelCatalogUseCaseProvider = Provider<SyncLevelCatalogUseCase>((
-  ref,
-) {
+/// Developer log for AOP decorators (`RNF-08`); players never see it.
+final loggerProvider = Provider<ILogger>((ref) => DeveloperLogger());
+
+/// Generic **Level Catalog** sync use case (`RF-013`, `ADR-0013`), wrapped
+/// by the logging decorator. A changed catalog invalidates the merged
+/// catalog memo, so it applies on next read.
+final syncLevelCatalogUseCaseProvider = Provider<ISyncLevelCatalog>((ref) {
   final catalog = ref.watch(mergedLevelCatalogRepositoryProvider);
-  return SyncLevelCatalogUseCase(
-    apiClient: ref.watch(levelCatalogApiClientProvider),
-    store: ref.watch(downloadedLevelStoreProvider),
-    mappers: ref.watch(downloadedLevelMappersProvider),
-    onCatalogChanged: catalog.invalidate,
+  return LevelCatalogSyncLoggingDecorator(
+    inner: SyncLevelCatalogUseCase(
+      apiClient: ref.watch(levelCatalogApiClientProvider),
+      store: ref.watch(downloadedLevelStoreProvider),
+      mappers: ref.watch(downloadedLevelMappersProvider),
+      onCatalogChanged: catalog.invalidate,
+    ),
+    logger: ref.watch(loggerProvider),
   );
 });
 

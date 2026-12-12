@@ -11,7 +11,7 @@ import '../use_cases/sync_level_catalog_use_case.dart';
 /// download. Callers trigger it `unawaited`, so the UI never waits for it,
 /// and it never throws: each `gameId` reports its own result.
 final class LevelCatalogSyncCoordinator {
-  final SyncLevelCatalogUseCase _syncLevelCatalog;
+  final ISyncLevelCatalog _syncLevelCatalog;
   Future<List<LevelCatalogSyncResult>>? _inFlight;
 
   LevelCatalogSyncCoordinator({required this._syncLevelCatalog});
