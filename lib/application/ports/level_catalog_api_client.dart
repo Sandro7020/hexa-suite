@@ -18,9 +18,21 @@ final class DownloadedLevel {
   String toString() => 'DownloadedLevel($levelNumber, version: $version)';
 }
 
-/// Result of a successful Level Catalog fetch: the server's levels of one
-/// `gameId` ordered by **Level Number**, and the response `ETag` if any.
-final class LevelCatalogResponse {
+/// Outcome of one Level Catalog fetch: [LevelCatalogNotModified] or
+/// [LevelCatalogResponse] (ADR-0013).
+sealed class LevelCatalogFetch {
+  const LevelCatalogFetch();
+}
+
+/// The backend answered `304 Not Modified` to the stored `ETag`: the cached
+/// **Downloaded Level**s are still current.
+final class LevelCatalogNotModified extends LevelCatalogFetch {
+  const LevelCatalogNotModified();
+}
+
+/// The backend served the active levels of one `gameId` ordered by **Level
+/// Number** (possibly none), and the response `ETag` if any.
+final class LevelCatalogResponse extends LevelCatalogFetch {
   final List<DownloadedLevel> levels;
   final String? etag;
 
@@ -34,9 +46,11 @@ final class LevelCatalogResponse {
 /// Implemented in `lib/infrastructure/network/` via `package:http` when
 /// `API_BASE_URL` is configured, or an explicit offline fallback when unset.
 abstract interface class ILevelCatalogApiClient {
-  /// Fetches the active levels of [gameId].
+  /// Fetches the active levels of [gameId], sending [etag] (the one stored
+  /// with the cache) as `If-None-Match` when given.
   ///
-  /// Throws `NetworkUnavailableException` when offline, on transport or
-  /// non-success HTTP errors, or when the response is malformed.
-  Future<LevelCatalogResponse> fetchCatalog(String gameId);
+  /// Throws `NetworkUnavailableException` when offline, on transport errors,
+  /// timeouts, `429`, `5xx` or a malformed response, and
+  /// `ApiValidationException` when the backend rejects the request (`400`).
+  Future<LevelCatalogFetch> fetchCatalog(String gameId, {String? etag});
 }

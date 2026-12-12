@@ -16,6 +16,7 @@ import '../_support/fixtures/downloaded_fit_levels.dart';
 import '../_support/fixtures/fit_level_document.dart';
 
 const _fit = 'hexa_fit';
+const _etag = 'W/"levels-hexa_fit-4-1"';
 
 String _id(int levelNumber) => LevelIdCodec.formatLevelId(_fit, levelNumber);
 
@@ -25,6 +26,7 @@ String _id(int levelNumber) => LevelIdCodec.formatLevelId(_fit, levelNumber);
 final class _CatalogHarness {
   final FakeLevelCatalogApiClient api;
   final FakeProgressRepository progress;
+  final InMemoryDownloadedLevelStore store = InMemoryDownloadedLevelStore();
   late final MergedLevelCatalogRepository catalog;
   late final SyncLevelCatalogUseCase sync;
   late final LoadLevelListUseCase loadLevelList;
@@ -33,10 +35,13 @@ final class _CatalogHarness {
   _CatalogHarness({
     required int bundledCount,
     List<DownloadedLevel> served = const [],
+    String? etag,
     Progress? fitProgress,
-  }) : api = FakeLevelCatalogApiClient(levelsByGameId: {_fit: served}),
+  }) : api = FakeLevelCatalogApiClient(
+         levelsByGameId: {_fit: served},
+         servedEtag: etag,
+       ),
        progress = FakeProgressRepository(initial: {_fit: ?fitProgress}) {
-    final store = InMemoryDownloadedLevelStore();
     const mappers = [HexaFitDownloadedLevelMapper()];
     catalog = MergedLevelCatalogRepository(
       bundled: CatalogLevelRepository(
@@ -57,6 +62,15 @@ final class _CatalogHarness {
       progressRepository: progress,
     );
     locateLevel = LocateLevelUseCase(catalogRepository: catalog);
+  }
+
+  /// Serves [levels] with [etag] on the next sync.
+  void serve(List<DownloadedLevel> levels, {String? etag}) {
+    api
+      ..levelsByGameId[_fit] = levels
+      ..servedEtag = etag
+      ..notModified = false
+      ..error = null;
   }
 
   Future<List<String>> levelIds() async => [
@@ -97,6 +111,12 @@ final class _UnreadableStore implements IDownloadedLevelStore {
     required String? etag,
   }) async {}
 }
+
+DownloadedLevel _invalidLevel(int levelNumber) => DownloadedLevel(
+  levelNumber: levelNumber,
+  version: 2,
+  config: downloadedFitConfig(pieces: const []),
+);
 
 Progress _completed(List<int> levelNumbers) => Progress(
   gameId: _fit,
@@ -359,5 +379,233 @@ void main() {
         expect(await harness.levelIds(), [_id(1), _id(2), _id(3), _id(4)]);
       },
     );
+
+    test('should_send_stored_etag_and_keep_catalog_when_server_answers_not_modified', () async {
+      // Given — a first sync stored levels 1–4 and their ETag
+      final harness = _CatalogHarness(
+        bundledCount: 3,
+        served: [for (var n = 1; n <= 4; n++) downloadedFitLevel(n)],
+        etag: _etag,
+      );
+      await harness.sync(_fit);
+      harness.api.notModified = true;
+
+      // When
+      final result = await harness.sync(_fit);
+
+      // Then
+      expect(harness.api.sentEtags, [null, _etag]);
+      expect(result.status, LevelCatalogSyncStatus.unchanged);
+      expect(result.catalogChanged, isFalse);
+      expect(await harness.levelIds(), [_id(1), _id(2), _id(3), _id(4)]);
+      await harness.sync(_fit);
+      expect(harness.api.sentEtags.last, _etag);
+    });
+
+    test('should_clear_cache_and_etag_and_serve_bundled_levels_when_server_serves_empty_catalog', () async {
+      // Given — a first sync stored levels 1–4 and their ETag
+      final harness = _CatalogHarness(
+        bundledCount: 3,
+        served: [for (var n = 1; n <= 4; n++) downloadedFitLevel(n)],
+        etag: _etag,
+      );
+      await harness.sync(_fit);
+      harness.serve(const [], etag: 'W/"levels-hexa_fit-0-0"');
+
+      // When
+      final result = await harness.sync(_fit);
+      await harness.sync(_fit);
+
+      // Then — only Bundled Levels remain and no ETag is sent next time
+      expect(result.status, LevelCatalogSyncStatus.updated);
+      expect(await harness.store.load(_fit), isEmpty);
+      expect(await harness.levelIds(), [_id(1), _id(2), _id(3)]);
+      expect(harness.api.sentEtags.last, isNull);
+    });
+
+    test('should_keep_last_valid_cached_level_and_report_skip_when_server_serves_it_invalid', () async {
+      // Given — a first sync cached a valid level 4 with its own Par
+      final harness = _CatalogHarness(
+        bundledCount: 3,
+        served: [downloadedFitLevel(4, parMoves: 7, parSeconds: 90)],
+        etag: _etag,
+      );
+      await harness.sync(_fit);
+      harness.serve([
+        downloadedFitLevel(1),
+        _invalidLevel(4),
+      ], etag: 'W/"levels-hexa_fit-4-2"');
+
+      // When
+      final result = await harness.sync(_fit);
+
+      // Then — level 4 keeps its last valid content; the skip is reported
+      expect(result.status, LevelCatalogSyncStatus.updated);
+      expect(result.skipped.map((skip) => skip.levelNumber), [4]);
+      expect(result.skipped.single.reason, isNotEmpty);
+      expect(await harness.levelIds(), [_id(1), _id(2), _id(3), _id(4)]);
+      await harness.catalog.findLevel(_fit, _id(4));
+      expect(
+        harness.catalog.cachedGoals(_fit, _id(4)),
+        FitLevelGoals(parMoves: 7, parTime: const Duration(seconds: 90)),
+      );
+    });
+
+    test(
+      'should_not_send_etag_on_next_sync_when_a_level_was_skipped',
+      () async {
+        // Given — level 2 is served invalid along with an ETag
+        final harness = _CatalogHarness(
+          bundledCount: 3,
+          served: [downloadedFitLevel(1), _invalidLevel(2)],
+          etag: _etag,
+        );
+        await harness.sync(_fit);
+
+        // When
+        await harness.sync(_fit);
+
+        // Then — the next request is a full GET
+        expect(harness.api.sentEtags, [null, null]);
+      },
+    );
+
+    final failures = <String, (Object, LevelCatalogSyncStatus)>{
+      'network_unavailable_timeout_429_5xx_or_malformed_json': (
+        const NetworkUnavailableException(),
+        LevelCatalogSyncStatus.offline,
+      ),
+      'request_rejected_with_400': (
+        const ApiValidationException(),
+        LevelCatalogSyncStatus.failed,
+      ),
+    };
+    for (final MapEntry(key: reason, value: (error, status))
+        in failures.entries) {
+      group(reason, () {
+        test(
+          'should_keep_cached_levels_and_etag_when_download_fails',
+          () async {
+            // Given — a first sync stored levels 1–4 and their ETag
+            final harness = _CatalogHarness(
+              bundledCount: 3,
+              served: [for (var n = 1; n <= 4; n++) downloadedFitLevel(n)],
+              etag: _etag,
+            );
+            await harness.sync(_fit);
+            harness.api.error = error;
+
+            // When
+            final result = await harness.sync(_fit);
+
+            // Then
+            expect(result.status, status);
+            expect(result.catalogChanged, isFalse);
+            expect(await harness.levelIds(), [_id(1), _id(2), _id(3), _id(4)]);
+            await harness.sync(_fit);
+            expect(harness.api.sentEtags.last, _etag);
+          },
+        );
+      });
+    }
+
+    test(
+      'should_remove_level_and_keep_its_progress_when_server_stops_serving_it',
+      () async {
+        // Given — level 4 was downloaded and completed
+        final harness = _CatalogHarness(
+          bundledCount: 3,
+          served: [for (var n = 1; n <= 4; n++) downloadedFitLevel(n)],
+          fitProgress: _completed([1, 2, 3, 4]),
+        );
+        await harness.sync(_fit);
+        harness.serve([for (var n = 1; n <= 3; n++) downloadedFitLevel(n)]);
+
+        // When
+        await harness.sync(_fit);
+
+        // Then
+        expect(await harness.levelIds(), [_id(1), _id(2), _id(3)]);
+        expect((await harness.store.load(_fit)).map((l) => l.levelNumber), [
+          1,
+          2,
+          3,
+        ]);
+        final progress = await harness.progress.get(_fit);
+        expect(progress!.levelRecords.keys, contains(_id(4)));
+      },
+    );
+
+    test('should_keep_bundled_level_when_server_serves_it_invalid_and_none_is_cached', () async {
+      // Given
+      final harness = _CatalogHarness(
+        bundledCount: 3,
+        served: [_invalidLevel(2)],
+      );
+
+      // When
+      final result = await harness.sync(_fit);
+
+      // Then — Bundled level 2 and its Par stay
+      expect(result.skipped.map((skip) => skip.levelNumber), [2]);
+      expect(await harness.levelIds(), [_id(1), _id(2), _id(3)]);
+      expect(
+        harness.catalog.cachedGoals(_fit, _id(2)),
+        FitLevelGoals(parMoves: 3, parTime: const Duration(seconds: 30)),
+      );
+    });
+
+    test(
+      'should_hide_levels_after_gap_and_show_them_again_when_gap_is_filled',
+      () async {
+        // Given — level 4 is served invalid with nothing to fall back on
+        final harness = _CatalogHarness(
+          bundledCount: 3,
+          served: [_invalidLevel(4), downloadedFitLevel(5)],
+        );
+        await harness.sync(_fit);
+        final withGap = await harness.levelIds();
+
+        // When — the server fixes level 4
+        harness.serve([downloadedFitLevel(4), downloadedFitLevel(5)]);
+        await harness.sync(_fit);
+
+        // Then — 5 was hidden, not renumbered, and reappears
+        expect(withGap, [_id(1), _id(2), _id(3)]);
+        expect(await harness.levelIds(), [
+          _id(1),
+          _id(2),
+          _id(3),
+          _id(4),
+          _id(5),
+        ]);
+      },
+    );
+
+    test('should_report_unchanged_and_keep_memoized_catalog_when_full_download_serves_same_levels', () async {
+      // Given — a skip cleared the ETag, so the next sync is a full GET
+      var invalidations = 0;
+      final harness = _CatalogHarness(
+        bundledCount: 3,
+        served: [downloadedFitLevel(4), _invalidLevel(5)],
+        etag: _etag,
+      );
+      final sync = SyncLevelCatalogUseCase(
+        apiClient: harness.api,
+        store: harness.store,
+        mappers: const [HexaFitDownloadedLevelMapper()],
+        onCatalogChanged: (_) => invalidations++,
+      );
+      await sync(_fit);
+
+      // When — the server serves the same levels again
+      final result = await sync(_fit);
+
+      // Then
+      expect(result.status, LevelCatalogSyncStatus.unchanged);
+      expect(result.catalogChanged, isFalse);
+      expect(result.skipped.map((skip) => skip.levelNumber), [5]);
+      expect(invalidations, 1);
+    });
   });
 }

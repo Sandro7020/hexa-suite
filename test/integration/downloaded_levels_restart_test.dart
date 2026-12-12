@@ -65,7 +65,7 @@ void main() {
               downloadedFitLevel(4),
             ],
           },
-          etag: _etag,
+          servedEtag: _etag,
         );
         await _AppRun(tables, online).sync(_fit);
 

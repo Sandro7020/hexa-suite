@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../auth/auth_exceptions.dart';
 import '../ports/downloaded_level_mapper.dart';
 import '../ports/downloaded_level_store.dart';
@@ -6,8 +8,13 @@ import 'use_case.dart';
 
 /// How one Level Catalog sync of a `gameId` ended.
 enum LevelCatalogSyncStatus {
-  /// The **Downloaded Level**s were stored; the catalog changes on next read.
+  /// The cached **Downloaded Level**s changed; the catalog changes on next
+  /// read.
   updated,
+
+  /// The backend answered `304 Not Modified` or served what is already
+  /// cached; the catalog is the same.
+  unchanged,
 
   /// The backend is unreachable or unconfigured; the cache is untouched.
   offline,
@@ -19,26 +26,68 @@ enum LevelCatalogSyncStatus {
   unsupported,
 }
 
+/// A served **Downloaded Level** that failed validation and was not stored
+/// (ADR-0013): its last valid cached copy, the **Bundled Level** or a gap
+/// stands in for it.
+final class SkippedLevel {
+  final int levelNumber;
+  final String reason;
+
+  const SkippedLevel({required this.levelNumber, required this.reason});
+
+  @override
+  bool operator ==(Object other) =>
+      other is SkippedLevel &&
+      other.levelNumber == levelNumber &&
+      other.reason == reason;
+
+  @override
+  int get hashCode => Object.hash(levelNumber, reason);
+
+  @override
+  String toString() => 'SkippedLevel($levelNumber, $reason)';
+}
+
 /// Output of [SyncLevelCatalogUseCase].
 final class LevelCatalogSyncResult {
   final String gameId;
   final LevelCatalogSyncStatus status;
 
-  const LevelCatalogSyncResult({required this.gameId, required this.status});
+  /// Served levels that failed validation, ordered by **Level Number**.
+  final List<SkippedLevel> skipped;
+
+  const LevelCatalogSyncResult({
+    required this.gameId,
+    required this.status,
+    this.skipped = const <SkippedLevel>[],
+  });
+
+  /// Whether the cache changed, so the catalog differs on the next read.
+  bool get catalogChanged => status == LevelCatalogSyncStatus.updated;
 
   @override
-  String toString() => 'LevelCatalogSyncResult($gameId, $status)';
+  String toString() =>
+      'LevelCatalogSyncResult($gameId, $status, '
+      'skipped: $skipped)';
 }
 
 /// Generic use case downloading the **Level Catalog** of one `gameId` into
 /// the local cache (RF-013, ADR-0013). Runs for guests and signed-in players
 /// alike (the endpoint is public).
 ///
-/// Only `gameId`s with a registered [IDownloadedLevelMapper] are synced, and
-/// only levels that map are stored. Never throws: failures are reported in
-/// the result and leave the cache untouched. [onCatalogChanged] fires after
-/// the cache changed so readers pick it up on their next read; a running
-/// game is never altered.
+/// Only `gameId`s with a registered [IDownloadedLevelMapper] are synced.
+/// Each outcome is handled as ADR-0013 decides:
+/// - `304`: nothing changes ([LevelCatalogSyncStatus.unchanged]);
+/// - `200 []`: the cache and `ETag` are cleared, so only **Bundled Level**s
+///   remain;
+/// - `200` with levels: valid levels are stored and numbers no longer
+///   served are removed. An invalid level is [SkippedLevel]: its last valid
+///   cached copy is kept if any. The `ETag` is stored only when nothing was
+///   skipped, so the next sync is a full download;
+/// - a failure leaves the cache and `ETag` untouched.
+///
+/// Never throws. [onCatalogChanged] fires after the cache changed so readers
+/// pick it up on their next read; a running game is never altered.
 final class SyncLevelCatalogUseCase
     implements IUseCase<String, LevelCatalogSyncResult> {
   final ILevelCatalogApiClient _apiClient;
@@ -62,32 +111,100 @@ final class SyncLevelCatalogUseCase
     if (mapper == null) {
       return _result(gameId, LevelCatalogSyncStatus.unsupported);
     }
+    final _Applied applied;
     try {
-      final response = await _apiClient.fetchCatalog(gameId);
-      await _store.replace(gameId, [
-        for (final level in response.levels)
-          if (_maps(mapper, level)) level,
-      ], etag: response.etag);
+      final fetch = await _apiClient.fetchCatalog(
+        gameId,
+        etag: await _store.loadEtag(gameId),
+      );
+      switch (fetch) {
+        case LevelCatalogNotModified():
+          return _result(gameId, LevelCatalogSyncStatus.unchanged);
+        case LevelCatalogResponse(:final levels, :final etag):
+          applied = await _apply(gameId, mapper, levels, etag);
+      }
     } on NetworkUnavailableException {
       return _result(gameId, LevelCatalogSyncStatus.offline);
     } on Object {
       return _result(gameId, LevelCatalogSyncStatus.failed);
     }
-    _onCatalogChanged?.call(gameId);
-    return _result(gameId, LevelCatalogSyncStatus.updated);
+    if (applied.changed) _onCatalogChanged?.call(gameId);
+    return _result(
+      gameId,
+      applied.changed
+          ? LevelCatalogSyncStatus.updated
+          : LevelCatalogSyncStatus.unchanged,
+      skipped: applied.skipped,
+    );
   }
 
-  static bool _maps(IDownloadedLevelMapper mapper, DownloadedLevel level) {
+  /// Stores the valid [served] levels (falling back to the last valid cached
+  /// copy of each invalid one) and reports the skips and whether the cached
+  /// levels changed.
+  Future<_Applied> _apply(
+    String gameId,
+    IDownloadedLevelMapper mapper,
+    List<DownloadedLevel> served,
+    String? etag,
+  ) async {
+    final cachedLevels = await _store.load(gameId);
+    final cached = {for (final level in cachedLevels) level.levelNumber: level};
+    final kept = <DownloadedLevel>[];
+    final skipped = <SkippedLevel>[];
+    for (final level in served) {
+      final reason = _rejection(mapper, level);
+      if (reason == null) {
+        kept.add(level);
+        continue;
+      }
+      skipped.add(SkippedLevel(levelNumber: level.levelNumber, reason: reason));
+      final lastValid = cached[level.levelNumber];
+      if (lastValid != null && _rejection(mapper, lastValid) == null) {
+        kept.add(lastValid);
+      }
+    }
+    await _store.replace(
+      gameId,
+      kept,
+      etag: served.isEmpty || skipped.isNotEmpty ? null : etag,
+    );
+    return (
+      skipped: List<SkippedLevel>.unmodifiable(skipped),
+      changed: !_sameLevels(cachedLevels, kept),
+    );
+  }
+
+  /// Whether [a] and [b] hold the same levels, regardless of order.
+  static bool _sameLevels(List<DownloadedLevel> a, List<DownloadedLevel> b) {
+    if (a.length != b.length) return false;
+    String key(DownloadedLevel level) =>
+        '${level.levelNumber}:${level.version}:${jsonEncode(level.config)}';
+    final keys = {for (final level in a) key(level)};
+    return b.every((level) => keys.contains(key(level)));
+  }
+
+  /// Why [mapper] rejects [level], or `null` when it maps.
+  static String? _rejection(
+    IDownloadedLevelMapper mapper,
+    DownloadedLevel level,
+  ) {
     try {
       mapper.map(level);
-      return true;
-    } on Object {
-      return false;
+      return null;
+    } on FormatException catch (error) {
+      return error.message;
+    } on Object catch (error) {
+      return error.toString();
     }
   }
 
   static LevelCatalogSyncResult _result(
     String gameId,
-    LevelCatalogSyncStatus status,
-  ) => LevelCatalogSyncResult(gameId: gameId, status: status);
+    LevelCatalogSyncStatus status, {
+    List<SkippedLevel> skipped = const <SkippedLevel>[],
+  }) =>
+      LevelCatalogSyncResult(gameId: gameId, status: status, skipped: skipped);
 }
+
+/// What [SyncLevelCatalogUseCase] applied from one served catalog.
+typedef _Applied = ({List<SkippedLevel> skipped, bool changed});

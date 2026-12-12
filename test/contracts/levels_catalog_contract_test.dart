@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:hexa/application/application.dart';
@@ -52,6 +53,56 @@ void main() {
     });
 
     test(
+      'should_send_stored_etag_as_if_none_match_when_one_is_given',
+      () async {
+        // Given
+        late http.Request captured;
+        final apiClient = _client(
+          MockClient((request) async {
+            captured = request;
+            return _json('[]');
+          }),
+        );
+
+        // When
+        await apiClient.fetchCatalog('hexa_fit', etag: _seedEtag);
+
+        // Then
+        expect(captured.headers['if-none-match'], _seedEtag);
+      },
+    );
+
+    test('should_not_send_if_none_match_when_no_etag_is_stored', () async {
+      // Given
+      late http.Request captured;
+      final apiClient = _client(
+        MockClient((request) async {
+          captured = request;
+          return _json('[]');
+        }),
+      );
+
+      // When
+      await apiClient.fetchCatalog('hexa_fit');
+
+      // Then
+      expect(captured.headers.containsKey('if-none-match'), isFalse);
+    });
+
+    test('should_report_not_modified_when_backend_returns_304', () async {
+      // Given
+      final apiClient = _client(
+        MockClient((_) async => http.Response('', 304)),
+      );
+
+      // When
+      final result = await apiClient.fetchCatalog('hexa_fit', etag: _seedEtag);
+
+      // Then
+      expect(result, isA<LevelCatalogNotModified>());
+    });
+
+    test(
       'should_parse_seed_levels_and_etag_when_backend_returns_200',
       () async {
         // Given
@@ -62,7 +113,8 @@ void main() {
         );
 
         // When
-        final response = await apiClient.fetchCatalog('hexa_fit');
+        final response =
+            await apiClient.fetchCatalog('hexa_fit') as LevelCatalogResponse;
 
         // Then
         expect(response.etag, _seedEtag);
@@ -100,7 +152,8 @@ void main() {
         final apiClient = _client(MockClient((_) async => _json(body)));
 
         // When
-        final response = await apiClient.fetchCatalog('hexa_fit');
+        final response =
+            await apiClient.fetchCatalog('hexa_fit') as LevelCatalogResponse;
 
         // Then
         expect(response.levels.map((level) => level.levelNumber), [1]);
@@ -170,12 +223,56 @@ void main() {
       });
     }
 
+    for (final status in [429, 500, 503]) {
+      group('HTTP $status', () {
+        test('should_throw_network_unavailable_when_backend_is_rate_limited_or_failing', () async {
+          // Given
+          final apiClient = _client(
+            MockClient((_) async => _json('{}', status: status)),
+          );
+
+          // When / Then
+          await expectLater(
+            apiClient.fetchCatalog('hexa_fit'),
+            throwsA(isA<NetworkUnavailableException>()),
+          );
+        });
+      });
+    }
+
+    for (final status in [400, 422]) {
+      group('HTTP $status', () {
+        test(
+          'should_throw_api_validation_when_backend_rejects_request',
+          () async {
+            // Given — standard error envelope for an unknown gameId
+            final apiClient = _client(
+              MockClient(
+                (_) async => _json(
+                  '{"statusCode":$status,"message":"Unknown gameId"}',
+                  status: status,
+                ),
+              ),
+            );
+
+            // When / Then
+            await expectLater(
+              apiClient.fetchCatalog('hexa_unknown'),
+              throwsA(isA<ApiValidationException>()),
+            );
+          },
+        );
+      });
+    }
+
     test(
-      'should_throw_network_unavailable_when_backend_returns_server_error',
+      'should_throw_network_unavailable_when_backend_does_not_answer_in_time',
       () async {
-        // Given
-        final apiClient = _client(
-          MockClient((_) async => _json('{}', status: 503)),
+        // Given — a response that never arrives
+        final apiClient = HttpLevelCatalogApiClient(
+          baseUrl: Uri.parse('http://localhost:3000'),
+          client: MockClient((_) => Completer<http.Response>().future),
+          timeout: const Duration(milliseconds: 10),
         );
 
         // When / Then
@@ -183,6 +280,25 @@ void main() {
           apiClient.fetchCatalog('hexa_fit'),
           throwsA(isA<NetworkUnavailableException>()),
         );
+      },
+    );
+
+    test(
+      'should_return_empty_level_list_with_etag_when_backend_serves_no_levels',
+      () async {
+        // Given
+        const emptyEtag = 'W/"levels-hexa_fit-0-0"';
+        final apiClient = _client(
+          MockClient((_) async => _json('[]', etag: emptyEtag)),
+        );
+
+        // When
+        final response =
+            await apiClient.fetchCatalog('hexa_fit') as LevelCatalogResponse;
+
+        // Then
+        expect(response.levels, isEmpty);
+        expect(response.etag, emptyEtag);
       },
     );
 

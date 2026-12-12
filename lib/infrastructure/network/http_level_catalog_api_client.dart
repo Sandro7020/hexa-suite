@@ -25,7 +25,7 @@ final class HttpLevelCatalogApiClient implements ILevelCatalogApiClient {
        _ownsClient = client == null;
 
   @override
-  Future<LevelCatalogResponse> fetchCatalog(String gameId) async {
+  Future<LevelCatalogFetch> fetchCatalog(String gameId, {String? etag}) async {
     final uri = HttpClientSupport.resolveEndpoint(
       _baseUrl,
       '/api/v1/levels',
@@ -33,11 +33,22 @@ final class HttpLevelCatalogApiClient implements ILevelCatalogApiClient {
     final response = await HttpClientSupport.send(
       () => _client.get(
         uri,
-        headers: const <String, String>{'Accept': 'application/json'},
+        headers: <String, String>{
+          'Accept': 'application/json',
+          'If-None-Match': ?etag,
+        },
       ),
       timeout: _timeout,
     );
 
+    if (response.statusCode == 304) {
+      return const LevelCatalogNotModified();
+    }
+    if (response.statusCode == 400 || response.statusCode == 422) {
+      throw ApiValidationException(
+        message: 'Level catalog request rejected (HTTP ${response.statusCode})',
+      );
+    }
     if (response.statusCode != 200) {
       throw NetworkUnavailableException(
         'Level catalog request failed (HTTP ${response.statusCode})',

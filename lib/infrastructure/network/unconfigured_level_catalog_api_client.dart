@@ -8,7 +8,7 @@ final class UnconfiguredLevelCatalogApiClient
   const UnconfiguredLevelCatalogApiClient();
 
   @override
-  Future<LevelCatalogResponse> fetchCatalog(String gameId) async {
+  Future<LevelCatalogFetch> fetchCatalog(String gameId, {String? etag}) async {
     throw const NetworkUnavailableException(
       'Backend API_BASE_URL is not configured',
     );
