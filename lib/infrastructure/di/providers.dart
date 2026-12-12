@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hexa/adapters/adapters.dart';
 import 'package:hexa/application/application.dart';
@@ -14,6 +15,7 @@ import '../audio/sound_asset_registry.dart';
 import '../levels/bundled_level_document_source.dart';
 import '../logging/developer_logger.dart';
 import '../network/api_config.dart';
+import '../network/connectivity_plus_monitor.dart';
 import '../network/http_auth_api_client.dart';
 import '../network/http_level_catalog_api_client.dart';
 import '../network/http_progress_sync_api_client.dart';
@@ -213,12 +215,15 @@ final levelCatalogSyncCoordinatorProvider =
       );
     });
 
-/// Pure-Dart device connectivity monitor port (`UC-016 E1`, `AC-016-3`,
-/// `ADR-0001`, `ADR-0012`). Defaults to [ManualConnectivityMonitor] with zero
-/// native platform plugins; override in tests or swap with a platform adapter
-/// later without changing application logic.
+/// Device connectivity monitor port (`UC-016 E1`, `AC-016-3`, `ADR-0012`,
+/// `ADR-0013`). Uses [ConnectivityPlusMonitor] on Android and web, where the
+/// progress and level syncs re-run on reconnect, and the idle
+/// [ManualConnectivityMonitor] elsewhere. Disposed with the provider.
 final connectivityMonitorProvider = Provider<IConnectivityMonitor>((ref) {
-  final monitor = ManualConnectivityMonitor();
+  final IConnectivityMonitor monitor =
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android
+      ? ConnectivityPlusMonitor.platform()
+      : ManualConnectivityMonitor();
   ref.onDispose(() {
     unawaited(monitor.dispose());
   });
