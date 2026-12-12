@@ -4,6 +4,7 @@ import 'package:hexa/application/application.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
 
+import '../../_support/fakes/fake_connectivity_monitor.dart';
 import '../../_support/fakes/fake_level_catalog_api_client.dart';
 
 /// Hand-written logger recording each message with its severity.
@@ -31,6 +32,11 @@ void main() {
               error: const NetworkUnavailableException(),
             ),
           ),
+          connectivityMonitorProvider.overrideWith((ref) {
+            final monitor = FakeConnectivityMonitor();
+            ref.onDispose(monitor.dispose);
+            return monitor;
+          }),
           downloadedLevelStoreProvider.overrideWith(
             (ref) => InMemoryDownloadedLevelStore(),
           ),

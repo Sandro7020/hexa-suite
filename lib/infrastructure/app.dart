@@ -95,6 +95,7 @@ final class _MainAppState extends ConsumerState<MainApp>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(syncCoordinatorProvider).onAppResumed());
+      unawaited(ref.read(levelCatalogSyncCoordinatorProvider).onAppResumed());
     }
   }
 

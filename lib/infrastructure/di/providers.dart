@@ -207,12 +207,17 @@ final syncLevelCatalogUseCaseProvider = Provider<ISyncLevelCatalog>((ref) {
 });
 
 /// Background **Level Catalog** sync, independent of authentication so
-/// guests get new levels too (`RF-013`, `ADR-0013`).
+/// guests get new levels too. Runs on app start, on resume and when the
+/// connectivity monitor reports a regain (`RF-013`, `ADR-0013`). Disposed
+/// with the provider.
 final levelCatalogSyncCoordinatorProvider =
     Provider<LevelCatalogSyncCoordinator>((ref) {
-      return LevelCatalogSyncCoordinator(
+      final coordinator = LevelCatalogSyncCoordinator(
         syncLevelCatalog: ref.watch(syncLevelCatalogUseCaseProvider),
+        connectivityMonitor: ref.watch(connectivityMonitorProvider),
       );
+      ref.onDispose(coordinator.dispose);
+      return coordinator;
     });
 
 /// Device connectivity monitor port (`UC-016 E1`, `AC-016-3`, `ADR-0012`,

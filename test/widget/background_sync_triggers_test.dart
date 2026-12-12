@@ -11,10 +11,14 @@ import 'package:material_ui/material_ui.dart';
 import '../_support/fakes/fake_auth_api_client.dart';
 import '../_support/fakes/fake_auth_session_repository.dart';
 import '../_support/fakes/fake_connectivity_monitor.dart';
+import '../_support/fakes/fake_level_catalog_api_client.dart';
 import '../_support/fakes/fake_progress_sync_api_client.dart';
 import '../_support/fakes/fake_seed_generator.dart';
+import '../_support/fixtures/downloaded_fit_levels.dart';
+import '../_support/fixtures/fit_level_document.dart';
 import '../_support/robots/auth_robot.dart';
 import '../_support/robots/game_robot.dart';
+import '../_support/robots/home_robot.dart';
 
 /// 4-cell Y-shaped piece that fits once at `(0, 0)` on a radius-1 board
 /// (7 cells), completes zero lines, and triggers immediate `GameStatus.lost`
@@ -33,6 +37,17 @@ VariantUiRegistry _defeatUiRegistry() {
   );
   return VariantUiRegistry()..register(HexaLinesUiAdapter(factory: factory));
 }
+
+const _fitGameId = 'hexa_fit';
+
+/// Bundled document with Hexa Fit levels 1 to 3.
+final String _threeBundledFitLevels = fitLevelDocument([
+  for (var n = 1; n <= 3; n++) fitLevelEntry('hexa_fit_0$n', n),
+]);
+
+List<DownloadedLevel> _downloadedFitLevels(int count) => [
+  for (var n = 1; n <= count; n++) downloadedFitLevel(n),
+];
 
 void main() {
   const aliceSession = AuthSession(
@@ -411,6 +426,99 @@ void main() {
         );
         expect(robot.home.sessionExpiredBanner, findsOneWidget);
         expect(find.text('Session expired'), findsOneWidget);
+      },
+    );
+  });
+
+  group('Background Level Catalog sync triggers (RF-013, ADR-0013)', () {
+    testWidgets(
+      'should_list_bundled_levels_before_the_start_sync_completes_when_guest_opens_hexa_fit',
+      (tester) async {
+        // Given — a guest; the server publishes level 4 but has not answered
+        final api = FakeLevelCatalogApiClient(
+          levelsByGameId: {_fitGameId: _downloadedFitLevels(4)},
+          holdResponses: true,
+        );
+        final robot = HomeRobot(tester);
+        await robot.pumpApp(
+          levelDocument: _threeBundledFitLevels,
+          levelCatalogApiClient: api,
+          locale: const Locale('en'),
+        );
+
+        // When — the guest opens Hexa Fit while the start sync is in flight
+        await robot.tapVariant(_fitGameId);
+
+        // Then — the start sync was requested and the UI did not wait for it
+        expect(api.requestedGameIds, [_fitGameId]);
+        expect(robot.levelTile('hexa_fit_03'), findsOneWidget);
+        expect(robot.levelTile('hexa_fit_04'), findsNothing);
+
+        // Teardown — let the held download finish before the test ends
+        api.release();
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'should_download_newly_published_levels_when_guest_app_resumes',
+      (tester) async {
+        // Given — a guest synced 3 levels on start; level 4 is published later
+        final api = FakeLevelCatalogApiClient(
+          levelsByGameId: {_fitGameId: _downloadedFitLevels(3)},
+        );
+        final robot = GameRobot(tester);
+        await robot.home.pumpApp(
+          levelDocument: _threeBundledFitLevels,
+          levelCatalogApiClient: api,
+          locale: const Locale('en'),
+        );
+        api.levelsByGameId[_fitGameId] = _downloadedFitLevels(4);
+
+        // When — the app goes to the background and returns
+        await robot.sendAppToBackground();
+        await robot.bringAppToForeground();
+        await robot.home.tapVariant(_fitGameId);
+
+        // Then — level 4 was downloaded on resume and is listed
+        expect(api.requestedGameIds, [_fitGameId, _fitGameId]);
+        expect(
+          robot.home.levelStatus('hexa_fit_04', LevelStatus.locked),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'should_download_levels_when_guest_regains_connectivity_after_an_offline_start',
+      (tester) async {
+        // Given — a guest starts offline, so only the Bundled Levels exist
+        final api = FakeLevelCatalogApiClient(
+          levelsByGameId: {_fitGameId: _downloadedFitLevels(4)},
+          error: const NetworkUnavailableException(),
+        );
+        final connectivity = FakeConnectivityMonitor();
+        addTearDown(connectivity.dispose);
+        final robot = HomeRobot(tester);
+        await robot.pumpApp(
+          levelDocument: _threeBundledFitLevels,
+          levelCatalogApiClient: api,
+          connectivityMonitor: connectivity,
+          locale: const Locale('en'),
+        );
+
+        // When — connectivity is regained
+        api.error = null;
+        connectivity.emitOnline();
+        await tester.pumpAndSettle();
+        await robot.tapVariant(_fitGameId);
+
+        // Then — the Level Catalog was downloaded and level 4 is listed
+        expect(api.requestedGameIds, [_fitGameId, _fitGameId]);
+        expect(
+          robot.levelStatus('hexa_fit_04', LevelStatus.locked),
+          findsOneWidget,
+        );
       },
     );
   });
