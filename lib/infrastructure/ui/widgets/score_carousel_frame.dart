@@ -58,8 +58,9 @@ final class ScoreCarouselReel {
   }
 }
 
-/// Pure, deterministic frame snapshot for a per-digit upward-rolling score
-/// carousel transitioning from `fromScore` to `toScore`.
+/// Pure, deterministic frame snapshot for a per-digit rolling odometer
+/// carousel transitioning from `fromScore` to `toScore` (upward on increase,
+/// or downward when [allowReverse] is enabled and `toScore < fromScore`).
 @immutable
 final class ScoreCarouselFrame {
   static const int _maxExactSteps = 10;
@@ -68,23 +69,38 @@ final class ScoreCarouselFrame {
 
   final List<ScoreCarouselReel> reels;
   final double progress;
+  final bool isReverse;
 
-  const ScoreCarouselFrame({required this.reels, required this.progress});
+  const ScoreCarouselFrame({
+    required this.reels,
+    required this.progress,
+    this.isReverse = false,
+  });
 
   /// Computes all digit reels (most-significant to least-significant) for a
   /// transition from [fromScore] to [toScore] at linear animation [progress]
   /// (`0.0..1.0`).
+  ///
+  /// When [allowReverse] is `true` and `0 <= toScore < fromScore`, computes
+  /// downward-rolling reels with [isReverse] set to `true`.
   factory ScoreCarouselFrame.compute({
     required int fromScore,
     required int toScore,
     required double progress,
+    bool allowReverse = false,
   }) {
     final clamped = progress.clamp(0.0, 1.0);
     final toStr = '$toScore';
+    final isDecreasing =
+        allowReverse && fromScore >= 0 && toScore >= 0 && toScore < fromScore;
 
-    if (fromScore < 0 || toScore <= fromScore || clamped >= 1.0) {
+    if (fromScore < 0 ||
+        toScore < 0 ||
+        clamped >= 1.0 ||
+        (!isDecreasing && toScore <= fromScore)) {
       return ScoreCarouselFrame(
         progress: clamped,
+        isReverse: isDecreasing,
         reels: List<ScoreCarouselReel>.unmodifiable(<ScoreCarouselReel>[
           for (var i = 0; i < toStr.length; i++)
             ScoreCarouselReel.atProgress(<String?>[toStr[i]], 1.0),
@@ -93,6 +109,42 @@ final class ScoreCarouselFrame {
     }
 
     final fromStr = '$fromScore';
+    if (isDecreasing) {
+      final columnCount = fromStr.length;
+      final lengthDiff = columnCount - toStr.length;
+      final reels = <ScoreCarouselReel>[];
+
+      for (var col = 0; col < columnCount; col++) {
+        final place = columnCount - 1 - col;
+        final placeValue = _pow10(place);
+        final fromDigit = int.parse(fromStr[col]);
+        final toIndex = col - lengthDiff;
+        final toDigit = toIndex >= 0 ? int.parse(toStr[toIndex]) : null;
+        final totalDecrements =
+            (fromScore ~/ placeValue) - (toScore ~/ placeValue);
+
+        final digits = _buildReverseReelDigits(
+          fromDigit: fromDigit,
+          toDigit: toDigit,
+          totalDecrements: totalDecrements,
+        );
+
+        final localT = _staggeredProgress(
+          progress: clamped,
+          column: col,
+          columnCount: columnCount,
+        );
+        final easedT = Curves.easeOutCubic.transform(localT);
+        reels.add(ScoreCarouselReel.atProgress(digits, easedT));
+      }
+
+      return ScoreCarouselFrame(
+        reels: List<ScoreCarouselReel>.unmodifiable(reels),
+        progress: clamped,
+        isReverse: true,
+      );
+    }
+
     final columnCount = toStr.length;
     final lengthDiff = columnCount - fromStr.length;
     final reels = <ScoreCarouselReel>[];
@@ -127,21 +179,62 @@ final class ScoreCarouselFrame {
     );
   }
 
-  /// Estimates the visually reached score at linear [progress] so rapid
-  /// consecutive score gains chain smoothly without jumping backward.
+  /// Estimates the visually reached value at linear [progress] so rapid
+  /// consecutive updates chain smoothly without jumping backward.
   static int estimatedScore({
     required int fromScore,
     required int toScore,
     required double progress,
+    bool allowReverse = false,
   }) {
-    if (toScore <= fromScore) {
+    if (fromScore == toScore) {
+      return toScore;
+    }
+    if (toScore < fromScore && !allowReverse) {
       return toScore;
     }
     final eased = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
-    return (fromScore + (toScore - fromScore) * eased).round().clamp(
-      fromScore,
-      toScore,
-    );
+    final low = fromScore < toScore ? fromScore : toScore;
+    final high = fromScore > toScore ? fromScore : toScore;
+    return (fromScore + (toScore - fromScore) * eased).round().clamp(low, high);
+  }
+
+  static List<String?> _buildReverseReelDigits({
+    required int fromDigit,
+    required int? toDigit,
+    required int totalDecrements,
+  }) {
+    if (toDigit != null && totalDecrements <= 0) {
+      return <String?>['$toDigit'];
+    }
+
+    if (toDigit == null) {
+      if (fromDigit == 0) {
+        return const <String?>['0', null];
+      }
+      final end = fromDigit <= _maxNewDigitSteps
+          ? 1
+          : fromDigit - _maxNewDigitSteps + 1;
+      return <String?>[for (var d = fromDigit; d >= end; d--) '$d', null];
+    }
+
+    final int steps;
+    if (totalDecrements <= _maxExactSteps) {
+      steps = totalDecrements;
+    } else {
+      final modDiff = (fromDigit - toDigit + 10) % 10;
+      if (modDiff == 0) {
+        steps = 10;
+      } else if (modDiff <= 3) {
+        steps = modDiff + 10;
+      } else {
+        steps = modDiff;
+      }
+    }
+
+    return <String?>[
+      for (var s = 0; s <= steps; s++) '${(fromDigit - s % 10 + 10) % 10}',
+    ];
   }
 
   static List<String?> _buildReelDigits({

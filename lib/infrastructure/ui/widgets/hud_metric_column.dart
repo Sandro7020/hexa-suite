@@ -12,6 +12,7 @@ final class HudMetricColumn extends StatelessWidget {
   final Widget? valueWidget;
   final Key? valueKey;
   final IconData? leadingIcon;
+  final Widget? leadingWidget;
   final Color? labelColor;
   final Color? valueColor;
   final CrossAxisAlignment crossAxisAlignment;
@@ -24,6 +25,7 @@ final class HudMetricColumn extends StatelessWidget {
     this.valueWidget,
     this.valueKey,
     this.leadingIcon,
+    this.leadingWidget,
     this.labelColor,
     this.valueColor,
     this.crossAxisAlignment = CrossAxisAlignment.start,
@@ -68,7 +70,10 @@ final class HudMetricColumn extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (leadingIcon != null) ...[
+            if (leadingWidget != null) ...[
+              leadingWidget!,
+              const SizedBox(width: 4),
+            ] else if (leadingIcon != null) ...[
               Icon(leadingIcon, size: 18, color: effectiveValueColor),
               const SizedBox(width: 4),
             ],
