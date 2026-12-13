@@ -575,4 +575,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String leaderboardRank(int rank) {
     return '#$rank';
   }
+
+  @override
+  String get leaderboardYouBadge => 'Tú';
+
+  @override
+  String get leaderboardGuestCallToAction =>
+      'Inicia sesión para aparecer en la clasificación';
 }

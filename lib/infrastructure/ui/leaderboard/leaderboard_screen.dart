@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hexa/adapters/adapters.dart';
 import 'package:hexa/application/application.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
+import 'package:hexa/infrastructure/ui/auth/login_screen.dart';
 import 'package:hexa/infrastructure/ui/l10n/variant_l10n.dart';
 import 'package:hexa/infrastructure/ui/widgets/hexa_app_bar.dart';
 import 'package:hexa/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Generic **Leaderboard** screen (`UC-017`): one tab per registered
-/// **GameVariant** and the top **Leaderboard Entries** of the selected one.
+/// **GameVariant**, the top **Leaderboard Entries** of the selected one, and
+/// the player's **Player Standing** or, for a Guest, a call to log in.
 /// Driven by the Flutter-free [LeaderboardViewModel] that
 /// [leaderboardControllerProvider] owns.
 final class LeaderboardScreen extends ConsumerWidget {
@@ -102,10 +104,45 @@ final class LeaderboardScreen extends ConsumerWidget {
                 ),
               ),
             ),
+            if (state.pinnedStanding case final standing?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: _EntryCard(
+                  key: const Key('leaderboard_pinned_standing'),
+                  entry: standing,
+                  isPlayerStanding: true,
+                ),
+              )
+            else if (state.showsGuestCallToAction)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Card(
+                  key: const Key('leaderboard_guest_banner'),
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.login),
+                    title: Text(l10n.leaderboardGuestCallToAction),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => unawaited(_openLogin(context, ref)),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  /// Opens the login screen and, once the Guest is signed in, reloads the
+  /// ranking so their **Player Standing** appears (`UC-017 E1`, `UC-013`).
+  Future<void> _openLogin(BuildContext context, WidgetRef ref) async {
+    unawaited(ref.read(audioServiceProvider).playSafely(SoundCue.uiTap));
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
+    if (context.mounted && ref.read(authControllerProvider).isAuthenticated) {
+      await ref.read(leaderboardControllerProvider.notifier).refresh();
+    }
   }
 }
 
@@ -118,7 +155,6 @@ final class _LeaderboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     switch (state.status) {
       case LeaderboardStatus.loading:
@@ -149,31 +185,70 @@ final class _LeaderboardBody extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final entry = state.entries[index];
-            return Card(
+            return _EntryCard(
               key: Key('leaderboard_entry_${entry.rank}'),
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: SizedBox(
-                  width: 48,
-                  child: Text(
-                    l10n.leaderboardRank(entry.rank),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                title: Text(entry.username),
-                trailing: Text(
-                  '${entry.score}',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+              entry: entry,
+              isPlayerStanding: state.isPlayerStanding(entry),
             );
           },
         );
     }
+  }
+}
+
+/// One **Leaderboard Entry** row; the player's own **Player Standing** is
+/// tinted and carries a "You" badge.
+final class _EntryCard extends StatelessWidget {
+  final LeaderboardEntry entry;
+  final bool isPlayerStanding;
+
+  const _EntryCard({
+    super.key,
+    required this.entry,
+    required this.isPlayerStanding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      color: isPlayerStanding ? theme.colorScheme.primaryContainer : null,
+      child: ListTile(
+        leading: SizedBox(
+          width: 48,
+          child: Text(
+            l10n.leaderboardRank(entry.rank),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(entry.username, overflow: TextOverflow.ellipsis),
+            ),
+            if (isPlayerStanding) ...[
+              const SizedBox(width: 8),
+              Chip(
+                key: const Key('leaderboard_you_badge'),
+                label: Text(l10n.leaderboardYouBadge),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ],
+          ],
+        ),
+        trailing: Text(
+          '${entry.score}',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
   }
 }
 

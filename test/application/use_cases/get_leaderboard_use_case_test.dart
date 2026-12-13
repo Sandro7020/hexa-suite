@@ -57,6 +57,7 @@ void main() {
         // Then
         expect(result.entries.map((e) => e.username), ['carlos', 'ana']);
         expect(result.playerStanding, isNull);
+        expect(result.viewedAsGuest, isTrue);
         expect(apiClient.lastRequest?.accessToken, isNull);
         expect(apiClient.lastRequest?.limit, 50);
       },
@@ -83,6 +84,7 @@ void main() {
 
       // Then
       expect(result.playerStanding, standing);
+      expect(result.viewedAsGuest, isFalse);
       expect(apiClient.lastRequest?.accessToken, 'jwt-ana');
       expect(apiClient.lastRequest?.levelNumber, 1);
     });

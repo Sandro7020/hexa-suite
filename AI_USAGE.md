@@ -696,3 +696,20 @@
 **Team modifications:** None beyond the ticket's agreed scope.
 
 **Lessons learned:** The spec review caught that Retry reopened the tab and silently reset the chosen level to 1; a test now pins that Retry keeps the selection. Building the new use case inline inside the notifier broke the project's one-provider-per-use-case convention, which keeps use cases overridable in tests.
+
+### Entry 034 — Leaderboard Player Standing and guest call to action (Ticket #79)
+
+**Task:** Highlight the signed-in player's **Player Standing** when it is in the shown list, pin it below the list when it falls outside the top 50, show no row when there is no standing, and give Guests a "Log in to appear in the ranking" banner that opens the login screen and reloads the ranking after a successful login. Update UC-017 (precondition, E1, AC-017-3).
+
+**Session Prompts (paraphrase):** Implement ticket #79 with `/implement`: TDD at the agreed ViewModel and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** `Leaderboard.viewedAsGuest` (a Guest result can never carry a standing) set by `GetLeaderboardUseCase` when no **AuthSession** is stored, so the screen can tell a Guest apart from a signed-in player without a standing.
+- **Adapters:** `LeaderboardViewState` exposes `isPlayerStanding(entry)` (matched by `userId`), `pinnedStanding` and `showsGuestCallToAction`.
+- **Infrastructure:** `LeaderboardScreen` tints the own row and adds a "You" badge, pins the out-of-page standing under the list, shows the guest banner (also on an empty ranking), and refreshes after returning from login signed in. New EN/ES strings `leaderboardYouBadge` and `leaderboardGuestCallToAction`.
+- **Docs:** UC-017 drops the authenticated-session precondition and rewrites step 4, E1, AC-017-3 and the failure postcondition for guest viewing.
+- **Tests:** ViewModel tests (highlight, pin, no standing, guest call to action with no token), a use-case assertion of the guest flag, and widget tests through `LeaderboardRobot` (badge, pinned row below the list, no row/banner without standing, guest banner → login → reload with standing, Spanish banner on an empty ranking). The full suite passes; `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** A missing standing means two different things (Guest vs. signed in without a score), so the result needs an explicit guest flag rather than inferring it from a null standing. The review moved the highlight rule from a rank comparison in the View to a `userId` check in the ViewModel, keeping the View dumb (ADR-0003).

@@ -168,5 +168,7 @@
   "leaderboardTitle": "Clasificación",
   "leaderboardEmptyMessage": "Aún no hay nadie en la clasificación. ¡Sé el primero!",
   "leaderboardErrorMessage": "No se pudo cargar la clasificación. Revisa tu conexión.",
-  "leaderboardRank": "#{rank}"
+  "leaderboardRank": "#{rank}",
+  "leaderboardYouBadge": "Tú",
+  "leaderboardGuestCallToAction": "Inicia sesión para aparecer en la clasificación"
 }

@@ -1112,6 +1112,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'#{rank}'**
   String leaderboardRank(int rank);
+
+  /// Badge on the signed-in player's own Leaderboard row (Player Standing).
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get leaderboardYouBadge;
+
+  /// Guest banner on the Leaderboard that opens the login screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to appear in the ranking'**
+  String get leaderboardGuestCallToAction;
 }
 
 class _AppLocalizationsDelegate

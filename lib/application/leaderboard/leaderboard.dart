@@ -47,15 +47,33 @@ final class Leaderboard {
   final List<LeaderboardEntry> entries;
   final LeaderboardEntry? playerStanding;
 
+  /// Whether the ranking was fetched without an **AuthSession**, so it can
+  /// never carry a **Player Standing** (`UC-017 E1`).
+  final bool viewedAsGuest;
+
   Leaderboard({
     required this.gameId,
     this.levelNumber,
     required this.totalEntries,
     required Iterable<LeaderboardEntry> entries,
     this.playerStanding,
-  }) : entries = List<LeaderboardEntry>.unmodifiable(entries);
+    this.viewedAsGuest = false,
+  }) : assert(
+         !viewedAsGuest || playerStanding == null,
+         'A Guest has no Player Standing',
+       ),
+       entries = List<LeaderboardEntry>.unmodifiable(entries);
 
   bool get isEmpty => entries.isEmpty;
+
+  /// This ranking as seen by a Guest: same entries, no **Player Standing**.
+  Leaderboard asGuestView() => Leaderboard(
+    gameId: gameId,
+    levelNumber: levelNumber,
+    totalEntries: totalEntries,
+    entries: entries,
+    viewedAsGuest: true,
+  );
 
   @override
   bool operator ==(Object other) {
@@ -65,6 +83,7 @@ final class Leaderboard {
         other.levelNumber != levelNumber ||
         other.totalEntries != totalEntries ||
         other.playerStanding != playerStanding ||
+        other.viewedAsGuest != viewedAsGuest ||
         other.entries.length != entries.length) {
       return false;
     }
@@ -81,12 +100,14 @@ final class Leaderboard {
     totalEntries,
     Object.hashAll(entries),
     playerStanding,
+    viewedAsGuest,
   );
 
   @override
   String toString() =>
       'Leaderboard($gameId, level: $levelNumber, total: $totalEntries, '
-      'entries: ${entries.length}, standing: $playerStanding)';
+      'entries: ${entries.length}, standing: $playerStanding, '
+      'guest: $viewedAsGuest)';
 }
 
 /// Parameter object selecting which **Leaderboard** to query.

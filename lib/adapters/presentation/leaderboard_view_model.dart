@@ -42,6 +42,27 @@ final class LeaderboardViewState {
   List<LeaderboardEntry> get entries =>
       leaderboard?.entries ?? const <LeaderboardEntry>[];
 
+  /// Whether [entry] is the signed-in player's own **Player Standing**, to be
+  /// highlighted in the list.
+  bool isPlayerStanding(LeaderboardEntry entry) =>
+      entry.userId == leaderboard?.playerStanding?.userId;
+
+  /// **Player Standing** to pin below the list because it falls outside the
+  /// shown page; `null` when there is none or it is already highlighted.
+  LeaderboardEntry? get pinnedStanding {
+    if (status != LeaderboardStatus.loaded) return null;
+    final standing = leaderboard?.playerStanding;
+    if (standing == null || entries.any(isPlayerStanding)) return null;
+    return standing;
+  }
+
+  /// Whether to offer the Guest "log in to appear in the ranking" call to
+  /// action in place of a **Player Standing** (`UC-017 E1`).
+  bool get showsGuestCallToAction =>
+      (status == LeaderboardStatus.loaded ||
+          status == LeaderboardStatus.empty) &&
+      (leaderboard?.viewedAsGuest ?? false);
+
   /// Same tab, with [levelNumber] selected and the ranking about to load.
   LeaderboardViewState withLevel(int levelNumber) => LeaderboardViewState(
     tabs: tabs,

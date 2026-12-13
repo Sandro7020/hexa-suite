@@ -749,5 +749,13 @@
         "type": "int"
       }
     }
+  },
+  "leaderboardYouBadge": "You",
+  "@leaderboardYouBadge": {
+    "description": "Badge on the signed-in player's own Leaderboard row (Player Standing)."
+  },
+  "leaderboardGuestCallToAction": "Log in to appear in the ranking",
+  "@leaderboardGuestCallToAction": {
+    "description": "Guest banner on the Leaderboard that opens the login screen."
   }
 }

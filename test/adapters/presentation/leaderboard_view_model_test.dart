@@ -19,6 +19,15 @@ final class _StubVariant implements IGameVariant {
   const _StubVariant(this.gameId, this.mode);
 }
 
+const _aliceSession = AuthSession(
+  accessToken: 'jwt-alice',
+  account: Account(
+    id: 'user-alice',
+    username: 'alice',
+    email: 'alice@example.com',
+  ),
+);
+
 LeaderboardEntry _entry(int rank, String username, int score) =>
     LeaderboardEntry(
       rank: rank,
@@ -31,6 +40,7 @@ LeaderboardEntry _entry(int rank, String username, int score) =>
 void main() {
   group('LeaderboardViewModel', () {
     late FakeLeaderboardApiClient apiClient;
+    late FakeAuthSessionRepository authSessions;
     late LeaderboardViewModel viewModel;
 
     LeaderboardViewModel buildViewModel(FakeLevelCatalogRepository catalog) {
@@ -40,7 +50,7 @@ void main() {
       return LeaderboardViewModel(
         registry: registry,
         getLeaderboard: GetLeaderboardUseCase(
-          authSessionRepository: FakeAuthSessionRepository(),
+          authSessionRepository: authSessions,
           leaderboardApiClient: apiClient,
         ),
         listLevelNumbers: ListLevelNumbersUseCase(catalog: catalog),
@@ -49,6 +59,7 @@ void main() {
 
     setUp(() {
       apiClient = FakeLeaderboardApiClient();
+      authSessions = FakeAuthSessionRepository();
       viewModel = buildViewModel(
         FakeLevelCatalogRepository.numbered('hexa_fit', 3),
       );
@@ -310,5 +321,96 @@ void main() {
         expect(viewModel.state.entries.single.username, 'maria');
       },
     );
+
+    test(
+      'should_highlight_own_entry_when_player_standing_is_inside_the_page',
+      () async {
+        // Given
+        authSessions.seed(_aliceSession);
+        final alice = _entry(2, 'alice', 1200);
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 3,
+            entries: [_entry(1, 'carlos', 1500), alice, _entry(3, 'ana', 900)],
+            playerStanding: alice,
+          ),
+        );
+
+        // When
+        final state = await viewModel.load();
+
+        // Then
+        expect(state.entries.where(state.isPlayerStanding).map((e) => e.rank), [
+          2,
+        ]);
+        expect(state.pinnedStanding, isNull);
+        expect(state.showsGuestCallToAction, isFalse);
+      },
+    );
+
+    test(
+      'should_pin_player_standing_below_list_when_it_is_outside_the_page',
+      () async {
+        // Given
+        authSessions.seed(_aliceSession);
+        final alice = _entry(87, 'alice', 300);
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 120,
+            entries: [_entry(1, 'carlos', 1500), _entry(2, 'ana', 1000)],
+            playerStanding: alice,
+          ),
+        );
+
+        // When
+        final state = await viewModel.load();
+
+        // Then
+        expect(state.pinnedStanding, alice);
+        expect(state.entries.where(state.isPlayerStanding), isEmpty);
+        expect(state.showsGuestCallToAction, isFalse);
+      },
+    );
+
+    test('should_show_neither_standing_nor_guest_call_to_action_when_signed_in_player_has_no_standing', () async {
+      // Given
+      authSessions.seed(_aliceSession);
+      apiClient.seed(
+        Leaderboard(
+          gameId: 'hexa_lines',
+          totalEntries: 1,
+          entries: [_entry(1, 'carlos', 1500)],
+        ),
+      );
+
+      // When
+      final state = await viewModel.load();
+
+      // Then
+      expect(state.entries.where(state.isPlayerStanding), isEmpty);
+      expect(state.pinnedStanding, isNull);
+      expect(state.showsGuestCallToAction, isFalse);
+    });
+
+    test('should_offer_guest_call_to_action_without_token_when_no_session_is_stored', () async {
+      // Given
+      apiClient.seed(
+        Leaderboard(
+          gameId: 'hexa_lines',
+          totalEntries: 1,
+          entries: [_entry(1, 'carlos', 1500)],
+        ),
+      );
+
+      // When
+      final state = await viewModel.load();
+
+      // Then
+      expect(state.showsGuestCallToAction, isTrue);
+      expect(state.pinnedStanding, isNull);
+      expect(apiClient.lastRequest?.accessToken, isNull);
+    });
   });
 }

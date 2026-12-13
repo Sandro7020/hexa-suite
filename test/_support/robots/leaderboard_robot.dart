@@ -30,6 +30,17 @@ final class LeaderboardRobot {
   Finder levelOption(int levelNumber) =>
       find.byKey(Key('leaderboard_level_option_$levelNumber'));
 
+  /// "You" badge shown on the highlighted **Player Standing** row.
+  Finder youBadgeOn(int rank) => find.descendant(
+    of: entry(rank),
+    matching: find.byKey(const Key('leaderboard_you_badge')),
+  );
+
+  Finder get pinnedStanding =>
+      find.byKey(const Key('leaderboard_pinned_standing'));
+
+  Finder get guestBanner => find.byKey(const Key('leaderboard_guest_banner'));
+
   Future<void> openFromHome() async {
     await tester.tap(trophyButton);
     await tester.pumpAndSettle();
@@ -54,6 +65,11 @@ final class LeaderboardRobot {
 
   Future<void> pullToRefresh() async {
     await tester.fling(list, const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapGuestBanner() async {
+    await tester.tap(guestBanner);
     await tester.pumpAndSettle();
   }
 }
