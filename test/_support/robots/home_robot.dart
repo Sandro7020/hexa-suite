@@ -4,6 +4,7 @@ import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:hexa/infrastructure/app.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
+import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_progress_repository.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_saved_session_repository.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +28,7 @@ final class HomeRobot {
     IAuthSessionRepository? authSessionRepository,
     IAuthApiClient? authApiClient,
     IProgressSyncApiClient? progressSyncApiClient,
+    ILevelCatalogApiClient? levelCatalogApiClient,
     IConnectivityMonitor? connectivityMonitor,
     ISavedSessionRepository? savedSessionRepository,
     Map<String, Map<String, SavedSession<Object?>>>?
@@ -60,6 +62,10 @@ final class HomeRobot {
             progressSyncApiClientProvider.overrideWithValue(
               progressSyncApiClient,
             ),
+          if (levelCatalogApiClient != null)
+            levelCatalogApiClientProvider.overrideWithValue(
+              levelCatalogApiClient,
+            ),
           if (connectivityMonitor != null)
             connectivityMonitorProvider.overrideWithValue(connectivityMonitor)
           else
@@ -85,6 +91,9 @@ final class HomeRobot {
                     ref.read(authControllerProvider).activeProfileId,
               ),
             ),
+          downloadedLevelStoreProvider.overrideWith(
+            (ref) => InMemoryDownloadedLevelStore(),
+          ),
           preferencesRepositoryProvider.overrideWithValue(
             preferencesRepository ?? FakePreferencesRepository(),
           ),
@@ -103,7 +112,7 @@ final class HomeRobot {
           if (wrapLevelCatalog != null)
             levelCatalogRepositoryProvider.overrideWith(
               (ref) => wrapLevelCatalog(
-                ref.watch(catalogLevelRepositoryProvider),
+                ref.watch(mergedLevelCatalogRepositoryProvider),
               ),
             ),
           if (clock != null) clockProvider.overrideWithValue(clock),

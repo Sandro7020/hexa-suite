@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite Game (Flutter client)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
 ---
 
@@ -40,6 +40,7 @@
 | Antigravity             | Gemini 4 Neon (High) | Implement Spec #54 (Tickets #55–#60) end-to-end: ADR-0012, SQLite v3 multi-Profile isolation, startup `AuthSession` restoration, REST + JWT auth and progress clients with JSON contract tests, `LoginScreen` and `RegisterScreen`, monotonic cloud `Progress` sync, library-free AOP `AuthenticatedUseCaseDecorator` and `PostResultSyncDecorator`, Sign Out with offline confirmation, `SyncCoordinator` automatic triggers, and two-axis code review fixes. |
 | Antigravity             | Gemini 4 Neon (High) | Align REST auth and progress sync adapters, HTTP clients, DI wiring, and JSON contract tests with the live NestJS OpenAPI specification (`/api/v1/auth/*`, `/api/v1/progress`, `/api/v1/progress/{gameId}`). |
 | Antigravity             | Gemini 4 Neon (High) | Plan and implement Hexa Lines 60° piece rotation (`LinesMove`, `RotatePiece`, `PieceRotated`, rotation-aware defeat evaluation), replace the 29 pre-rotated catalog entries with 13 canonical base shapes (+3-cell V-bend, +4-cell L-hook, +4-cell inverted L-hook), wire `pieceRotate` SFX, and extract a shared `PieceRotateBar` widget reused by Hexa Fit and Hexa Lines. |
+| Claude Code             | Claude Opus 5.5      | Design interview (glossary, ADR-0013), Spec #67 and tickets #68–#75, then TDD implementation of background Hexa Fit **Level Catalog** download, SQLite v4 offline cache, merge with the **Bundled Level**s, logging decorator, `connectivity_plus` reconnect detection, resume/reconnect triggers, documentation, and two-axis code review per ticket. |
 
 ---
 
@@ -643,3 +644,21 @@
 **Team modifications:** During plan review, the team confirmed that `409` uses a single closed `DUPLICATE_ACCOUNT` code and requested zero coupling to server error message text, approved skipping `stars < 1` / nullifying `fewestMoves < 1`, and approved best-effort `POST /api/v1/auth/logout`.
 
 **Lessons learned:** Keeping local SQLite `ProgressDto` separate from network `ProgressSyncMapper` allowed switching the wire protocol from map-keyed `levelId` records to array-based `levelNumber` DTOs (`SyncProgressRequestDto` / `PlayerProgressResponseDto`) and moving `gameId` to the URL path (`PUT /api/v1/progress/{gameId}`) cleanly inside `adapters/network/` and `infrastructure/network/` with zero changes to `domain/` or local persistence.
+
+### Entry 031 — Download Hexa Fit levels from the backend with an offline cache (Spec #67, Tickets #68–#75)
+
+**Task:** Download the Hexa Fit levels published on the backend (`GET /api/v1/levels?gameId=hexa_fit`) in the background on app start and on reconnect, without blocking the UI, like the existing progress sync. Store it in SQLite for offline play, fall back to the 15 **Bundled Level**s when the backend has no levels or fails, map the backend format to the client model reusing the `levelId <-> levelNumber` translation, and read `../hexablock-backend` without modifying it.
+
+**Session Prompts (paraphrase):** Run a design interview on the feature against the glossary and ADRs, then write the spec and split it into tracer-bullet tickets. Implement each ticket in order with `/implement` (TDD at agreed seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, then one commit per ticket on `feat/remote-levels-sync`). Keep everything in English except documents already written in Spanish, and do not push.
+
+**Result obtained:**
+- **Design:** `ADR-0013` (merge by **Level Number**, contiguous run from 1, per-level skip with last-valid fallback, wire-format SQLite cache, fetch outcome table, guest-friendly single-flight sync, real connectivity regain), new glossary terms (**Bundled Level**, **Downloaded Level**, **Level Catalog**, **Level Number**), Spec #67 and Tickets #68–#75.
+- **Application (`lib/application/`):** ports `ILevelCatalogApiClient` (sealed `LevelCatalogFetch`: `LevelCatalogResponse` / `LevelCatalogNotModified`), `IDownloadedLevelStore`, `IDownloadedLevelMapper` and `ILogger`; `SyncLevelCatalogUseCase` (`ETag` / `304`, `200 []` clears, per-level validation with `SkippedLevel`s, `LevelCatalogSyncStatus`); `LevelCatalogSyncLoggingDecorator` (AOP); `LevelCatalogSyncCoordinator` (start, resume and connectivity-regain triggers; single-flight with at most one queued follow-up; never throws).
+- **Adapters (`lib/adapters/`):** `LevelIdCodec` extracted from `ProgressSyncMapper` and shared with level sync, `HexaFitDownloadedLevelMapper`, `LevelCatalogResponseMapper`, `DownloadedLevelRowMapper`, and `MergedLevelCatalogRepository` (Bundled Levels overlaid by Downloaded Levels, memo invalidated after a changed sync, Par of a started level pinned).
+- **Infrastructure (`lib/infrastructure/`):** `HttpLevelCatalogApiClient` and its offline stub, SQLite v4 migration (`downloaded_levels`, `level_catalog_sync`) with `SqliteDownloadedLevelStore` and an in-memory Web twin, `DeveloperLogger`, `ConnectivityPlusMonitor` (Android and Web), DI wiring, and the lifecycle observer triggering the level sync on start and resume.
+- **Tests:** JSON contract tests for `/api/v1/levels` (`If-None-Match`, `304`, `429`/`5xx`/timeout, `400`/`422`, `200 []`), sociable integration tests for every sync outcome and app restart, coordinator coalescing and subscription tests, `mocktail` interaction tests for the logging decorator, connectivity transition tests, DI wiring tests, and guest widget tests for level sync at start (UI not blocked), on resume and on reconnect. The suite grew to 990 passing tests in 116 suites; `flutter analyze` and `tool/check_architecture.py` stay clean.
+- **Docs:** README (level extension points, Design Patterns and AOP tables, `GET /api/v1/levels` contract row, SQLite v4, downloaded-levels section with the weak-`ETag` known risk, `connectivity_plus` and `mocktail` justification, test counts), `docs/EXTENSIBILITY.md` (a new level-based variant adds only a downloaded-level mapper and its registration), and the new `docs/diagrams/level-catalog-sync-diagram.puml`.
+
+**Team modifications:** During the design interview the team decided to skip only the invalid level and log it instead of rejecting the whole download, and to show only the contiguous run of levels from 1, so levels after a gap (including a skipped level with no fallback) stay hidden until it is filled. The team also asked to keep `../hexablock-backend` read-only and not to push until the feature is reviewed.
+
+**Lessons learned:** The backend's weak `ETag` (level count plus highest `version`) cannot see an edited `config` with an unchanged `version`, so the client must not store the `ETag` after a partial download, and publishers must bump `version`. A sync coordinator needs explicit coalescing (one queued follow-up) rather than sharing the in-flight pass, or a reconnect that arrives mid-download would be lost. Finally, `dart format` must run only on the files a change touches: formatting whole files or folders reformatted unrelated code several times and had to be reverted before committing.

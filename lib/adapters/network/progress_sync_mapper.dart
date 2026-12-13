@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:hexa/adapters/levels/level_id_codec.dart';
 import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 
@@ -11,8 +12,6 @@ import 'progress_list_response_dto.dart';
 /// `PlayerProgressResponseDto`, `GetPlayerProgressResponseDto`)
 /// (`UC-016`, `RF-011`, `ADR-0012`).
 final class ProgressSyncMapper {
-  static final RegExp _trailingDigits = RegExp(r'(\d+)$');
-
   const ProgressSyncMapper();
 
   /// Encodes [progress] into the `PUT /api/v1/progress/{gameId}` request body
@@ -32,7 +31,7 @@ final class ProgressSyncMapper {
       if (entry.value.stars < 1) {
         continue;
       }
-      final levelNumber = parseLevelNumber(entry.key);
+      final levelNumber = LevelIdCodec.parseLevelNumber(entry.key);
       numbered.add((levelNumber: levelNumber, record: entry.value));
     }
     numbered.sort((a, b) => a.levelNumber.compareTo(b.levelNumber));
@@ -130,29 +129,6 @@ final class ProgressSyncMapper {
     );
   }
 
-  /// Extracts a positive 1-based `levelNumber` from a local `levelId`
-  /// (for example `"hexa_fit_01"` -> `1` or `"12"` -> `12`).
-  static int parseLevelNumber(String levelId) {
-    final match = _trailingDigits.firstMatch(levelId.trim());
-    if (match == null) {
-      throw FormatException(
-        'Cannot derive positive levelNumber from levelId "$levelId"',
-      );
-    }
-    final parsed = int.tryParse(match.group(1)!);
-    if (parsed == null || parsed < 1) {
-      throw FormatException(
-        'levelNumber must be >= 1 for levelId "$levelId"',
-      );
-    }
-    return parsed;
-  }
-
-  /// Formats a canonical local `levelId` from [gameId] and 1-based
-  /// [levelNumber] (for example `('hexa_fit', 1)` -> `'hexa_fit_01'`).
-  static String formatLevelId(String gameId, int levelNumber) =>
-      '${gameId}_${levelNumber.toString().padLeft(2, '0')}';
-
   static ({String levelId, LevelRecord record}) _parseLevelRecord(
     String gameId,
     Map<String, Object?> json,
@@ -193,7 +169,7 @@ final class ProgressSyncMapper {
     }
 
     return (
-      levelId: formatLevelId(gameId, rawLevelNumber.toInt()),
+      levelId: LevelIdCodec.formatLevelId(gameId, rawLevelNumber.toInt()),
       record: LevelRecord(
         stars: rawStars.toInt(),
         bestScore: rawBestScore.toInt(),

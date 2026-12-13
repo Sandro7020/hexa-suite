@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hexa/adapters/adapters.dart';
 import 'package:hexa/application/application.dart';
@@ -12,18 +13,24 @@ import 'package:hexa/domain/variants/hexa_merge/hexa_merge.dart';
 import '../audio/audioplayers_audio_service.dart';
 import '../audio/sound_asset_registry.dart';
 import '../levels/bundled_level_document_source.dart';
+import '../logging/developer_logger.dart';
 import '../network/api_config.dart';
+import '../network/connectivity_plus_monitor.dart';
 import '../network/http_auth_api_client.dart';
+import '../network/http_level_catalog_api_client.dart';
 import '../network/http_progress_sync_api_client.dart';
 import '../network/manual_connectivity_monitor.dart';
 import '../network/unconfigured_auth_api_client.dart';
+import '../network/unconfigured_level_catalog_api_client.dart';
 import '../network/unconfigured_progress_sync_api_client.dart';
 import '../persistence/app_database.dart';
 import '../persistence/in_memory_auth_session_repository.dart';
+import '../persistence/in_memory_downloaded_level_store.dart';
 import '../persistence/in_memory_preferences_repository.dart';
 import '../persistence/in_memory_progress_repository.dart';
 import '../persistence/in_memory_saved_session_repository.dart';
 import '../persistence/sqlite_auth_session_repository.dart';
+import '../persistence/sqlite_downloaded_level_store.dart';
 import '../persistence/sqlite_preferences_repository.dart';
 import '../persistence/sqlite_progress_repository.dart';
 import '../persistence/sqlite_saved_session_repository.dart';
@@ -52,9 +59,38 @@ final catalogLevelRepositoryProvider = Provider<CatalogLevelRepository>((ref) {
   return repository;
 });
 
-/// Generic level catalog port keyed by `gameId` (`ADR-0011`).
+/// Downloaded-level mappers, one per level-based variant whose **Level
+/// Catalog** is synced from the backend (`ADR-0013`).
+final downloadedLevelMappersProvider = Provider<List<IDownloadedLevelMapper>>((
+  ref,
+) {
+  return const [HexaFitDownloadedLevelMapper()];
+});
+
+/// Local cache of **Downloaded Level**s for offline play (`RNF-15`,
+/// `ADR-0013`). Uses SQLite on mobile/desktop and falls back to volatile
+/// memory on Flutter Web (`ADR-0001`, `ADR-0009`). Override in tests.
+final downloadedLevelStoreProvider = Provider<IDownloadedLevelStore>((ref) {
+  if (kIsWeb) {
+    return InMemoryDownloadedLevelStore();
+  }
+  return SqliteDownloadedLevelStore(database: ref.watch(appDatabaseProvider));
+});
+
+/// **Level Catalog**: **Bundled Level**s overlaid by cached **Downloaded
+/// Level**s with the same **Level Number** (`ADR-0013`).
+final mergedLevelCatalogRepositoryProvider =
+    Provider<MergedLevelCatalogRepository>((ref) {
+      return MergedLevelCatalogRepository(
+        bundled: ref.watch(catalogLevelRepositoryProvider),
+        store: ref.watch(downloadedLevelStoreProvider),
+        mappers: ref.watch(downloadedLevelMappersProvider),
+      );
+    });
+
+/// Generic level catalog port keyed by `gameId` (`ADR-0011`, `ADR-0013`).
 final levelCatalogRepositoryProvider = Provider<ILevelCatalogRepository>((ref) {
-  return ref.watch(catalogLevelRepositoryProvider);
+  return ref.watch(mergedLevelCatalogRepositoryProvider);
 });
 
 /// Composition-root registry of enabled [IGameVariant] factories.
@@ -65,7 +101,7 @@ final gameVariantRegistryProvider = Provider<GameVariantRegistry>((ref) {
     ..register(
       HexaFitFactory(
         catalog: CatalogFitLevelCatalog(
-          repository: ref.watch(catalogLevelRepositoryProvider),
+          repository: ref.watch(mergedLevelCatalogRepositoryProvider),
         ),
       ),
     );
@@ -136,12 +172,63 @@ final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>((ref) {
   return client;
 });
 
-/// Pure-Dart device connectivity monitor port (`UC-016 E1`, `AC-016-3`,
-/// `ADR-0001`, `ADR-0012`). Defaults to [ManualConnectivityMonitor] with zero
-/// native platform plugins; override in tests or swap with a platform adapter
-/// later without changing application logic.
+/// Outbound public **Level Catalog** API port (`RF-013`, `ADR-0013`).
+///
+/// Activates [HttpLevelCatalogApiClient] when `API_BASE_URL` is a valid
+/// HTTP(S) URL; otherwise falls back to [UnconfiguredLevelCatalogApiClient]
+/// so the **Bundled Level**s stay the whole catalog (`BR-G1`).
+final levelCatalogApiClientProvider = Provider<ILevelCatalogApiClient>((ref) {
+  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
+  if (parsedBaseUrl == null) {
+    return const UnconfiguredLevelCatalogApiClient();
+  }
+  final client = HttpLevelCatalogApiClient(baseUrl: parsedBaseUrl);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Developer log for AOP decorators (`RNF-08`); players never see it.
+final loggerProvider = Provider<ILogger>((ref) => DeveloperLogger());
+
+/// Generic **Level Catalog** sync use case (`RF-013`, `ADR-0013`), wrapped
+/// by the logging decorator. A changed catalog invalidates the merged
+/// catalog memo, so it applies on next read.
+final syncLevelCatalogUseCaseProvider = Provider<ISyncLevelCatalog>((ref) {
+  final catalog = ref.watch(mergedLevelCatalogRepositoryProvider);
+  return LevelCatalogSyncLoggingDecorator(
+    inner: SyncLevelCatalogUseCase(
+      apiClient: ref.watch(levelCatalogApiClientProvider),
+      store: ref.watch(downloadedLevelStoreProvider),
+      mappers: ref.watch(downloadedLevelMappersProvider),
+      onCatalogChanged: catalog.invalidate,
+    ),
+    logger: ref.watch(loggerProvider),
+  );
+});
+
+/// Background **Level Catalog** sync, independent of authentication so
+/// guests get new levels too. Runs on app start, on resume and when the
+/// connectivity monitor reports a regain (`RF-013`, `ADR-0013`). Disposed
+/// with the provider.
+final levelCatalogSyncCoordinatorProvider =
+    Provider<LevelCatalogSyncCoordinator>((ref) {
+      final coordinator = LevelCatalogSyncCoordinator(
+        syncLevelCatalog: ref.watch(syncLevelCatalogUseCaseProvider),
+        connectivityMonitor: ref.watch(connectivityMonitorProvider),
+      );
+      ref.onDispose(coordinator.dispose);
+      return coordinator;
+    });
+
+/// Device connectivity monitor port (`UC-016 E1`, `AC-016-3`, `ADR-0012`,
+/// `ADR-0013`). Uses [ConnectivityPlusMonitor] on Android and web, where the
+/// progress and level syncs re-run on reconnect, and the idle
+/// [ManualConnectivityMonitor] elsewhere. Disposed with the provider.
 final connectivityMonitorProvider = Provider<IConnectivityMonitor>((ref) {
-  final monitor = ManualConnectivityMonitor();
+  final IConnectivityMonitor monitor =
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android
+      ? ConnectivityPlusMonitor.platform()
+      : ManualConnectivityMonitor();
   ref.onDispose(() {
     unawaited(monitor.dispose());
   });

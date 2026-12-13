@@ -4,6 +4,7 @@ import 'package:hexa/application/ports/level_catalog_repository.dart';
 import 'package:hexa/domain/domain.dart';
 
 import 'level_document_source.dart';
+import 'level_goals_lookup.dart';
 import 'level_mapper.dart';
 
 /// [ILevelCatalogRepository] over the single level catalog document
@@ -17,7 +18,8 @@ import 'level_mapper.dart';
 /// are kept (`UC-002 E1`). A document that is not valid JSON, or declares an
 /// unsupported `schemaVersion`, yields an empty catalog; a failing source read
 /// propagates and is retried on the next call.
-final class CatalogLevelRepository implements ILevelCatalogRepository {
+final class CatalogLevelRepository
+    implements ILevelCatalogRepository, ILevelGoalsLookup {
   static const int supportedSchemaVersion = 1;
 
   final ILevelDocumentSource _source;
@@ -51,6 +53,7 @@ final class CatalogLevelRepository implements ILevelCatalogRepository {
   ///
   /// Level-based sessions start from a config returned by [findLevel], which
   /// awaits (and retries) the load, so goals are cached before a level ends.
+  @override
   ILevelGoals? cachedGoals(String gameId, String levelId) {
     final loaded = _loaded;
     return loaded == null ? null : _find(loaded, gameId, levelId)?.config.goals;

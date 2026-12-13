@@ -1,0 +1,138 @@
+@startuml level-catalog-sync-diagram
+' Downloaded Levels: background Level Catalog sync, offline cache and merge (RF-013, ADR-0013).
+' Render: docker run --rm -v "$PWD/docs/diagrams:/data" plantuml/plantuml -tsvg /data/level-catalog-sync-diagram.puml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 12
+hide empty members
+
+package "application (pure Dart)" {
+  interface IConnectivityMonitor <<Port>> {
+    +onConnectivityChanged : Stream<bool>
+  }
+  interface ILevelCatalogApiClient <<Port>> {
+    +fetchCatalog(gameId, etag?) : Future<LevelCatalogFetch>
+  }
+  interface IDownloadedLevelStore <<Port>> {
+    +load(gameId) : Future<List<DownloadedLevel>>
+    +loadEtag(gameId) : Future<String?>
+    +replace(gameId, levels, etag?) : Future<void>
+  }
+  interface IDownloadedLevelMapper <<Port>> <<Strategy>> {
+    +gameId : String
+    +map(level : DownloadedLevel) : LevelConfig
+  }
+  interface ILogger <<Port>> {
+    +warning(message)
+    +error(message)
+  }
+  interface ILevelCatalogRepository <<Port>> {
+    +listLevels(gameId)
+    +findLevel(gameId, levelId)
+  }
+  interface ISyncLevelCatalog <<UseCase>> {
+    +gameIds : Iterable<String>
+    +call(gameId) : Future<LevelCatalogSyncResult>
+  }
+  class SyncLevelCatalogUseCase <<UseCase>> {
+    +call(gameId) : Future<LevelCatalogSyncResult>
+  }
+  class LevelCatalogSyncLoggingDecorator <<Decorator>> <<AOP>> {
+    +call(gameId) : Future<LevelCatalogSyncResult>
+  }
+  class LevelCatalogSyncCoordinator <<Observer>> {
+    +onAppStarted()
+    +onAppResumed()
+    +onConnectivityRegained()
+    +dispose()
+  }
+  class LevelCatalogSyncResult {
+    +gameId : String
+    +status : LevelCatalogSyncStatus
+    +skipped : List<SkippedLevel>
+  }
+  enum LevelCatalogSyncStatus {
+    updated
+    unchanged
+    offline
+    failed
+    unsupported
+  }
+  abstract class LevelCatalogFetch <<sealed>>
+  class LevelCatalogResponse {
+    +levels : List<DownloadedLevel>
+    +etag : String?
+  }
+  class LevelCatalogNotModified
+}
+
+package "adapters (pure Dart)" {
+  interface ILevelGoalsLookup {
+    +cachedGoals(gameId, levelId)
+  }
+  class MergedLevelCatalogRepository <<Composite>> {
+    +invalidate(gameId)
+  }
+  class CatalogLevelRepository <<Bundled Levels>>
+  class HexaFitDownloadedLevelMapper <<Strategy>>
+  abstract class LevelIdCodec <<static>> {
+    {static} +formatLevelId(gameId, levelNumber)
+    {static} +parseLevelNumber(levelId)
+  }
+  class LevelCatalogResponseMapper
+  class DownloadedLevelRowMapper
+}
+
+package "infrastructure (Flutter, SQLite, HTTP, plugins)" {
+  class HttpLevelCatalogApiClient <<Adapter>>
+  class SqliteDownloadedLevelStore <<Adapter>>
+  class ConnectivityPlusMonitor <<Adapter>>
+  class DeveloperLogger <<Adapter>>
+  class MainApp <<Lifecycle observer>>
+}
+
+ISyncLevelCatalog <|.. SyncLevelCatalogUseCase
+ISyncLevelCatalog <|.. LevelCatalogSyncLoggingDecorator
+LevelCatalogSyncLoggingDecorator o--> ISyncLevelCatalog : inner
+LevelCatalogSyncLoggingDecorator --> ILogger
+LevelCatalogSyncCoordinator --> ISyncLevelCatalog : single-flight\n+ one queued follow-up
+LevelCatalogSyncCoordinator ..> IConnectivityMonitor : subscribes (regain)
+SyncLevelCatalogUseCase --> ILevelCatalogApiClient
+SyncLevelCatalogUseCase --> IDownloadedLevelStore
+SyncLevelCatalogUseCase --> "1..*" IDownloadedLevelMapper : validates
+SyncLevelCatalogUseCase ..> LevelCatalogSyncResult
+LevelCatalogSyncResult --> LevelCatalogSyncStatus
+LevelCatalogFetch <|-- LevelCatalogResponse
+LevelCatalogFetch <|-- LevelCatalogNotModified
+ILevelCatalogApiClient ..> LevelCatalogFetch
+
+ILevelCatalogRepository <|.. MergedLevelCatalogRepository
+ILevelGoalsLookup <|.. MergedLevelCatalogRepository
+MergedLevelCatalogRepository o--> CatalogLevelRepository : bundled
+MergedLevelCatalogRepository o--> IDownloadedLevelStore : cache
+MergedLevelCatalogRepository --> "1..*" IDownloadedLevelMapper
+IDownloadedLevelMapper <|.. HexaFitDownloadedLevelMapper
+HexaFitDownloadedLevelMapper ..> LevelIdCodec : levelId <-> Level Number
+
+ILevelCatalogApiClient <|.. HttpLevelCatalogApiClient
+HttpLevelCatalogApiClient ..> LevelCatalogResponseMapper
+IDownloadedLevelStore <|.. SqliteDownloadedLevelStore
+SqliteDownloadedLevelStore ..> DownloadedLevelRowMapper
+IConnectivityMonitor <|.. ConnectivityPlusMonitor
+ILogger <|.. DeveloperLogger
+MainApp ..> LevelCatalogSyncCoordinator : start / resume\n(unawaited)
+
+note right of SyncLevelCatalogUseCase
+  onCatalogChanged(gameId) callback, wired in DI
+  to MergedLevelCatalogRepository.invalidate,
+  so a changed catalog applies on next read.
+end note
+
+note bottom of MergedLevelCatalogRepository
+  Bundled Levels overlaid by Downloaded Levels
+  with the same Level Number; new numbers appended;
+  only the contiguous run from 1 is offered.
+end note
+@enduml
