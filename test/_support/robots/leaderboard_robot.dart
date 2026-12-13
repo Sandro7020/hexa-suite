@@ -24,6 +24,17 @@ final class LeaderboardRobot {
 
   Finder get list => find.byKey(const Key('leaderboard_list'));
 
+  Finder get rankingsContainer =>
+      find.byKey(const Key('leaderboard_rankings_container'));
+
+  Finder rankBadge(int rank) => find.byKey(Key('leaderboard_rank_$rank'));
+
+  Finder get standingSummary =>
+      find.byKey(const Key('leaderboard_standing_summary'));
+
+  Finder get standingMessage =>
+      find.byKey(const Key('leaderboard_standing_message'));
+
   Finder get levelSelector =>
       find.byKey(const Key('leaderboard_level_selector'));
 

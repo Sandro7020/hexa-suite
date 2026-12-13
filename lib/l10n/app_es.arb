@@ -171,5 +171,16 @@
   "leaderboardRank": "#{rank}",
   "leaderboardYouBadge": "Tú",
   "leaderboardGuestCallToAction": "Inicia sesión para aparecer en la clasificación",
-  "leaderboardStaleNotice": "Datos sin actualizar"
+  "leaderboardStaleNotice": "Datos sin actualizar",
+  "leaderboardHeading": "La clasificación.",
+  "leaderboardSubtitle": "Mira cómo te comparas en cada juego.",
+  "leaderboardGameVariantLabel": "Variante de juego",
+  "leaderboardRankingsHeading": "Posiciones",
+  "leaderboardScoreColumn": "Puntos",
+  "leaderboardLeaderTag": "Líder",
+  "leaderboardYourPositionTag": "Tu posición",
+  "leaderboardYourStandingTitle": "Tu posición",
+  "leaderboardPointsBehindLeader": "{points, plural, =1{A 1 punto del líder} other{A {points} puntos del líder}}",
+  "leaderboardTiedWithLeader": "Empatado con el líder",
+  "leaderboardLeadingStandings": "¡Lideras la clasificación!"
 }

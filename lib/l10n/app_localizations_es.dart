@@ -585,4 +585,45 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get leaderboardStaleNotice => 'Datos sin actualizar';
+
+  @override
+  String get leaderboardHeading => 'La clasificación.';
+
+  @override
+  String get leaderboardSubtitle => 'Mira cómo te comparas en cada juego.';
+
+  @override
+  String get leaderboardGameVariantLabel => 'Variante de juego';
+
+  @override
+  String get leaderboardRankingsHeading => 'Posiciones';
+
+  @override
+  String get leaderboardScoreColumn => 'Puntos';
+
+  @override
+  String get leaderboardLeaderTag => 'Líder';
+
+  @override
+  String get leaderboardYourPositionTag => 'Tu posición';
+
+  @override
+  String get leaderboardYourStandingTitle => 'Tu posición';
+
+  @override
+  String leaderboardPointsBehindLeader(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: 'A $points puntos del líder',
+      one: 'A 1 punto del líder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leaderboardTiedWithLeader => 'Empatado con el líder';
+
+  @override
+  String get leaderboardLeadingStandings => '¡Lideras la clasificación!';
 }
