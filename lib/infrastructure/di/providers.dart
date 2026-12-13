@@ -17,10 +17,12 @@ import '../logging/developer_logger.dart';
 import '../network/api_config.dart';
 import '../network/connectivity_plus_monitor.dart';
 import '../network/http_auth_api_client.dart';
+import '../network/http_leaderboard_api_client.dart';
 import '../network/http_level_catalog_api_client.dart';
 import '../network/http_progress_sync_api_client.dart';
 import '../network/manual_connectivity_monitor.dart';
 import '../network/unconfigured_auth_api_client.dart';
+import '../network/unconfigured_leaderboard_api_client.dart';
 import '../network/unconfigured_level_catalog_api_client.dart';
 import '../network/unconfigured_progress_sync_api_client.dart';
 import '../persistence/app_database.dart';
@@ -170,6 +172,29 @@ final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>((ref) {
   final client = HttpProgressSyncApiClient(baseUrl: parsedBaseUrl);
   ref.onDispose(client.close);
   return client;
+});
+
+/// Outbound **Leaderboard** query API port (`UC-017`, `RF-012`).
+///
+/// Activates [HttpLeaderboardApiClient] when `API_BASE_URL` is a valid
+/// HTTP(S) URL; otherwise falls back to [UnconfiguredLeaderboardApiClient] so
+/// the Leaderboard screen shows its offline state (`BR-G1`).
+final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>((ref) {
+  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
+  if (parsedBaseUrl == null) {
+    return const UnconfiguredLeaderboardApiClient();
+  }
+  final client = HttpLeaderboardApiClient(baseUrl: parsedBaseUrl);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Generic **Leaderboard** query use case (`UC-017`).
+final getLeaderboardUseCaseProvider = Provider<GetLeaderboardUseCase>((ref) {
+  return GetLeaderboardUseCase(
+    authSessionRepository: ref.watch(authSessionRepositoryProvider),
+    leaderboardApiClient: ref.watch(leaderboardApiClientProvider),
+  );
 });
 
 /// Outbound public **Level Catalog** API port (`RF-013`, `ADR-0013`).
@@ -874,6 +899,49 @@ final class HomeNotifier extends Notifier<HomeViewState> {
   /// Resolves a variant selection without mutating stored [Progress] (`BR-001-2`).
   VariantSummaryView? selectVariant(String gameId) =>
       _viewModel.selectVariant(gameId);
+}
+
+/// Screen-scoped Riverpod adapter bridging the Flutter-free
+/// [LeaderboardViewModel] (`UC-017`, `ADR-0003`).
+final leaderboardControllerProvider =
+    NotifierProvider.autoDispose<LeaderboardNotifier, LeaderboardViewState>(
+      LeaderboardNotifier.new,
+    );
+
+final class LeaderboardNotifier extends Notifier<LeaderboardViewState> {
+  late LeaderboardViewModel _viewModel;
+
+  @override
+  LeaderboardViewState build() {
+    _viewModel = LeaderboardViewModel(
+      registry: ref.watch(gameVariantRegistryProvider),
+      getLeaderboard: ref.watch(getLeaderboardUseCaseProvider),
+    );
+
+    void onStateChanged(LeaderboardViewState next) {
+      if (ref.mounted) {
+        state = next;
+      }
+    }
+
+    _viewModel.addListener(onStateChanged);
+    ref.onDispose(() {
+      _viewModel.removeListener(onStateChanged);
+      _viewModel.dispose();
+    });
+
+    unawaited(Future<void>.microtask(_viewModel.load));
+    return _viewModel.state;
+  }
+
+  /// Switches to the tab of [gameId] and loads its ranking.
+  Future<void> selectTab(String gameId) => _viewModel.selectTab(gameId);
+
+  /// Retries after a failed fetch.
+  Future<void> retry() => _viewModel.retry();
+
+  /// Re-fetches the ranking for pull-to-refresh.
+  Future<void> refresh() => _viewModel.refresh();
 }
 
 /// Thin Riverpod 3.x adapter owning the Flutter-free [LevelListViewModel] of

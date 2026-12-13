@@ -559,4 +559,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signOutAnywayAction => 'Cerrar sesión igualmente';
+
+  @override
+  String get leaderboardTitle => 'Clasificación';
+
+  @override
+  String get leaderboardEmptyMessage =>
+      'Aún no hay nadie en la clasificación. ¡Sé el primero!';
+
+  @override
+  String get leaderboardErrorMessage =>
+      'No se pudo cargar la clasificación. Revisa tu conexión.';
+
+  @override
+  String leaderboardRank(int rank) {
+    return '#$rank';
+  }
 }

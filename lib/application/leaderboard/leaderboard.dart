@@ -1,0 +1,98 @@
+/// One ranked row of a **Leaderboard** (`UC-017`, `RF-012`).
+final class LeaderboardEntry {
+  final int rank;
+  final String userId;
+  final String username;
+  final int score;
+  final DateTime achievedAt;
+
+  const LeaderboardEntry({
+    required this.rank,
+    required this.userId,
+    required this.username,
+    required this.score,
+    required this.achievedAt,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LeaderboardEntry &&
+          other.rank == rank &&
+          other.userId == userId &&
+          other.username == username &&
+          other.score == score &&
+          other.achievedAt.isAtSameMomentAs(achievedAt);
+
+  @override
+  int get hashCode => Object.hash(
+    rank,
+    userId,
+    username,
+    score,
+    achievedAt.toUtc().microsecondsSinceEpoch,
+  );
+
+  @override
+  String toString() => 'LeaderboardEntry(#$rank $username: $score)';
+}
+
+/// Server-wide **Leaderboard** of one `gameId` (and, for level-based variants,
+/// one **Level Number**), in server rank order, plus the signed-in **Account**'s
+/// **Player Standing** when known (`UC-017`, `BR-017-2`, `BR-017-3`).
+final class Leaderboard {
+  final String gameId;
+  final int? levelNumber;
+  final int totalEntries;
+  final List<LeaderboardEntry> entries;
+  final LeaderboardEntry? playerStanding;
+
+  Leaderboard({
+    required this.gameId,
+    this.levelNumber,
+    required this.totalEntries,
+    required Iterable<LeaderboardEntry> entries,
+    this.playerStanding,
+  }) : entries = List<LeaderboardEntry>.unmodifiable(entries);
+
+  bool get isEmpty => entries.isEmpty;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! Leaderboard ||
+        other.gameId != gameId ||
+        other.levelNumber != levelNumber ||
+        other.totalEntries != totalEntries ||
+        other.playerStanding != playerStanding ||
+        other.entries.length != entries.length) {
+      return false;
+    }
+    for (var i = 0; i < entries.length; i++) {
+      if (other.entries[i] != entries[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    gameId,
+    levelNumber,
+    totalEntries,
+    Object.hashAll(entries),
+    playerStanding,
+  );
+
+  @override
+  String toString() =>
+      'Leaderboard($gameId, level: $levelNumber, total: $totalEntries, '
+      'entries: ${entries.length}, standing: $playerStanding)';
+}
+
+/// Parameter object selecting which **Leaderboard** to query.
+final class LeaderboardQuery {
+  final String gameId;
+  final int? levelNumber;
+
+  const LeaderboardQuery({required this.gameId, this.levelNumber});
+}

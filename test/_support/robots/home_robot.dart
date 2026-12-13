@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
@@ -45,6 +46,7 @@ final class HomeRobot {
     ThemeMode? themeMode,
     bool settle = true,
     bool skipTitleScreen = true,
+    List<Override> extraOverrides = const <Override>[],
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -116,6 +118,7 @@ final class HomeRobot {
               ),
             ),
           if (clock != null) clockProvider.overrideWithValue(clock),
+          ...extraOverrides,
         ],
         child: MainApp(locale: locale, themeMode: themeMode),
       ),

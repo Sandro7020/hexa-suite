@@ -41,6 +41,7 @@
 | Antigravity             | Gemini 4 Neon (High) | Align REST auth and progress sync adapters, HTTP clients, DI wiring, and JSON contract tests with the live NestJS OpenAPI specification (`/api/v1/auth/*`, `/api/v1/progress`, `/api/v1/progress/{gameId}`). |
 | Antigravity             | Gemini 4 Neon (High) | Plan and implement Hexa Lines 60° piece rotation (`LinesMove`, `RotatePiece`, `PieceRotated`, rotation-aware defeat evaluation), replace the 29 pre-rotated catalog entries with 13 canonical base shapes (+3-cell V-bend, +4-cell L-hook, +4-cell inverted L-hook), wire `pieceRotate` SFX, and extract a shared `PieceRotateBar` widget reused by Hexa Fit and Hexa Lines. |
 | Claude Code             | Claude Opus 5.5      | Design interview (glossary, ADR-0013), Spec #67 and tickets #68–#75, then TDD implementation of background Hexa Fit **Level Catalog** download, SQLite v4 offline cache, merge with the **Bundled Level**s, logging decorator, `connectivity_plus` reconnect detection, resume/reconnect triggers, documentation, and two-axis code review per ticket. |
+| Claude Code             | Claude Opus 5.5      | Design interview for the **Leaderboard** (glossary terms, UC-017 deviation for Guests), Spec #76 and tickets #77–#81, then TDD implementation of the Leaderboard screen per ticket with a two-axis code review. |
 
 ---
 
@@ -662,3 +663,20 @@
 **Team modifications:** During the design interview the team decided to skip only the invalid level and log it instead of rejecting the whole download, and to show only the contiguous run of levels from 1, so levels after a gap (including a skipped level with no fallback) stay hidden until it is filled. The team also asked to keep `../hexablock-backend` read-only and not to push until the feature is reviewed.
 
 **Lessons learned:** The backend's weak `ETag` (level count plus highest `version`) cannot see an edited `config` with an unchanged `version`, so the client must not store the `ETag` after a partial download, and publishers must bump `version`. A sync coordinator needs explicit coalescing (one queued follow-up) rather than sharing the in-flight pass, or a reconnect that arrives mid-download would be lost. Finally, `dart format` must run only on the files a change touches: formatting whole files or folders reformatted unrelated code several times and had to be reverted before committing.
+
+### Entry 032 — Leaderboard design and trophy button with per-variant ranking tabs (Spec #76, Ticket #77)
+
+**Task:** Implement the Leaderboard against the backend endpoint `GET /api/v1/leaderboard`, opened from a trophy icon button placed to the left of the settings button on the main menu only, reading `../hexablock-backend` without modifying it. This entry covers the design session and the first tracer-bullet ticket (#77).
+
+**Session Prompts (paraphrase):** Run a design interview on the Leaderboard against the glossary, use cases and backend code; decide guest access, variant tabs, Hexa Fit levels, paging, offline cache, session expiry and glossary terms. Choose a guest fallback that does not change the shared authentication decorator. Confirm the test seams follow the project testing rules, publish the spec and five chained sub-issue tickets, then implement ticket #77 with TDD and commit once on `feature/leaderboard`.
+
+**Result obtained:**
+- **Design:** glossary terms **Leaderboard**, **Leaderboard Entry** and **Player Standing**; Spec #76 with six agreed test seams; Tickets #77–#81 chained linearly as sub-issues.
+- **Application (`lib/application/`):** `Leaderboard`, `LeaderboardEntry` and `LeaderboardQuery` models; `ILeaderboardApiClient` port; generic `GetLeaderboardUseCase` (top 50, Bearer token only when an **AuthSession** exists).
+- **Adapters (`lib/adapters/`):** `LeaderboardMapper` (backend `GetLeaderboardResponseDto` JSON both ways) with `LeaderboardErrorMapper`; Flutter-free `LeaderboardViewModel` (one tab per registered variant from `GameVariantRegistry`, level-based variants query Level Number 1 until #78, loading/loaded/empty/error, retry, refresh, stale responses ignored).
+- **Infrastructure (`lib/infrastructure/`):** `HttpLeaderboardApiClient` and `UnconfiguredLeaderboardApiClient`, DI providers and the `LeaderboardNotifier`, `LeaderboardScreen` (variant chips, ranked list, empty and error states, pull-to-refresh), the trophy button on `HomeScreen`, and EN/ES strings.
+- **Tests:** use case tests with in-memory fakes, mapper decode and round-trip tests, JSON contract fixtures mirroring the backend DTOs (query string, optional Bearer, `400`/`401`/`503`/timeout/malformed body), provider wiring tests, ViewModel tests, and widget tests through a new `LeaderboardRobot`. The full suite passes (1026 tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** The team chose to let Guests view the ranking (with a "log in to appear in the ranking" call to action, to be added in #79) instead of blocking them as UC-017 E1 said, and to update UC-017 accordingly. The team rejected extracting the session-expiry handling out of `AuthenticatedUseCaseDecorator`, in favour of a new decorator around the unchanged one (#80). The team also asked for a linear ticket chain with one commit per ticket.
+
+**Lessons learned:** The backend's optional authentication conflicts with the client's always-authenticated decorator, so composing a new decorator around it keeps shared auth code untouched. The architecture check rejects test names built with string interpolation, so table-driven cases need literal names. Formatting whole folders again reformatted unrelated files and had to be reverted: format only the files the change touches.

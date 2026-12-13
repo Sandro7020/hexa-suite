@@ -728,5 +728,26 @@
   "signOutAnywayAction": "Sign out anyway",
   "@signOutAnywayAction": {
     "description": "Primary dialog button label confirming offline sign-out despite unsynced progress."
+  },
+  "leaderboardTitle": "Leaderboard",
+  "@leaderboardTitle": {
+    "description": "Title of the Leaderboard screen and tooltip of the trophy button on the Home screen."
+  },
+  "leaderboardEmptyMessage": "Nobody is ranked yet. Be the first!",
+  "@leaderboardEmptyMessage": {
+    "description": "Empty state shown when a Leaderboard has no ranked players (UC-017 A1)."
+  },
+  "leaderboardErrorMessage": "Couldn't load the leaderboard. Check your connection.",
+  "@leaderboardErrorMessage": {
+    "description": "Error state shown when the Leaderboard cannot be fetched and nothing is cached (UC-017 E2)."
+  },
+  "leaderboardRank": "#{rank}",
+  "@leaderboardRank": {
+    "description": "Rank position of a Leaderboard Entry.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      }
+    }
   }
 }

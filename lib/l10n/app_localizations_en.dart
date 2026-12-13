@@ -557,4 +557,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutAnywayAction => 'Sign out anyway';
+
+  @override
+  String get leaderboardTitle => 'Leaderboard';
+
+  @override
+  String get leaderboardEmptyMessage => 'Nobody is ranked yet. Be the first!';
+
+  @override
+  String get leaderboardErrorMessage =>
+      'Couldn\'t load the leaderboard. Check your connection.';
+
+  @override
+  String leaderboardRank(int rank) {
+    return '#$rank';
+  }
 }

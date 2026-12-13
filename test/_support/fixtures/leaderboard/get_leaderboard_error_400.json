@@ -1,0 +1,7 @@
+{
+  "statusCode": 400,
+  "code": "UNSUPPORTED_VARIANT_OPERATION",
+  "message": "Variant 'hexa_lines' does not support per-level leaderboards.",
+  "timestamp": "2026-12-12T11:00:00.000Z",
+  "path": "/api/v1/leaderboard"
+}

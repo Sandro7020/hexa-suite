@@ -9,6 +9,7 @@ import 'package:hexa/infrastructure/ui/auth/login_screen.dart';
 import 'package:hexa/infrastructure/ui/game/game_screen.dart';
 import 'package:hexa/infrastructure/ui/game/variant_ui_registry.dart';
 import 'package:hexa/infrastructure/ui/l10n/variant_l10n.dart';
+import 'package:hexa/infrastructure/ui/leaderboard/leaderboard_screen.dart';
 import 'package:hexa/infrastructure/ui/levels/level_list_screen.dart';
 import 'package:hexa/infrastructure/ui/settings/settings_screen.dart';
 import 'package:hexa/infrastructure/ui/theme/app_theme.dart';
@@ -69,6 +70,24 @@ final class HomeScreen extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                            RoundedChromeIconButton(
+                              buttonKey: const Key('home_leaderboard_button'),
+                              icon: Icons.emoji_events_outlined,
+                              tooltip: l10n.leaderboardTitle,
+                              onPressed: () {
+                                unawaited(
+                                  ref
+                                      .read(audioServiceProvider)
+                                      .playSafely(SoundCue.uiTap),
+                                );
+                                Navigator.of(context).push<void>(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const LeaderboardScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const SizedBox(width: 8),
                             RoundedChromeIconButton(
                               buttonKey: const Key('home_settings_button'),
                               icon: Icons.settings_outlined,
