@@ -481,6 +481,48 @@ void main() {
     );
 
     testWidgets(
+      'should_reload_leaderboard_without_guest_banner_when_guest_registers_from_banner',
+      (tester) async {
+        // Given — a guest taps the login banner, switches to Create account
+        // (`pushReplacement` to RegisterScreen), and creates an account
+        final alice = _entry(2, 'alice', 1200);
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 2,
+            entries: [_entry(1, 'carlos', 1500), alice],
+            playerStanding: alice,
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          authApiClient: FakeAuthApiClient(nextSession: _aliceSession),
+        );
+        await leaderboard.openFromHome();
+        expect(leaderboard.guestBanner, findsOneWidget);
+
+        // When
+        await leaderboard.tapGuestBanner();
+        final auth = AuthRobot(tester);
+        expect(auth.loginScreen, findsOneWidget);
+        await auth.tapCreateAccountFromLogin();
+        expect(auth.registerScreen, findsOneWidget);
+        await auth.register(
+          username: 'alice',
+          email: 'alice@example.com',
+          password: 'secret-123',
+        );
+
+        // Then — Leaderboard reloads authenticated with Player Standing and
+        // no guest banner (`UC-017 E1`)
+        expect(leaderboard.screen, findsOneWidget);
+        expect(leaderboard.guestBanner, findsNothing);
+        expect(leaderboard.youBadgeOn(2), findsOneWidget);
+        expect(apiClient.lastRequest?.accessToken, 'jwt-alice');
+      },
+    );
+
+    testWidgets(
       'should_show_guest_banner_in_spanish_when_nobody_is_ranked_yet',
       (tester) async {
         // Given — a guest and an empty ranking
@@ -525,19 +567,24 @@ void main() {
         // When
         await leaderboard.openFromHome();
 
-        // Then — the ranking still shows, as a Guest
+        // Then — the ranking still shows as a Guest, AND the session-expired
+        // prompt appears directly on LeaderboardScreen (`Issue #80`)
         expect(leaderboard.entry(1), findsOneWidget);
         expect(leaderboard.errorState, findsNothing);
         expect(leaderboard.guestBanner, findsOneWidget);
+        expect(leaderboard.sessionExpiredBanner, findsOneWidget);
         expect(sessions.current, isNull);
         expect(apiClient.requests.map((r) => r.accessToken), [
           'jwt-alice',
           null,
         ]);
 
-        // And — back home, the session-expired prompt is shown
+        // And — dismissing hides the banner here and on Home
+        await tester.tap(leaderboard.sessionExpiredDismissButton);
+        await tester.pumpAndSettle();
+        expect(leaderboard.sessionExpiredBanner, findsNothing);
         await leaderboard.tapBack();
-        expect(home.sessionExpiredBanner, findsOneWidget);
+        expect(home.sessionExpiredBanner, findsNothing);
       },
     );
 

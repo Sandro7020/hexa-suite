@@ -145,20 +145,36 @@ final authSessionRepositoryProvider = Provider<IAuthSessionRepository>((ref) {
 /// (`ADR-0012`). Override in tests when exercising base-URL selection.
 final apiBaseUrlProvider = Provider<String>((ref) => apiBaseUrl);
 
+/// Shared helper wiring an HTTP API client when `API_BASE_URL` is a valid
+/// HTTP(S) URL, or an explicit offline fallback when unset (`BR-G1`).
+T _apiClientOrUnconfigured<T, THttp extends T>(
+  Ref ref, {
+  required T Function() unconfigured,
+  required THttp Function(Uri baseUrl) http,
+  required void Function(THttp client) close,
+}) {
+  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
+  if (parsedBaseUrl == null) {
+    return unconfigured();
+  }
+  final client = http(parsedBaseUrl);
+  ref.onDispose(() => close(client));
+  return client;
+}
+
 /// Outbound authentication API port (`UC-013`, `ADR-0012`).
 ///
 /// Activates [HttpAuthApiClient] when `API_BASE_URL` is a valid HTTP(S) URL;
 /// otherwise falls back to [UnconfiguredAuthApiClient] so offline guest flows
 /// work safely without touching the network (`BR-G1`).
-final authApiClientProvider = Provider<IAuthApiClient>((ref) {
-  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
-  if (parsedBaseUrl == null) {
-    return const UnconfiguredAuthApiClient();
-  }
-  final client = HttpAuthApiClient(baseUrl: parsedBaseUrl);
-  ref.onDispose(client.close);
-  return client;
-});
+final authApiClientProvider = Provider<IAuthApiClient>(
+  (ref) => _apiClientOrUnconfigured<IAuthApiClient, HttpAuthApiClient>(
+    ref,
+    unconfigured: () => const UnconfiguredAuthApiClient(),
+    http: (baseUrl) => HttpAuthApiClient(baseUrl: baseUrl),
+    close: (client) => client.close(),
+  ),
+);
 
 /// Outbound cloud **Progress** synchronization API port (`UC-016`, `RF-011`,
 /// `ADR-0012`).
@@ -166,30 +182,33 @@ final authApiClientProvider = Provider<IAuthApiClient>((ref) {
 /// Activates [HttpProgressSyncApiClient] when `API_BASE_URL` is a valid
 /// HTTP(S) URL; otherwise falls back to [UnconfiguredProgressSyncApiClient] so
 /// offline play and pending-sync tracking stay safe (`BR-G1`).
-final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>((ref) {
-  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
-  if (parsedBaseUrl == null) {
-    return const UnconfiguredProgressSyncApiClient();
-  }
-  final client = HttpProgressSyncApiClient(baseUrl: parsedBaseUrl);
-  ref.onDispose(client.close);
-  return client;
-});
+final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>(
+  (ref) =>
+      _apiClientOrUnconfigured<
+        IProgressSyncApiClient,
+        HttpProgressSyncApiClient
+      >(
+        ref,
+        unconfigured: () => const UnconfiguredProgressSyncApiClient(),
+        http: (baseUrl) => HttpProgressSyncApiClient(baseUrl: baseUrl),
+        close: (client) => client.close(),
+      ),
+);
 
 /// Outbound **Leaderboard** query API port (`UC-017`, `RF-012`).
 ///
 /// Activates [HttpLeaderboardApiClient] when `API_BASE_URL` is a valid
 /// HTTP(S) URL; otherwise falls back to [UnconfiguredLeaderboardApiClient] so
 /// the Leaderboard screen shows its offline state (`BR-G1`).
-final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>((ref) {
-  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
-  if (parsedBaseUrl == null) {
-    return const UnconfiguredLeaderboardApiClient();
-  }
-  final client = HttpLeaderboardApiClient(baseUrl: parsedBaseUrl);
-  ref.onDispose(client.close);
-  return client;
-});
+final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>(
+  (ref) =>
+      _apiClientOrUnconfigured<ILeaderboardApiClient, HttpLeaderboardApiClient>(
+        ref,
+        unconfigured: () => const UnconfiguredLeaderboardApiClient(),
+        http: (baseUrl) => HttpLeaderboardApiClient(baseUrl: baseUrl),
+        close: (client) => client.close(),
+      ),
+);
 
 /// Last **Leaderboard** fetched per **Profile**, `gameId` and **Level Number**,
 /// shown when offline (`UC-017 E2`). Uses SQLite on mobile/desktop and falls
@@ -205,19 +224,36 @@ final leaderboardCacheRepositoryProvider =
       );
     });
 
-/// Generic **Leaderboard** query (`UC-017`): an expired session runs the usual
-/// expiry flow and still yields the Guest ranking (`UC-014 A2`, `ADR-0012`).
+/// Generic **Leaderboard** query (`UC-017`): composes
+/// [GuestFallbackUseCaseDecorator] around the unchanged
+/// [AuthenticatedUseCaseDecorator] over [GetLeaderboardUseCase] so an expired
+/// session runs the usual expiry flow and still yields the Guest ranking
+/// (`UC-014 A2`, `ADR-0012`).
 final getLeaderboardUseCaseProvider =
     Provider<IUseCase<LeaderboardQuery, Leaderboard>>((ref) {
-      return composeLeaderboardUseCase(
-        authSessionRepository: ref.watch(authSessionRepositoryProvider),
-        leaderboardApiClient: ref.watch(leaderboardApiClientProvider),
-        leaderboardCache: ref.watch(leaderboardCacheRepositoryProvider),
-        onSessionExpired: () {
-          ref
-              .read(authControllerProvider.notifier)
-              .clearSession(sessionExpired: true);
-        },
+      final authSessionRepository = ref.watch(authSessionRepositoryProvider);
+      final leaderboardApiClient = ref.watch(leaderboardApiClientProvider);
+      final leaderboardCache = ref.watch(leaderboardCacheRepositoryProvider);
+      return GuestFallbackUseCaseDecorator<LeaderboardQuery, Leaderboard>(
+        authenticated:
+            AuthenticatedUseCaseDecorator<LeaderboardQuery, Leaderboard>(
+              inner: GetLeaderboardUseCase(
+                authSessionRepository: authSessionRepository,
+                leaderboardApiClient: leaderboardApiClient,
+                leaderboardCache: leaderboardCache,
+              ),
+              authSessionRepository: authSessionRepository,
+              onSessionExpired: () {
+                ref
+                    .read(authControllerProvider.notifier)
+                    .clearSession(sessionExpired: true);
+              },
+            ),
+        anonymous: GetLeaderboardUseCase.anonymous(
+          leaderboardApiClient: leaderboardApiClient,
+          leaderboardCache: leaderboardCache,
+        ),
+        authSessionRepository: authSessionRepository,
       );
     });
 
@@ -233,15 +269,18 @@ final listLevelNumbersUseCaseProvider = Provider<ListLevelNumbersUseCase>((ref) 
 /// Activates [HttpLevelCatalogApiClient] when `API_BASE_URL` is a valid
 /// HTTP(S) URL; otherwise falls back to [UnconfiguredLevelCatalogApiClient]
 /// so the **Bundled Level**s stay the whole catalog (`BR-G1`).
-final levelCatalogApiClientProvider = Provider<ILevelCatalogApiClient>((ref) {
-  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
-  if (parsedBaseUrl == null) {
-    return const UnconfiguredLevelCatalogApiClient();
-  }
-  final client = HttpLevelCatalogApiClient(baseUrl: parsedBaseUrl);
-  ref.onDispose(client.close);
-  return client;
-});
+final levelCatalogApiClientProvider = Provider<ILevelCatalogApiClient>(
+  (ref) =>
+      _apiClientOrUnconfigured<
+        ILevelCatalogApiClient,
+        HttpLevelCatalogApiClient
+      >(
+        ref,
+        unconfigured: () => const UnconfiguredLevelCatalogApiClient(),
+        http: (baseUrl) => HttpLevelCatalogApiClient(baseUrl: baseUrl),
+        close: (client) => client.close(),
+      ),
+);
 
 /// Developer log for AOP decorators (`RNF-08`); players never see it.
 final loggerProvider = Provider<ILogger>((ref) => DeveloperLogger());
@@ -957,6 +996,18 @@ final class LeaderboardNotifier extends Notifier<LeaderboardViewState> {
     }
 
     _viewModel.addListener(onStateChanged);
+    // Reload when a Guest completes sign-in or registration (`UC-017 E1`),
+    // including the `LoginScreen -> pushReplacement(RegisterScreen)` path.
+    // Ignore `true -> false` transitions so session expiry never triggers a
+    // second anonymous request beyond `GuestFallbackUseCaseDecorator`.
+    ref.listen<bool>(
+      authControllerProvider.select((auth) => auth.isAuthenticated),
+      (previous, isAuthenticated) {
+        if (previous == false && isAuthenticated) {
+          unawaited(_viewModel.refresh());
+        }
+      },
+    );
     ref.onDispose(() {
       _viewModel.removeListener(onStateChanged);
       _viewModel.dispose();

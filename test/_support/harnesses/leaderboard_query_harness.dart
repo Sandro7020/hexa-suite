@@ -21,12 +21,26 @@ final class LeaderboardQueryHarness {
   LeaderboardQueryHarness({AuthSession? session, LeaderboardCacheTables? cache})
     : sessions = FakeAuthSessionRepository(initial: session),
       cacheTables = cache ?? LeaderboardCacheTables() {
-    _query = composeLeaderboardUseCase(
+    final cacheRepo = RowBackedLeaderboardCache(cacheTables);
+    _query = GuestFallbackUseCaseDecorator<LeaderboardQuery, Leaderboard>(
+      authenticated:
+          AuthenticatedUseCaseDecorator<LeaderboardQuery, Leaderboard>(
+            inner: GetLeaderboardUseCase(
+              authSessionRepository: sessions,
+              leaderboardApiClient: apiClient,
+              leaderboardCache: cacheRepo,
+              nowUtc: () => clock,
+            ),
+            authSessionRepository: sessions,
+            onSessionExpired: () => expiryNotifications += 1,
+            nowUtc: () => clock,
+          ),
+      anonymous: GetLeaderboardUseCase.anonymous(
+        leaderboardApiClient: apiClient,
+        leaderboardCache: cacheRepo,
+        nowUtc: () => clock,
+      ),
       authSessionRepository: sessions,
-      leaderboardApiClient: apiClient,
-      leaderboardCache: RowBackedLeaderboardCache(cacheTables),
-      onSessionExpired: () => expiryNotifications += 1,
-      nowUtc: () => clock,
     );
   }
 
