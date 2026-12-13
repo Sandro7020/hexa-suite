@@ -501,5 +501,44 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'should_show_guest_ranking_and_session_expired_prompt_when_server_rejects_session',
+      (tester) async {
+        // Given — a stored session the server answers with 401
+        apiClient
+          ..seed(
+            Leaderboard(
+              gameId: 'hexa_lines',
+              totalEntries: 1,
+              entries: [_entry(1, 'carlos', 1500)],
+            ),
+          )
+          ..rejectedAccessTokens.add('jwt-alice');
+        final sessions = FakeAuthSessionRepository(initial: _aliceSession);
+        final (home, leaderboard) = await pumpHome(
+          tester,
+          authSessionRepository: sessions,
+        );
+        expect(home.sessionExpiredBanner, findsNothing);
+
+        // When
+        await leaderboard.openFromHome();
+
+        // Then — the ranking still shows, as a Guest
+        expect(leaderboard.entry(1), findsOneWidget);
+        expect(leaderboard.errorState, findsNothing);
+        expect(leaderboard.guestBanner, findsOneWidget);
+        expect(sessions.current, isNull);
+        expect(apiClient.requests.map((r) => r.accessToken), [
+          'jwt-alice',
+          null,
+        ]);
+
+        // And — back home, the session-expired prompt is shown
+        await leaderboard.tapBack();
+        expect(home.sessionExpiredBanner, findsOneWidget);
+      },
+    );
   });
 }

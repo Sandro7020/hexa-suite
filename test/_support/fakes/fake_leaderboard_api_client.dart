@@ -18,6 +18,9 @@ final class FakeLeaderboardApiClient implements ILeaderboardApiClient {
   final List<LeaderboardRequest> requests = <LeaderboardRequest>[];
 
   Object? fetchError;
+
+  /// Access tokens the server answers with `401` ([SessionExpiredException]).
+  final Set<String> rejectedAccessTokens = <String>{};
   Completer<void>? fetchGate;
 
   /// Gates that hold back only requests for a given `gameId`.
@@ -50,6 +53,9 @@ final class FakeLeaderboardApiClient implements ILeaderboardApiClient {
       if (gate != null && !gate.isCompleted) {
         await gate.future;
       }
+    }
+    if (accessToken != null && rejectedAccessTokens.contains(accessToken)) {
+      throw const SessionExpiredException();
     }
     if (fetchError != null) {
       throw fetchError!;

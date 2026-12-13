@@ -713,3 +713,19 @@
 **Team modifications:** None beyond the ticket's agreed scope.
 
 **Lessons learned:** A missing standing means two different things (Guest vs. signed in without a score), so the result needs an explicit guest flag rather than inferring it from a null standing. The review moved the highlight rule from a rank comparison in the View to a `userId` check in the ViewModel, keeping the View dumb (ADR-0003).
+
+### Entry 035 — Leaderboard falls back to the guest ranking on session expiry (Ticket #80)
+
+**Task:** When the stored **AuthSession** is locally expired or the server answers `401`, run the existing expiry flow (session cleared, Profile back to guest, "session expired" prompt) and still show the Leaderboard as the guest ranking fetched without a token; Guests never trigger the expiry flow. Add the decorator to the README Design Patterns table.
+
+**Session Prompts (paraphrase):** Implement ticket #80 with `/implement`: TDD at the agreed application-harness and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** generic `GuestFallbackUseCaseDecorator<TInput, TOutput>` (no session → anonymous path; otherwise the authenticated path, retrying the anonymous one exactly once on `SessionExpiredException`); `GetLeaderboardUseCase.anonymous` that never reads the session; `composeLeaderboardUseCase` composing guest fallback → the **unchanged** `AuthenticatedUseCaseDecorator` → `GetLeaderboardUseCase`.
+- **Infrastructure:** `getLeaderboardUseCaseProvider` uses the composed chain and reports expiry through `AuthController.clearSession(sessionExpired: true)`, like progress sync.
+- **Docs:** README Decorator row and a new "Guest Fallback" AOP row; `docs/EXTENSIBILITY.md` lists the new generic decorator.
+- **Tests:** `LeaderboardQueryHarness` over in-memory fakes with an expiry-notification counter (no session, locally expired session, `401` with one tokenless retry, valid session) and a widget test (server rejects the session → guest ranking still shown, session-expired prompt back on home). `AuthenticatedUseCaseDecorator` and its tests are unchanged. The full suite passes (1049 tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** The anonymous retry must not depend on the session having been cleared (clearing can fail silently), so the fallback path is a use case that never reads the session. Keeping the chain's composition in one application function lets the test harness exercise exactly what production wires; the review noted this places a composition root in `application/` rather than DI. Renamed it from `buildLeaderboardQuery` to avoid clashing with the `LeaderboardQuery` input type.

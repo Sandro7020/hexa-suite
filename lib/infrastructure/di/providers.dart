@@ -189,13 +189,20 @@ final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>((ref) {
   return client;
 });
 
-/// Generic **Leaderboard** query use case (`UC-017`).
-final getLeaderboardUseCaseProvider = Provider<GetLeaderboardUseCase>((ref) {
-  return GetLeaderboardUseCase(
-    authSessionRepository: ref.watch(authSessionRepositoryProvider),
-    leaderboardApiClient: ref.watch(leaderboardApiClientProvider),
-  );
-});
+/// Generic **Leaderboard** query (`UC-017`): an expired session runs the usual
+/// expiry flow and still yields the Guest ranking (`UC-014 A2`, `ADR-0012`).
+final getLeaderboardUseCaseProvider =
+    Provider<IUseCase<LeaderboardQuery, Leaderboard>>((ref) {
+      return composeLeaderboardUseCase(
+        authSessionRepository: ref.watch(authSessionRepositoryProvider),
+        leaderboardApiClient: ref.watch(leaderboardApiClientProvider),
+        onSessionExpired: () {
+          ref
+              .read(authControllerProvider.notifier)
+              .clearSession(sessionExpired: true);
+        },
+      );
+    });
 
 /// **Level Number**s offered by a variant's **Level Catalog** (`UC-017`).
 final listLevelNumbersUseCaseProvider = Provider<ListLevelNumbersUseCase>((ref) {

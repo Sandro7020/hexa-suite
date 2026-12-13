@@ -72,4 +72,9 @@ final class LeaderboardRobot {
     await tester.tap(guestBanner);
     await tester.pumpAndSettle();
   }
+
+  Future<void> tapBack() async {
+    await tester.tap(find.byKey(const Key('leaderboard_back_button')));
+    await tester.pumpAndSettle();
+  }
 }
