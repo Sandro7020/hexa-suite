@@ -1,10 +1,10 @@
 <mxfile host="app.diagrams.net" agent="HexaBlockSuite-ClassDiagram-Generator">
   <diagram id="hexablock-full-class-diagram" name="HexaBlock Suite — Class Diagram">
-    <mxGraphModel dx="4985" dy="2294" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2933" pageHeight="4838" math="0" shadow="0">
+    <mxGraphModel dx="4985" dy="2294" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="3950" pageHeight="4838" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="diagram_title_banner" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;spacingLeft=14;spacingTop=10;fontFamily=Helvetica;" value="&lt;div style=&quot;text-align:left;padding:6px;&quot;&gt;&lt;span style=&quot;font-size: 22px; font-weight: bold; color: rgb(17, 24, 39);&quot;&gt;Hexa Suite — UML Class Diagram&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 13px; color: rgb(55, 65, 81);&quot;&gt;Clean Architecture (4 Layers) · Generic Pure-Dart Engine + 3 Variants (Hexa Lines, Hexa Fit, Hexa Merge)&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px; color: rgb(75, 85, 99);&quot;&gt;&lt;b&gt;Dependency Rule:&lt;/b&gt; Arrows point strictly inward — Outer Layers (Blue) → Application (Purple) → Domain (Yellow).&lt;br&gt;&lt;b&gt;Open/Closed Principle:&lt;/b&gt; Concrete variants (Bottom Band) extend the Generic Engine via UML «bind» template instantiations with zero engine edits.&lt;br&gt;&lt;b&gt;Scope (§4.1):&lt;/b&gt; Focuses on domain entities, generic engine contracts, use cases, ports, ViewModels/presenters, mappers/codecs, repositories, and services (low-level Flutter widgets omitted).&lt;/span&gt;&lt;/div&gt;" vertex="1">
+        <mxCell id="diagram_title_banner" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;spacingLeft=14;spacingTop=10;fontFamily=Helvetica;" value="&lt;div style=&quot;text-align:left;padding:6px;&quot;&gt;&lt;span style=&quot;font-size: 22px; font-weight: bold; color: rgb(17, 24, 39);&quot;&gt;Hexa Suite — UML Class Diagram&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size: 13px; color: rgb(55, 65, 81);&quot;&gt;Clean Architecture (4 Layers) · Generic Pure-Dart Engine + 3 Variants (Hexa Lines, Hexa Fit, Hexa Merge)&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size: 11px; color: rgb(75, 85, 99);&quot;&gt;&lt;b&gt;Dependency Rule:&lt;/b&gt; Arrows point strictly inward — Outer Layers (Blue) → Application (Purple) → Domain (Yellow).&lt;br&gt;&lt;b&gt;Open/Closed Principle:&lt;/b&gt; Concrete variants (Bottom Band) extend the Generic Engine via UML «bind» template instantiations with zero engine edits.&lt;br&gt;&lt;b&gt;Scope (§4.1):&lt;/b&gt; Focuses on domain entities, generic engine contracts, use cases, ports, ViewModels/presenters, mappers/codecs, repositories, and services (low-level Flutter widgets omitted; Level Catalog Sync &amp;amp; Global Leaderboard have dedicated diagrams in level-catalog-sync-diagram.puml and leaderboard-diagram.puml).&lt;/span&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="216" width="1943" x="40" y="59" as="geometry" />
         </mxCell>
         <mxCell id="legend_box" parent="1" style="swimlane;horizontal=1;startSize=30;collapsible=0;rounded=1;whiteSpace=wrap;html=1;fillColor=#F1F5F9;swimlaneFillColor=#FFFFFF;strokeColor=#64748B;strokeWidth=1.5;fontFamily=Helvetica;fontSize=11;fontColor=#0F172A;" value="&lt;b&gt;LEGEND — Clean Architecture Layers, UML Notation &amp;amp; Design Patterns&lt;/b&gt;" vertex="1">
@@ -92,7 +92,7 @@
           <mxGeometry height="102" width="192" x="678" y="102" as="geometry" />
         </mxCell>
         <mxCell id="band_outer" parent="1" style="swimlane;horizontal=1;startSize=34;collapsible=0;rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#F4F8FD;strokeColor=#8CB5DC;strokeWidth=1.5;dashed=1;dashPattern=8 4;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#111827;align=left;spacingLeft=16;" value="OUTER LAYERS — Interface Adapters &amp;amp; Infrastructure (lib/adapters/, lib/infrastructure/)" vertex="1">
-          <mxGeometry height="1296" width="2853" x="40" y="290" as="geometry" />
+          <mxGeometry height="1296" width="3870" x="40" y="290" as="geometry" />
         </mxCell>
         <mxCell id="pkg_adapters_presentation" parent="band_outer" style="swimlane;horizontal=1;startSize=28;collapsible=0;rounded=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#F8FBFE;strokeColor=#89B2D9;strokeWidth=1.2;dashed=0;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1F2937;align=left;spacingLeft=10;" value="adapters/presentation — Flutter-Free ViewModels &amp;amp; Presenters" vertex="1">
           <mxGeometry height="566" width="1195" x="434" y="50" as="geometry" />
@@ -365,22 +365,22 @@
           <mxGeometry height="622" width="1012" x="1458" y="648" as="geometry" />
         </mxCell>
         <mxCell id="AppDatabase" parent="pkg_infra_drivers" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AppDatabase&lt;/b&gt;" vertex="1">
-          <mxGeometry height="86" width="215" x="22" y="44" as="geometry" />
+          <mxGeometry height="86" width="265" x="22" y="44" as="geometry" />
         </mxCell>
-        <mxCell id="AppDatabase_methods" parent="AppDatabase" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ database : Future&amp;lt;Database&amp;gt;&lt;br/&gt;+ close() : Future&amp;lt;void&amp;gt;" vertex="1">
-          <mxGeometry height="40" width="215" y="46" as="geometry" />
+        <mxCell id="AppDatabase_methods" parent="AppDatabase" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ database : Future&amp;lt;Database&amp;gt; (SQLite v5 WAL)&lt;br/&gt;+ close() : Future&amp;lt;void&amp;gt;" vertex="1">
+          <mxGeometry height="40" width="265" y="46" as="geometry" />
         </mxCell>
         <mxCell id="SqliteProgressRepository" parent="pkg_infra_drivers" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;SqliteProgressRepository&lt;/b&gt;" vertex="1">
-          <mxGeometry height="112" width="279" x="326" y="44" as="geometry" />
+          <mxGeometry height="128" width="279" x="326" y="44" as="geometry" />
         </mxCell>
-        <mxCell id="SqliteProgressRepository_attrs" parent="SqliteProgressRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _database : AppDatabase" vertex="1">
-          <mxGeometry height="25" width="279" y="46" as="geometry" />
+        <mxCell id="SqliteProgressRepository_attrs" parent="SqliteProgressRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _database : AppDatabase&lt;br/&gt;- _activeProfileId : () -&amp;gt; String (profile_id / pending_sync)" vertex="1">
+          <mxGeometry height="40" width="279" y="46" as="geometry" />
         </mxCell>
         <mxCell id="SqliteProgressRepository_div" parent="SqliteProgressRepository" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
-          <mxGeometry height="1" width="279" y="71" as="geometry" />
+          <mxGeometry height="1" width="279" y="86" as="geometry" />
         </mxCell>
         <mxCell id="SqliteProgressRepository_methods" parent="SqliteProgressRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ get(gameId) / getAll() / save(progress)&lt;br/&gt;  (InMemoryProgressRepository on Web)" vertex="1">
-          <mxGeometry height="40" width="279" y="72" as="geometry" />
+          <mxGeometry height="40" width="279" y="87" as="geometry" />
         </mxCell>
         <mxCell id="SqliteSavedSessionRepository" parent="pkg_infra_drivers" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;SqliteSavedSessionRepository&lt;/b&gt;" vertex="1">
           <mxGeometry height="127" width="316" x="674" y="44" as="geometry" />
@@ -467,7 +467,7 @@
           <mxGeometry height="25" width="225" y="46" as="geometry" />
         </mxCell>
         <mxCell id="band_application" parent="1" style="swimlane;horizontal=1;startSize=34;collapsible=0;rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FAF5FF;strokeColor=#B98CE0;strokeWidth=1.5;dashed=1;dashPattern=8 4;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#111827;align=left;spacingLeft=16;" value="APPLICATION LAYER — Generic Use Cases, Ports &amp;amp; Audio Orchestration (lib/application/)" vertex="1">
-          <mxGeometry height="736" width="2853" x="40" y="1668" as="geometry" />
+          <mxGeometry height="736" width="3870" x="40" y="1668" as="geometry" />
         </mxCell>
         <mxCell id="pkg_app_use_cases" parent="band_application" style="swimlane;horizontal=1;startSize=28;collapsible=0;rounded=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FCF9FF;strokeColor=#B585DE;strokeWidth=1.2;dashed=0;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1F2937;align=left;spacingLeft=10;" value="application/use_cases &amp;amp; preferences — Generic Use Cases" vertex="1">
           <mxGeometry height="660" width="1206" x="26" y="50" as="geometry" />
@@ -1220,13 +1220,13 @@
         <mxCell id="LinesState_attrs" parent="LinesState" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ board : HexBoard&amp;lt;HexColor&amp;gt;&lt;br/&gt;+ tray : List&amp;lt;Piece&amp;lt;HexColor&amp;gt;?&amp;gt;&lt;br/&gt;+ streak : int" vertex="1">
           <mxGeometry height="55" width="240" y="30" as="geometry" />
         </mxCell>
-        <mxCell id="PlacePiece" parent="pkg_variant_lines" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#FFF8DC;swimlaneFillColor=#FFFFFF;strokeColor=#D4A017;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«value» «enum»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;PlacePiece / HexColor&lt;/b&gt;" vertex="1">
+        <mxCell id="PlacePiece" parent="pkg_variant_lines" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#FFF8DC;swimlaneFillColor=#FFFFFF;strokeColor=#D4A017;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«value» «sealed» «enum»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;LinesMove / HexColor&lt;/b&gt;" vertex="1">
           <mxGeometry height="101" width="303" x="22" y="298" as="geometry" />
         </mxCell>
-        <mxCell id="PlacePiece_attrs" parent="PlacePiece" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ PlacePiece(slotIndex : int, origin : Coord)&lt;br/&gt;+ HexColor { red, orange, yellow, green,&lt;br/&gt;             cyan, blue, purple }" vertex="1">
+        <mxCell id="PlacePiece_attrs" parent="PlacePiece" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ PlacePiece(slotIndex, origin) | RotatePiece(slotIndex, steps)&lt;br/&gt;+ HexColor { red, orange, yellow, green,&lt;br/&gt;             cyan, blue, purple }" vertex="1">
           <mxGeometry height="55" width="303" y="46" as="geometry" />
         </mxCell>
-        <mxCell id="HexaLinesEvents" parent="pkg_variant_lines" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#FFF8DC;swimlaneFillColor=#FFFFFF;strokeColor=#D4A017;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«value»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;PiecePlaced | LineCleared | TrayRefilled&lt;/b&gt;" vertex="1">
+        <mxCell id="HexaLinesEvents" parent="pkg_variant_lines" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#FFF8DC;swimlaneFillColor=#FFFFFF;strokeColor=#D4A017;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«value»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;PiecePlaced | PieceRotated | LineCleared | TrayRefilled&lt;/b&gt;" vertex="1">
           <mxGeometry height="71" width="320" x="357" y="298" as="geometry" />
         </mxCell>
         <mxCell id="HexaLinesEvents_attrs" parent="HexaLinesEvents" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="implements IDomainEvent" vertex="1">
@@ -2073,10 +2073,10 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge_119" edge="1" parent="1" source="HexaLinesFactory" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;endArrow=block;endFill=0;endSize=10;strokeWidth=1.5;strokeColor=#9A7209;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" target="IGameVariantFactory" value="«bind» &amp;lt;HexColor, PlacePiece, LinesState&amp;gt;">
+        <mxCell id="edge_119" edge="1" parent="1" source="HexaLinesFactory" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;endArrow=block;endFill=0;endSize=10;strokeWidth=1.5;strokeColor=#9A7209;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;entryX=0.5;entryY=1.0;entryDx=0;entryDy=0;" target="IGameVariantFactory" value="«bind» &amp;lt;HexColor, LinesMove, LinesState&amp;gt;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge_120" edge="1" parent="1" source="HexaLinesRules" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.5;strokeColor=#9A7209;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;" target="IGameRules" value="«bind» &amp;lt;HexColor, PlacePiece, LinesState&amp;gt;">
+        <mxCell id="edge_120" edge="1" parent="1" source="HexaLinesRules" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.5;strokeColor=#9A7209;exitX=0.5;exitY=0.0;exitDx=0;exitDy=0;" target="IGameRules" value="«bind» &amp;lt;HexColor, LinesMove, LinesState&amp;gt;">
           <mxGeometry relative="1" x="-0.0841" as="geometry">
             <Array as="points">
               <mxPoint x="810" y="4327" />
@@ -2226,6 +2226,312 @@
               <mxPoint x="1831.5" y="3590" />
             </Array>
           </mxGeometry>
+        </mxCell>
+        <mxCell id="pkg_adapters_auth_presentation" parent="band_outer" style="swimlane;horizontal=1;startSize=28;collapsible=0;rounded=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#F8FBFE;strokeColor=#89B2D9;strokeWidth=1.2;dashed=0;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1F2937;align=left;spacingLeft=10;" value="adapters/presentation, network &amp;amp; persistence — Auth &amp;amp; Progress Sync Adapters" vertex="1">
+          <mxGeometry x="2452" y="50" width="1390" height="566" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthViewModel" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter» «ViewModel»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AuthViewModel&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="46" width="430" height="157" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthViewModel_attrs" parent="AuthViewModel" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _restoreAuthSession : RestoreAuthSessionUseCase&lt;br/&gt;- _logoutUseCase : IUseCase&amp;lt;LogoutInput, LogoutOutput&amp;gt;&lt;br/&gt;- _profileProgressStore : IProfileProgressStore&lt;br/&gt;+ state : AuthViewState" vertex="1">
+          <mxGeometry y="46" width="430" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthViewModel_div" parent="AuthViewModel" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="116" width="430" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthViewModel_methods" parent="AuthViewModel" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ restore() / syncProgress() / logout(force)&lt;br/&gt;+ setAuthenticatedSession(s) / clearSession(expired)" vertex="1">
+          <mxGeometry y="117" width="430" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthViewState" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter» «value»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AuthViewState&lt;/b&gt;" vertex="1">
+          <mxGeometry x="482" y="46" width="420" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthViewState_attrs" parent="AuthViewState" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ session : AuthSession?  /  isAuthenticated : bool&lt;br/&gt;+ activeProfileId : String  (&quot;guest&quot; | account.id)&lt;br/&gt;+ isSyncing : bool  /  pendingSyncCount : int&lt;br/&gt;+ sessionExpired : bool  /  progressSyncRevision : int" vertex="1">
+          <mxGeometry y="46" width="420" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginRegisterViewModels" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter» «ViewModel»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;LoginViewModel &amp;amp; RegisterViewModel&lt;/b&gt;" vertex="1">
+          <mxGeometry x="932" y="46" width="436" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginRegisterViewModels_attrs" parent="LoginRegisterViewModels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _loginUseCase : LoginUseCase  /  _registerUseCase : RegisterUseCase&lt;br/&gt;+ state : LoginViewState  /  RegisterViewState" vertex="1">
+          <mxGeometry y="46" width="436" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginRegisterViewModels_div" parent="LoginRegisterViewModels" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="436" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="LoginRegisterViewModels_methods" parent="LoginRegisterViewModels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ setIdentifier() / setUsername() / setEmail() / setPassword()&lt;br/&gt;+ submit() : Future&amp;lt;bool&amp;gt;  (validates via CredentialValidator)" vertex="1">
+          <mxGeometry y="87" width="436" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkDtos" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter» «DTO»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;Auth &amp;amp; Progress Sync DTOs&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="236" width="430" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkDtos_attrs" parent="AuthNetworkDtos" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ LoginRequestDto / RegisterRequestDto&lt;br/&gt;+ AuthResponseDto / AccountDto&lt;br/&gt;+ ProgressListResponseDto" vertex="1">
+          <mxGeometry y="46" width="430" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkDtos_div" parent="AuthNetworkDtos" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="101" width="430" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkDtos_methods" parent="AuthNetworkDtos" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ fromJson(map) / toJson() / toApplication(now)" vertex="1">
+          <mxGeometry y="102" width="430" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkMappers" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AuthApiErrorMapper &amp;amp; ProgressSyncMapper&lt;/b&gt;" vertex="1">
+          <mxGeometry x="482" y="236" width="420" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkMappers_attrs" parent="AuthNetworkMappers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ AuthSyncErrorMapper / ProgressSyncErrorMapper&lt;br/&gt;+ JsonObjectHelper.coerceJsonObject(raw)" vertex="1">
+          <mxGeometry y="46" width="420" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkMappers_div" parent="AuthNetworkMappers" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="420" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthNetworkMappers_methods" parent="AuthNetworkMappers" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ mapError(statusCode, body) : AuthSyncException&lt;br/&gt;+ encodeUpsertRequest(p) / decodeFetchResponse(body)" vertex="1">
+          <mxGeometry y="87" width="420" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ProfileScopedProgressRepository" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;ProfileScopedProgressRepository&lt;/b&gt;" vertex="1">
+          <mxGeometry x="932" y="236" width="436" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="ProfileScopedProgressRepository_attrs" parent="ProfileScopedProgressRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _store : IProfileProgressStore&lt;br/&gt;- _activeProfileId : String Function()" vertex="1">
+          <mxGeometry y="46" width="436" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ProfileScopedProgressRepository_div" parent="ProfileScopedProgressRepository" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="436" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ProfileScopedProgressRepository_methods" parent="ProfileScopedProgressRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ implements IProgressRepository (dynamic Profile scope)&lt;br/&gt;+ save(progress) marks pendingSync = true for accounts" vertex="1">
+          <mxGeometry y="87" width="436" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSessionRowMapper" parent="pkg_adapters_auth_presentation" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Adapter»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AuthSessionRowMapper&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="404" width="430" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSessionRowMapper_attrs" parent="AuthSessionRowMapper" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ PersistenceSchema.databaseVersion = 5&lt;br/&gt;+ AuthSessionTable / ProgressTable.colPendingSync" vertex="1">
+          <mxGeometry y="46" width="430" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSessionRowMapper_div" parent="AuthSessionRowMapper" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="430" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSessionRowMapper_methods" parent="AuthSessionRowMapper" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ toRow(AuthSession) / fromRow(Map) : AuthSession" vertex="1">
+          <mxGeometry y="87" width="430" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_infra_auth_sync" parent="band_outer" style="swimlane;horizontal=1;startSize=28;collapsible=0;rounded=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#F8FBFE;strokeColor=#89B2D9;strokeWidth=1.2;dashed=0;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1F2937;align=left;spacingLeft=10;" value="infrastructure/network, persistence &amp;amp; di — Auth, Progress Sync &amp;amp; Connectivity Drivers" vertex="1">
+          <mxGeometry x="2504" y="648" width="1338" height="622" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpAuthApiClient" parent="pkg_infra_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure» «Adapter»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;HttpAuthApiClient&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="46" width="415" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpAuthApiClient_attrs" parent="HttpAuthApiClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _baseUrl : Uri  /  _timeout : 15s (pure Dart)&lt;br/&gt;- offline stub: UnconfiguredAuthApiClient" vertex="1">
+          <mxGeometry y="46" width="415" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpAuthApiClient_div" parent="HttpAuthApiClient" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="415" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpAuthApiClient_methods" parent="HttpAuthApiClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ login(...) -&amp;gt; POST /api/v1/auth/login&lt;br/&gt;+ register(...) -&amp;gt; POST /api/v1/auth/register&lt;br/&gt;+ logout(jwt) -&amp;gt; POST /api/v1/auth/logout" vertex="1">
+          <mxGeometry y="87" width="415" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpProgressSyncApiClient" parent="pkg_infra_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure» «Adapter»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;HttpProgressSyncApiClient&lt;/b&gt;" vertex="1">
+          <mxGeometry x="462" y="46" width="415" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpProgressSyncApiClient_attrs" parent="HttpProgressSyncApiClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _baseUrl : Uri  /  _mapper : ProgressSyncMapper&lt;br/&gt;- offline stub: UnconfiguredProgressSyncApiClient" vertex="1">
+          <mxGeometry y="46" width="415" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpProgressSyncApiClient_div" parent="HttpProgressSyncApiClient" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="415" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="HttpProgressSyncApiClient_methods" parent="HttpProgressSyncApiClient" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ fetchProgress(jwt) -&amp;gt; GET /api/v1/progress&lt;br/&gt;+ upsertProgress(jwt, p) -&amp;gt; PUT /api/v1/progress/{gameId}" vertex="1">
+          <mxGeometry y="87" width="415" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ApiConfigSupport" parent="pkg_infra_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;ApiConfig &amp;amp; HttpClientSupport&lt;/b&gt;" vertex="1">
+          <mxGeometry x="902" y="46" width="414" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="ApiConfigSupport_attrs" parent="ApiConfigSupport" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ apiBaseUrl (--dart-define=API_BASE_URL)" vertex="1">
+          <mxGeometry y="46" width="414" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="ApiConfigSupport_div" parent="ApiConfigSupport" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="71" width="414" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ApiConfigSupport_methods" parent="ApiConfigSupport" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ parseApiBaseUrl(raw) : Uri?&lt;br/&gt;+ resolveEndpoint(base, path) / send(timeout: 15s)" vertex="1">
+          <mxGeometry y="72" width="414" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="SqliteAuthSessionRepository" parent="pkg_infra_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;SqliteAuthSessionRepository&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="226" width="415" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="SqliteAuthSessionRepository_attrs" parent="SqliteAuthSessionRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _database : AppDatabase (table: auth_session)&lt;br/&gt;- web fallback: InMemoryAuthSessionRepository" vertex="1">
+          <mxGeometry y="46" width="415" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="SqliteAuthSessionRepository_div" parent="SqliteAuthSessionRepository" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="415" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="SqliteAuthSessionRepository_methods" parent="SqliteAuthSessionRepository" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ load() : Future&amp;lt;AuthSession?&amp;gt;&lt;br/&gt;+ save(session) / clear() : Future&amp;lt;void&amp;gt;" vertex="1">
+          <mxGeometry y="87" width="415" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectivityPlusMonitor" parent="pkg_infra_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure» «Adapter»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;ConnectivityPlusMonitor&lt;/b&gt;" vertex="1">
+          <mxGeometry x="462" y="226" width="415" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectivityPlusMonitor_attrs" parent="ConnectivityPlusMonitor" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ onConnectivityChanged : Stream&amp;lt;bool&amp;gt; (Android/Web)&lt;br/&gt;- fallback: ManualConnectivityMonitor" vertex="1">
+          <mxGeometry y="46" width="415" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectivityPlusMonitor_div" parent="ConnectivityPlusMonitor" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="415" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ConnectivityPlusMonitor_methods" parent="ConnectivityPlusMonitor" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ dispose() : Future&amp;lt;void&amp;gt;" vertex="1">
+          <mxGeometry y="87" width="415" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncDiProviders" parent="pkg_infra_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#E8F1FA;swimlaneFillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Infrastructure» «Riverpod»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;Auth / Login / Register Notifiers &amp;amp; DI&lt;/b&gt;" vertex="1">
+          <mxGeometry x="902" y="226" width="414" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncDiProviders_attrs" parent="AuthSyncDiProviders" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ AuthNotifier / LoginNotifier / RegisterNotifier&lt;br/&gt;+ composed in lib/infrastructure/di/providers.dart" vertex="1">
+          <mxGeometry y="46" width="414" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncDiProviders_div" parent="AuthSyncDiProviders" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#9CC0E3;" value="" vertex="1">
+          <mxGeometry y="86" width="414" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncDiProviders_methods" parent="AuthSyncDiProviders" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ binds AuthenticatedUseCaseDecorator &amp;amp; PostResultSyncDecorator&lt;br/&gt;+ MainApp triggers onAppResumed() &amp;amp; onSessionRestored()" vertex="1">
+          <mxGeometry y="87" width="414" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="auth_sync_scope_note" parent="pkg_infra_auth_sync" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.2;dashed=1;spacingLeft=12;spacingRight=12;fontFamily=Helvetica;fontSize=10;fontColor=#334155;" value="&lt;b&gt;Scope Note:&lt;/b&gt; SqliteProgressRepository &amp;amp; SqliteSavedSessionRepository (in pkg_infra_drivers) scope all rows by &lt;code&gt;profile_id&lt;/code&gt; (&quot;guest&quot; vs &lt;code&gt;account.id&lt;/code&gt;) in SQLite v5 WAL.&lt;br/&gt;Dedicated diagrams for &lt;b&gt;Downloaded Level Catalog Sync&lt;/b&gt; and &lt;b&gt;Global Leaderboard&lt;/b&gt; live in &lt;code&gt;level-catalog-sync-diagram.puml&lt;/code&gt; and &lt;code&gt;leaderboard-diagram.puml&lt;/code&gt;." vertex="1">
+          <mxGeometry x="22" y="426" width="1294" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="pkg_app_auth_sync" parent="band_application" style="swimlane;horizontal=1;startSize=28;collapsible=0;rounded=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FCF9FF;strokeColor=#B585DE;strokeWidth=1.2;dashed=0;fontFamily=Helvetica;fontSize=11;fontStyle=1;fontColor=#1F2937;align=left;spacingLeft=10;" value="application/auth, sync, ports &amp;amp; AOP — Authentication, Profile Isolation &amp;amp; Cloud Progress Sync" vertex="1">
+          <mxGeometry x="2860" y="50" width="982" height="660" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthDomainModels" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«value»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;Account &amp;amp; AuthSession&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="44" width="300" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthDomainModels_attrs" parent="AuthDomainModels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ Account(id, username, email, role : AccountRole)&lt;br/&gt;+ AuthSession(accessToken, expiresAt, account)&lt;br/&gt;+ ProfileIds.guest = &quot;guest&quot;" vertex="1">
+          <mxGeometry y="46" width="300" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthDomainModels_div" parent="AuthDomainModels" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="101" width="300" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthDomainModels_methods" parent="AuthDomainModels" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ isExpiredAt(DateTime now) : bool" vertex="1">
+          <mxGeometry y="102" width="300" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="CredentialAndMigrator" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Service»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;CredentialValidator &amp;amp; GuestProgressMigrator&lt;/b&gt;" vertex="1">
+          <mxGeometry x="342" y="44" width="300" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="CredentialAndMigrator_attrs" parent="CredentialAndMigrator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _profileProgressStore : IProfileProgressStore" vertex="1">
+          <mxGeometry y="46" width="300" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="CredentialAndMigrator_div" parent="CredentialAndMigrator" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="71" width="300" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CredentialAndMigrator_methods" parent="CredentialAndMigrator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ validateUsername / Email / Password&lt;br/&gt;+ migrateToAccount(accountId) : Future&amp;lt;bool&amp;gt;" vertex="1">
+          <mxGeometry y="72" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncException" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«sealed» «Exception»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AuthSyncException&lt;/b&gt;" vertex="1">
+          <mxGeometry x="662" y="44" width="300" height="116" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncException_attrs" parent="AuthSyncException" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ InvalidCredentialsException (401)&lt;br/&gt;+ DuplicateAccountException (409)&lt;br/&gt;+ SessionExpiredException (401)&lt;br/&gt;+ NetworkUnavailableException | ApiValidationException" vertex="1">
+          <mxGeometry y="46" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthUseCases" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«UseCase»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;Register / Login / Logout / RestoreAuthSession&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="198" width="300" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthUseCases_attrs" parent="AuthUseCases" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _authApiClient / _authSessionRepository&lt;br/&gt;- _profileProgressStore / _syncProgressUseCase" vertex="1">
+          <mxGeometry y="46" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthUseCases_div" parent="AuthUseCases" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="86" width="300" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthUseCases_methods" parent="AuthUseCases" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ RegisterUseCase / LoginUseCase (+ Guest migration)&lt;br/&gt;+ LogoutUseCase(force) / RestoreAuthSessionUseCase" vertex="1">
+          <mxGeometry y="87" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncProgressUseCase" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«UseCase»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;SyncProgressUseCase&lt;/b&gt;" vertex="1">
+          <mxGeometry x="342" y="198" width="300" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncProgressUseCase_attrs" parent="SyncProgressUseCase" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _authSessionRepository : IAuthSessionRepository&lt;br/&gt;- _profileProgressStore : IProfileProgressStore&lt;br/&gt;- _progressSyncApiClient : IProgressSyncApiClient" vertex="1">
+          <mxGeometry y="46" width="300" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncProgressUseCase_div" parent="SyncProgressUseCase" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="101" width="300" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncProgressUseCase_methods" parent="SyncProgressUseCase" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ call(NoParams) : Future&amp;lt;SyncProgressOutput&amp;gt;&lt;br/&gt;  (monotonic pull → Progress.merge → upsert)" vertex="1">
+          <mxGeometry y="102" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncCoordinator" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Observer»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;SyncCoordinator&lt;/b&gt;" vertex="1">
+          <mxGeometry x="662" y="198" width="300" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncCoordinator_attrs" parent="SyncCoordinator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _syncProgressUseCase : IUseCase&lt;br/&gt;- _connectivityMonitor : IConnectivityMonitor?" vertex="1">
+          <mxGeometry y="46" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncCoordinator_div" parent="SyncCoordinator" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="86" width="300" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="SyncCoordinator_methods" parent="SyncCoordinator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ onRegistered / onLoggedIn / onSessionRestored&lt;br/&gt;+ onGameResultRecorded / onAppResumed / syncNow&lt;br/&gt;+ asSyncUseCase() (single-flight + coalesced follow-up)" vertex="1">
+          <mxGeometry y="87" width="300" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthenticatedUseCaseDecorator" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Decorator» «AOP»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;AuthenticatedUseCaseDecorator&amp;lt;TIn, TOut&amp;gt;&lt;/b&gt;" vertex="1">
+          <mxGeometry x="22" y="366" width="456" height="127" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthenticatedUseCaseDecorator_attrs" parent="AuthenticatedUseCaseDecorator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _inner : IUseCase&amp;lt;TIn, TOut&amp;gt;&lt;br/&gt;- _authSessionRepository : IAuthSessionRepository&lt;br/&gt;- _onSessionExpired : void Function()?" vertex="1">
+          <mxGeometry y="46" width="456" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthenticatedUseCaseDecorator_div" parent="AuthenticatedUseCaseDecorator" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="101" width="456" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthenticatedUseCaseDecorator_methods" parent="AuthenticatedUseCaseDecorator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ call(input) : verifies AuthSession &amp;amp; intercepts 401 centrally" vertex="1">
+          <mxGeometry y="102" width="456" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="PostResultSyncDecorator" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«Decorator» «AOP»&lt;/span&gt;&lt;br/&gt;&lt;b&gt;PostResultSyncDecorator&lt;/b&gt;" vertex="1">
+          <mxGeometry x="506" y="366" width="456" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="PostResultSyncDecorator_attrs" parent="PostResultSyncDecorator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="- _inner : IUseCase&amp;lt;RecordGameResultInput, Output&amp;gt;&lt;br/&gt;- _onGameResultRecorded : Future&amp;lt;void&amp;gt; Function()" vertex="1">
+          <mxGeometry y="46" width="456" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="PostResultSyncDecorator_div" parent="PostResultSyncDecorator" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#C8A2E8;" value="" vertex="1">
+          <mxGeometry y="86" width="456" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="PostResultSyncDecorator_methods" parent="PostResultSyncDecorator" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ call(input) : triggers non-blocking cloud sync after local save" vertex="1">
+          <mxGeometry y="87" width="456" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncPorts" parent="pkg_app_auth_sync" style="swimlane;fontStyle=0;horizontal=1;startSize=46;collapsible=0;whiteSpace=wrap;html=1;fillColor=#F3E8FF;swimlaneFillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.5;fontFamily=Helvetica;fontSize=11;fontColor=#111827;arcSize=0;" value="&lt;span style=&quot;font-size:9px;font-weight:normal;color:#4B5563;&quot;&gt;«interface» «Port»&lt;/span&gt;&lt;br/&gt;&lt;i&gt;&lt;b&gt;IAuthApiClient | IProgressSyncApiClient | IAuthSessionRepository | IProfileProgressStore | IConnectivityMonitor&lt;/b&gt;&lt;/i&gt;" vertex="1">
+          <mxGeometry x="22" y="520" width="940" height="101" as="geometry" />
+        </mxCell>
+        <mxCell id="AuthSyncPorts_methods" parent="AuthSyncPorts" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=7;spacingRight=6;spacingTop=4;spacingBottom=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=10;fontColor=#1F2937;" value="+ IAuthApiClient { login, register, logout }   ·   IProgressSyncApiClient { fetchProgress, upsertProgress }&lt;br/&gt;+ IAuthSessionRepository { load, save, clear }   ·   IConnectivityMonitor { onConnectivityChanged, dispose }&lt;br/&gt;+ IProfileProgressStore { getAllForProfile, saveForProfile, clearProfile, getPendingSync, markSynced }" vertex="1">
+          <mxGeometry y="46" width="940" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_148" edge="1" parent="1" source="AuthViewModel" target="AuthViewState" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="emits">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_149" edge="1" parent="1" source="AuthViewModel" target="AuthUseCases" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_150" edge="1" parent="1" source="LoginRegisterViewModels" target="AuthUseCases" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_151" edge="1" parent="1" source="HttpAuthApiClient" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.4;strokeColor=#374151;" value="IAuthApiClient">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_152" edge="1" parent="1" source="HttpProgressSyncApiClient" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.4;strokeColor=#374151;" value="IProgressSyncApiClient">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_153" edge="1" parent="1" source="SqliteAuthSessionRepository" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.4;strokeColor=#374151;" value="IAuthSessionRepository">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_154" edge="1" parent="1" source="ConnectivityPlusMonitor" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.4;strokeColor=#374151;" value="IConnectivityMonitor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_155" edge="1" parent="1" source="ProfileScopedProgressRepository" target="IProgressRepository" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=10;strokeWidth=1.4;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_156" edge="1" parent="1" source="ProfileScopedProgressRepository" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="IProfileProgressStore">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_157" edge="1" parent="1" source="AuthUseCases" target="CredentialAndMigrator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_158" edge="1" parent="1" source="AuthUseCases" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_159" edge="1" parent="1" source="SyncProgressUseCase" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_160" edge="1" parent="1" source="AuthenticatedUseCaseDecorator" target="SyncProgressUseCase" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;startArrow=diamondThin;startFill=0;startSize=10;endArrow=open;endFill=0;endSize=8;strokeWidth=1.4;strokeColor=#374151;" value="wraps IUseCase">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_161" edge="1" parent="1" source="SyncCoordinator" target="AuthenticatedUseCaseDecorator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_162" edge="1" parent="1" source="SyncCoordinator" target="AuthSyncPorts" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="observes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_163" edge="1" parent="1" source="PostResultSyncDecorator" target="SyncCoordinator" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fontSize=9;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;fontColor=#222222;dashed=1;dashPattern=4 4;endArrow=open;endFill=0;endSize=8;strokeWidth=1.2;strokeColor=#374151;" value="triggers">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

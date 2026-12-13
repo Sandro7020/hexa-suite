@@ -5,23 +5,23 @@ HexaBlock Suite is built around **one generic hexagonal engine** (`lib/domain/en
 Adding a new game variant (such as `hexa_fit` or a future fourth variant, alongside existing `hexa_lines` and `hexa_merge`) is strictly additive across layers (`ADR-0002`, `ADR-0003`, `ADR-0007`, `ADR-0008`). You **never edit**:
 
 - `lib/domain/engine/**` (`GameEngine`, `Board`, `IGameRules`, `GameEngineAssembler`, `GameVariantRegistry`)
-- `lib/application/**` (`LoadHomeUseCase`, `LoadLevelListUseCase`, `FindLevelUseCase`, `LocateLevelUseCase`, `StartGameUseCase`, `SubmitMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PersistSessionUseCase`, `RecordGameResultUseCase`, `SyncProgressUseCase`, `AuthenticatedUseCaseDecorator`, `GuestFallbackUseCaseDecorator`, `PostResultSyncDecorator`, `SyncCoordinator`, `SyncLevelCatalogUseCase`, `LevelCatalogSyncLoggingDecorator`, `LevelCatalogSyncCoordinator`, `SoundCue`, `AudioGameObserver`, `EngineSoundMapper`, `SoundEventMapperRegistry`)
-- `lib/adapters/presentation/home_view_model.dart`, `level_list_view_model.dart` or `game_view_model.dart`
-- `lib/adapters/persistence/progress_row_mapper.dart`, `saved_session_mapper.dart`, `session_state_codec_registry.dart`, or `downloaded_level_row_mapper.dart`
+- `lib/application/**` (`LoadHomeUseCase`, `LoadLevelListUseCase`, `FindLevelUseCase`, `LocateLevelUseCase`, `ListLevelNumbersUseCase`, `StartGameUseCase`, `SubmitMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `PersistSessionUseCase`, `RecordGameResultUseCase`, `RegisterUseCase`, `LoginUseCase`, `LogoutUseCase`, `RestoreAuthSessionUseCase`, `SyncProgressUseCase`, `GetLeaderboardUseCase`, `AuthenticatedUseCaseDecorator`, `GuestFallbackUseCaseDecorator`, `PostResultSyncDecorator`, `SyncCoordinator`, `SyncLevelCatalogUseCase`, `LevelCatalogSyncLoggingDecorator`, `LevelCatalogSyncCoordinator`, `SoundCue`, `AudioGameObserver`, `EngineSoundMapper`, `SoundEventMapperRegistry`)
+- `lib/adapters/presentation/home_view_model.dart`, `level_list_view_model.dart`, `game_view_model.dart`, `leaderboard_view_model.dart`, `auth_view_model.dart`, `login_view_model.dart`, or `register_view_model.dart`
+- `lib/adapters/persistence/progress_row_mapper.dart`, `profile_scoped_progress_repository.dart`, `auth_session_row_mapper.dart`, `saved_session_mapper.dart`, `session_state_codec_registry.dart`, `downloaded_level_row_mapper.dart`, or `leaderboard_cache_row_mapper.dart`
 - `lib/adapters/levels/catalog_level_repository.dart`, `merged_level_catalog_repository.dart`, or `level_id_codec.dart`
-- `lib/infrastructure/persistence/app_database.dart`, `sqlite_progress_repository.dart`, `sqlite_saved_session_repository.dart`, or `sqlite_downloaded_level_store.dart`
-- `lib/infrastructure/network/http_level_catalog_api_client.dart` or `connectivity_plus_monitor.dart`
-- `lib/infrastructure/ui/home/home_screen.dart`, `lib/infrastructure/ui/levels/level_list_screen.dart`, `lib/infrastructure/ui/game/game_screen.dart`, or `lib/infrastructure/ui/l10n/variant_l10n.dart`
+- `lib/infrastructure/persistence/app_database.dart`, `sqlite_progress_repository.dart`, `sqlite_saved_session_repository.dart`, `sqlite_auth_session_repository.dart`, `sqlite_downloaded_level_store.dart`, or `sqlite_leaderboard_cache_repository.dart`
+- `lib/infrastructure/network/http_auth_api_client.dart`, `http_progress_sync_api_client.dart`, `http_level_catalog_api_client.dart`, `http_leaderboard_api_client.dart`, or `connectivity_plus_monitor.dart`
+- `lib/infrastructure/ui/home/home_screen.dart`, `lib/infrastructure/ui/levels/level_list_screen.dart`, `lib/infrastructure/ui/game/game_screen.dart`, `lib/infrastructure/ui/leaderboard/leaderboard_screen.dart`, `lib/infrastructure/ui/auth/login_screen.dart`, `lib/infrastructure/ui/auth/register_screen.dart`, or `lib/infrastructure/ui/l10n/variant_l10n.dart`
 
 ---
 
 ## Extensibility Architecture Diagram
 
-![HexaBlock Suite Extensibility Architecture](diagrams/extensibility-diagram.svg)
+![HexaBlock Suite Extensibility Architecture](diagrams/extensibility/extensibility-diagram.svg)
 
-> Editable source: [`docs/diagrams/extensibility-diagram.drawio`](diagrams/extensibility-diagram.drawio) · Full class reference: [`docs/diagrams/class-diagram.drawio`](diagrams/class-diagram.drawio).
+> Editable source: [`docs/diagrams/extensibility/extensibility-diagram.drawio`](diagrams/extensibility/extensibility-diagram.drawio) · Concise README overview: [`docs/diagrams/extensibility/extensibility-overview.drawio`](diagrams/extensibility/extensibility-overview.drawio) · Full class reference: [`docs/diagrams/class/class-diagram.drawio`](diagrams/class/class-diagram.drawio).
 >
-> The downloaded-level extension point (`IDownloadedLevelMapper`, `ADR-0013`) and the generic level sync it plugs into are drawn in [`docs/diagrams/level-catalog-sync-diagram.puml`](diagrams/level-catalog-sync-diagram.puml).
+> The downloaded-level extension point (`IDownloadedLevelMapper`, `ADR-0013`) and the generic level sync it plugs into are drawn in [`docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.puml`](diagrams/level-catalog-sync/level-catalog-sync-diagram.puml).
 
 ---
 
@@ -104,7 +104,7 @@ Bind the typed domain factory and pure-Dart presenter to the shared Flutter shel
    - If the variant implements `ISessionStateCodec<TState>`, register `const <Variant>SessionStateCodec()` in `sessionStateCodecRegistryProvider`.
    - If the variant implements `ISoundEventMapper`, register `<Variant>SoundMapper()` by `gameId` in `soundEventMapperRegistryProvider` (`SoundEventMapperRegistry`).
 
-Once registered in those providers, the variant automatically appears on `HomeScreen`, persists `Progress` / `LevelRecord`s and resumable `SavedSession`s in SQLite (`ADR-0009`), participates in progress/resume/undo flows (`LoadHomeUseCase`, `PersistSessionUseCase`, `RecordGameResultUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`), syncs its `Progress` monotonically by canonical `gameId` across every `UC-016` background trigger (`SyncProgressUseCase`, `PostResultSyncDecorator`, `SyncCoordinator`, `ADR-0012`), downloads its **Level Catalog** in the background for guests and signed-in players when it registers a downloaded-level mapper (`SyncLevelCatalogUseCase`, `LevelCatalogSyncCoordinator`, `ADR-0013`), and launches into the shared `GameScreen` shell.
+Once registered in those providers, the variant automatically appears on `HomeScreen` and gets its own tab on `LeaderboardScreen` (plus a per-level selector when `GameMode.levels`, via `GetLeaderboardUseCase` and `ListLevelNumbersUseCase`), persists `Progress` / `LevelRecord`s and resumable `SavedSession`s in SQLite (`ADR-0009`), participates in progress/resume/undo flows (`LoadHomeUseCase`, `PersistSessionUseCase`, `RecordGameResultUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`), syncs its `Progress` monotonically by canonical `gameId` across every `UC-016` background trigger (`SyncProgressUseCase`, `PostResultSyncDecorator`, `SyncCoordinator`, `ADR-0012`), downloads its **Level Catalog** in the background for guests and signed-in players when it registers a downloaded-level mapper (`SyncLevelCatalogUseCase`, `LevelCatalogSyncCoordinator`, `ADR-0013`), and launches into the shared `GameScreen` shell.
 
 ---
 

@@ -1,0 +1,101 @@
+<mxfile host="app.diagrams.net" agent="HexaBlockSuite-ExtensibilityOverview-Generator">
+  <diagram id="hexablock-extensibility-overview" name="HexaBlock Suite — Extensibility Overview">
+    <mxGraphModel dx="1520" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1360" pageHeight="764" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title Banner -->
+        <mxCell id="title_banner" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;spacingLeft=18;spacingTop=8;spacingRight=18;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.38;&quot;&gt;&lt;span style=&quot;font-size:20px;font-weight:bold;color:#111827;&quot;&gt;HexaBlock Suite — Extensibility Overview (Open/Closed Principle)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px;color:#4B5563;&quot;&gt;Pluggable variants bind generic types, implement contracts, and register once — the shared engine core is &lt;b&gt;never modified&lt;/b&gt;.&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="74" width="1300" x="30" y="20" as="geometry" />
+        </mxCell>
+
+        <!-- Row 1: Concrete Variants & Future Blueprint -->
+        <mxCell id="var_lines" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2.2;spacingLeft=14;spacingTop=10;spacingRight=14;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:bold;color:#111827;&quot;&gt;Hexa Lines&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#DBEAFE;color:#1E40AF;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;ENDLESS&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#4B5563;&quot;&gt;«bind» &amp;lt;HexColor, LinesMove, LinesState&amp;gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;Undo:&lt;/b&gt; None · &lt;b&gt;Timed:&lt;/b&gt; No&lt;br&gt;• &lt;b&gt;Hooks:&lt;/b&gt; RandomPieceSource, SessionCodec, SoundMapper&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="144" width="308" x="30" y="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="var_fit" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2.2;spacingLeft=14;spacingTop=10;spacingRight=14;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:bold;color:#111827;&quot;&gt;Hexa Fit&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#DBEAFE;color:#1E40AF;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;LEVELS (15+)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#4B5563;&quot;&gt;«bind» &amp;lt;PieceId, FitMove, FitState&amp;gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;Undo:&lt;/b&gt; ∞ + Redo · &lt;b&gt;Timed:&lt;/b&gt; Par&lt;br&gt;• &lt;b&gt;Hooks:&lt;/b&gt; LevelMapper, StarRule, SoundMapper&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="144" width="308" x="360" y="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="var_merge" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#475569;strokeWidth=2.2;spacingLeft=14;spacingTop=10;spacingRight=14;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:bold;color:#111827;&quot;&gt;Hexa Merge&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#DBEAFE;color:#1E40AF;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;ENDLESS&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#4B5563;&quot;&gt;«bind» &amp;lt;Tile, Slide, MergeState&amp;gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;Undo:&lt;/b&gt; 1 + Redo · &lt;b&gt;Bounded:&lt;/b&gt; IMergeable&lt;br&gt;• &lt;b&gt;Hooks:&lt;/b&gt; SessionCodec, SoundMapper&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="144" width="308" x="690" y="114" as="geometry" />
+        </mxCell>
+
+        <mxCell id="var_future" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#F0FDFA;strokeColor=#0F766E;strokeWidth=2.2;dashed=1;dashPattern=7 4;spacingLeft=14;spacingTop=10;spacingRight=14;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:14px;font-weight:bold;color:#111827;&quot;&gt;4th Variant&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#CCFBF1;color:#115E59;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;FUTURE · 0 CORE EDITS&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#115E59;&quot;&gt;e.g. Hexa Sort — «bind» &amp;lt;TCell, TMove, TState&amp;gt;&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• Add variant folder + adapters&lt;br&gt;• Register once in &lt;code&gt;providers.dart&lt;/code&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="144" width="310" x="1020" y="114" as="geometry" />
+        </mxCell>
+
+        <!-- Row 2: Open Extension Seams -->
+        <mxCell id="extension_seams" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=16;spacingTop=10;spacingRight=16;fillColor=#F8FAFC;strokeColor=#64748B;strokeWidth=2.2;dashed=1;dashPattern=8 5;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#334155;" value="OPEN FOR EXTENSION — Extension Contracts &amp; Registries (What a New Variant Implements)" vertex="1">
+          <mxGeometry height="164" width="1300" x="30" y="310" as="geometry" />
+        </mxCell>
+
+        <mxCell id="seam_domain" parent="extension_seams" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFF8DC;strokeColor=#D4A017;strokeWidth=2.2;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#92400E;&quot;&gt;Domain Contracts (Pure Dart)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;&lt;b&gt;Required:&lt;/b&gt; IGameVariantFactory · IGameRules · IScoringPolicy · IGameState · IProgressModel&lt;br&gt;&lt;b&gt;Optional:&lt;/b&gt; IPieceSource · IMergeable&amp;lt;T&amp;gt; · IUndoHistory · isTimed · IStarRule&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="408" x="18" y="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="seam_app" parent="extension_seams" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#F3E8FF;strokeColor=#7B2CBF;strokeWidth=2.2;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#6B21A8;&quot;&gt;Application &amp;amp; Adapter Seams&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;&lt;b&gt;Required:&lt;/b&gt; IVariantPresenter (state → BoardView)&lt;br&gt;&lt;b&gt;Optional:&lt;/b&gt; ISoundEventMapper · ISessionStateCodec · ILevelMapper / IDownloadedLevelMapper&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="408" x="446" y="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="seam_ui" parent="extension_seams" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#E8F1FA;strokeColor=#1E6FB8;strokeWidth=2.2;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;UI, l10n &amp;amp; Composition Root&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;&lt;b&gt;Required:&lt;/b&gt; IVariantUiAdapter · EN/ES ARB keys&lt;br&gt;&lt;b&gt;Register once:&lt;/b&gt; 5 Open/Closed registries in &lt;code&gt;providers.dart&lt;/code&gt; (Factory, UI, Codec, Levels, Audio)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="408" x="874" y="42" as="geometry" />
+        </mxCell>
+
+        <!-- Row 3: Closed Generic Core -->
+        <mxCell id="closed_core" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=16;spacingTop=10;spacingRight=16;fillColor=#F1F5F9;strokeColor=#334155;strokeWidth=3.0;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#0F172A;" value="CLOSED GENERIC CORE — NEVER MODIFIED (Zero Edits When Adding a Variant)" vertex="1">
+          <mxGeometry height="164" width="1300" x="30" y="528" as="geometry" />
+        </mxCell>
+
+        <mxCell id="core_domain" parent="closed_core" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFF8DC;strokeColor=#D4A017;strokeWidth=2.2;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#92400E;&quot;&gt;Generic Engine &amp;amp; Hex Topology&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;GameEngine&amp;lt;TCell, TMove, TState&amp;gt; · HexBoard · HexTopology · Piece · UndoableEngine · TimedEngine · GameVariantRegistry&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="408" x="18" y="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="core_app" parent="closed_core" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#F3E8FF;strokeColor=#7B2CBF;strokeWidth=2.2;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#6B21A8;&quot;&gt;Generic Use Cases, Auth, Sync &amp;amp; Audio&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;Gameplay, Progress, Level Catalog Sync, Auth, Cloud Sync, Leaderboard &amp;amp; Audio use cases + AOP decorators&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="408" x="446" y="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="core_outer" parent="closed_core" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#E8F1FA;strokeColor=#1E6FB8;strokeWidth=2.2;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;Shared ViewModels, UI Shells &amp;amp; Storage&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;GameViewModel · Home / LevelList / Game / Leaderboard Screens · HexBoardWidget · SQLite v5 &amp;amp; HTTP clients&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="408" x="874" y="42" as="geometry" />
+        </mxCell>
+
+        <!-- Footer Legend Bar -->
+        <mxCell id="footer_legend" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.2;spacingLeft=12;spacingRight=12;fontFamily=Helvetica;fontSize=10.5;fontColor=#334155;" value="&lt;span style=&quot;color:#92400E;font-weight:bold;&quot;&gt;■ Domain (Pure Dart)&lt;/span&gt;&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#6B21A8;font-weight:bold;&quot;&gt;■ Application&lt;/span&gt;&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#1E40AF;font-weight:bold;&quot;&gt;■ Adapters &amp;amp; Infrastructure&lt;/span&gt;&amp;nbsp;&amp;nbsp;·&amp;nbsp;&amp;nbsp;&lt;span style=&quot;color:#0F766E;font-weight:bold;&quot;&gt;╌╌ Future Blueprint&lt;/span&gt;&amp;nbsp;&amp;nbsp;|&amp;nbsp;&amp;nbsp;Full detailed diagram: &lt;b&gt;docs/diagrams/extensibility/extensibility-diagram.svg&lt;/b&gt;" vertex="1">
+          <mxGeometry height="34" width="1300" x="30" y="710" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: Variants -> Extension Seams -->
+        <mxCell id="edge_lines_to_seams" edge="1" parent="1" source="var_lines" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#374151;strokeWidth=2.0;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontColor=#374151;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.1185;entryY=0;entryDx=0;entryDy=0;" target="extension_seams" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_fit_to_seams" edge="1" parent="1" source="var_fit" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#374151;strokeWidth=2.0;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontColor=#374151;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.3723;entryY=0;entryDx=0;entryDy=0;" target="extension_seams" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_merge_to_seams" edge="1" parent="1" source="var_merge" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#374151;strokeWidth=2.0;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontColor=#374151;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.6262;entryY=0;entryDx=0;entryDy=0;" target="extension_seams" value="implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_future_to_seams" edge="1" parent="1" source="var_future" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0F766E;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#115E59;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8808;entryY=0;entryDx=0;entryDy=0;" target="extension_seams" value="plug-in blueprint">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: Extension Seams -> Closed Core (DIP) -->
+        <mxCell id="edge_seam_dom_to_core" edge="1" parent="1" source="seam_domain" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9A7209;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#92400E;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="core_domain" value="assembled by engine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_seam_app_to_core" edge="1" parent="1" source="seam_app" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B2CBF;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#6B21A8;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="core_app" value="invoked via ports (DIP)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_seam_ui_to_core" edge="1" parent="1" source="seam_ui" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="core_outer" value="wired via registries">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
