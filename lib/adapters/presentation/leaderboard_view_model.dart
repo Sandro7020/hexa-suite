@@ -56,6 +56,13 @@ final class LeaderboardViewState {
     return standing;
   }
 
+  /// Whether the shown ranking is the last cached one because the server
+  /// could not be reached ("Data not up to date", `UC-017 E2`).
+  bool get showsStaleNotice =>
+      (status == LeaderboardStatus.loaded ||
+          status == LeaderboardStatus.empty) &&
+      (leaderboard?.isStale ?? false);
+
   /// Whether to offer the Guest "log in to appear in the ranking" call to
   /// action in place of a **Player Standing** (`UC-017 E1`).
   bool get showsGuestCallToAction =>

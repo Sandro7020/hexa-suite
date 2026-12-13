@@ -170,5 +170,6 @@
   "leaderboardErrorMessage": "No se pudo cargar la clasificación. Revisa tu conexión.",
   "leaderboardRank": "#{rank}",
   "leaderboardYouBadge": "Tú",
-  "leaderboardGuestCallToAction": "Inicia sesión para aparecer en la clasificación"
+  "leaderboardGuestCallToAction": "Inicia sesión para aparecer en la clasificación",
+  "leaderboardStaleNotice": "Datos sin actualizar"
 }

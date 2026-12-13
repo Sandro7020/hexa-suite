@@ -27,6 +27,7 @@ export 'persistence/auth_session_row_mapper.dart';
 export 'persistence/downloaded_level_row_mapper.dart';
 export 'persistence/hexa_lines_session_state_codec.dart';
 export 'persistence/hexa_merge_session_state_codec.dart';
+export 'persistence/leaderboard_cache_row_mapper.dart';
 export 'persistence/level_record_dto.dart';
 export 'persistence/persistence_schema.dart';
 export 'persistence/preferences_row_mapper.dart';

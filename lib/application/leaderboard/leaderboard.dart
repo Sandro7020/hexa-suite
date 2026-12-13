@@ -51,6 +51,13 @@ final class Leaderboard {
   /// never carry a **Player Standing** (`UC-017 E1`).
   final bool viewedAsGuest;
 
+  /// When this ranking was fetched from the server; `null` until stamped.
+  final DateTime? fetchedAt;
+
+  /// Whether this is the last cached ranking shown because the server could
+  /// not be reached (`UC-017 E2`, "Data not up to date").
+  final bool isStale;
+
   Leaderboard({
     required this.gameId,
     this.levelNumber,
@@ -58,6 +65,8 @@ final class Leaderboard {
     required Iterable<LeaderboardEntry> entries,
     this.playerStanding,
     this.viewedAsGuest = false,
+    this.fetchedAt,
+    this.isStale = false,
   }) : assert(
          !viewedAsGuest || playerStanding == null,
          'A Guest has no Player Standing',
@@ -67,12 +76,29 @@ final class Leaderboard {
   bool get isEmpty => entries.isEmpty;
 
   /// This ranking as seen by a Guest: same entries, no **Player Standing**.
-  Leaderboard asGuestView() => Leaderboard(
+  Leaderboard asGuestView() =>
+      _copy(viewedAsGuest: true, dropPlayerStanding: true);
+
+  /// This ranking stamped with the moment it was fetched.
+  Leaderboard fetchedOn(DateTime moment) => _copy(fetchedAt: moment);
+
+  /// This cached ranking marked as not up to date.
+  Leaderboard asStale() => _copy(isStale: true);
+
+  Leaderboard _copy({
+    bool? viewedAsGuest,
+    bool dropPlayerStanding = false,
+    DateTime? fetchedAt,
+    bool? isStale,
+  }) => Leaderboard(
     gameId: gameId,
     levelNumber: levelNumber,
     totalEntries: totalEntries,
     entries: entries,
-    viewedAsGuest: true,
+    playerStanding: dropPlayerStanding ? null : playerStanding,
+    viewedAsGuest: viewedAsGuest ?? this.viewedAsGuest,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+    isStale: isStale ?? this.isStale,
   );
 
   @override
@@ -84,6 +110,8 @@ final class Leaderboard {
         other.totalEntries != totalEntries ||
         other.playerStanding != playerStanding ||
         other.viewedAsGuest != viewedAsGuest ||
+        other.isStale != isStale ||
+        other.fetchedAt?.toUtc() != fetchedAt?.toUtc() ||
         other.entries.length != entries.length) {
       return false;
     }
@@ -101,13 +129,15 @@ final class Leaderboard {
     Object.hashAll(entries),
     playerStanding,
     viewedAsGuest,
+    fetchedAt?.toUtc(),
+    isStale,
   );
 
   @override
   String toString() =>
       'Leaderboard($gameId, level: $levelNumber, total: $totalEntries, '
       'entries: ${entries.length}, standing: $playerStanding, '
-      'guest: $viewedAsGuest)';
+      'guest: $viewedAsGuest, fetchedAt: $fetchedAt, stale: $isStale)';
 }
 
 /// Parameter object selecting which **Leaderboard** to query.

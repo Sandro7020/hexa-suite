@@ -39,6 +39,8 @@ final class LeaderboardRobot {
   Finder get pinnedStanding =>
       find.byKey(const Key('leaderboard_pinned_standing'));
 
+  Finder get staleNotice => find.byKey(const Key('leaderboard_stale_notice'));
+
   Finder get guestBanner => find.byKey(const Key('leaderboard_guest_banner'));
 
   Future<void> openFromHome() async {

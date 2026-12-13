@@ -28,11 +28,13 @@ import '../network/unconfigured_progress_sync_api_client.dart';
 import '../persistence/app_database.dart';
 import '../persistence/in_memory_auth_session_repository.dart';
 import '../persistence/in_memory_downloaded_level_store.dart';
+import '../persistence/in_memory_leaderboard_cache_repository.dart';
 import '../persistence/in_memory_preferences_repository.dart';
 import '../persistence/in_memory_progress_repository.dart';
 import '../persistence/in_memory_saved_session_repository.dart';
 import '../persistence/sqlite_auth_session_repository.dart';
 import '../persistence/sqlite_downloaded_level_store.dart';
+import '../persistence/sqlite_leaderboard_cache_repository.dart';
 import '../persistence/sqlite_preferences_repository.dart';
 import '../persistence/sqlite_progress_repository.dart';
 import '../persistence/sqlite_saved_session_repository.dart';
@@ -189,6 +191,20 @@ final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>((ref) {
   return client;
 });
 
+/// Last **Leaderboard** fetched per **Profile**, `gameId` and **Level Number**,
+/// shown when offline (`UC-017 E2`). Uses SQLite on mobile/desktop and falls
+/// back to volatile memory on Flutter Web (`ADR-0001`, `ADR-0009`). Override
+/// in tests.
+final leaderboardCacheRepositoryProvider =
+    Provider<ILeaderboardCacheRepository>((ref) {
+      if (kIsWeb) {
+        return InMemoryLeaderboardCacheRepository();
+      }
+      return SqliteLeaderboardCacheRepository(
+        database: ref.watch(appDatabaseProvider),
+      );
+    });
+
 /// Generic **Leaderboard** query (`UC-017`): an expired session runs the usual
 /// expiry flow and still yields the Guest ranking (`UC-014 A2`, `ADR-0012`).
 final getLeaderboardUseCaseProvider =
@@ -196,6 +212,7 @@ final getLeaderboardUseCaseProvider =
       return composeLeaderboardUseCase(
         authSessionRepository: ref.watch(authSessionRepositoryProvider),
         leaderboardApiClient: ref.watch(leaderboardApiClientProvider),
+        leaderboardCache: ref.watch(leaderboardCacheRepositoryProvider),
         onSessionExpired: () {
           ref
               .read(authControllerProvider.notifier)

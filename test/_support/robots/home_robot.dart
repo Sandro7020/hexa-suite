@@ -6,6 +6,7 @@ import 'package:hexa/domain/domain.dart';
 import 'package:hexa/infrastructure/app.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
+import 'package:hexa/infrastructure/persistence/in_memory_leaderboard_cache_repository.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_progress_repository.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_saved_session_repository.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +96,9 @@ final class HomeRobot {
             ),
           downloadedLevelStoreProvider.overrideWith(
             (ref) => InMemoryDownloadedLevelStore(),
+          ),
+          leaderboardCacheRepositoryProvider.overrideWith(
+            (ref) => InMemoryLeaderboardCacheRepository(),
           ),
           preferencesRepositoryProvider.overrideWithValue(
             preferencesRepository ?? FakePreferencesRepository(),

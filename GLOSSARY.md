@@ -97,7 +97,7 @@ An active authenticated session binding an **Account** to the device until sign-
 _Avoid_: Session, LoginSession, Token
 
 **Profile**:
-A local storage scope isolating **Progress** and **SavedSession** records on the device — either Guest or a specific **Account** — so one **Account**'s data never leaks into another.
+A local storage scope isolating **Progress**, **SavedSession** and cached **Leaderboard** records on the device — either Guest or a specific **Account** — so one **Account**'s data never leaks into another.
 _Avoid_: Workspace, Tenant, Namespace
 
 **Leaderboard**:

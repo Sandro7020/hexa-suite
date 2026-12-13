@@ -578,4 +578,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaderboardGuestCallToAction => 'Log in to appear in the ranking';
+
+  @override
+  String get leaderboardStaleNotice => 'Data not up to date';
 }

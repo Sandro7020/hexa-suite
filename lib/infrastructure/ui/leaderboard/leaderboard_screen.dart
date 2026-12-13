@@ -12,7 +12,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Generic **Leaderboard** screen (`UC-017`): one tab per registered
 /// **GameVariant**, the top **Leaderboard Entries** of the selected one, and
-/// the player's **Player Standing** or, for a Guest, a call to log in.
+/// the player's **Player Standing** or, for a Guest, a call to log in, and a
+/// "Data not up to date" notice over a cached ranking shown offline.
 /// Driven by the Flutter-free [LeaderboardViewModel] that
 /// [leaderboardControllerProvider] owns.
 final class LeaderboardScreen extends ConsumerWidget {
@@ -93,6 +94,27 @@ final class LeaderboardScreen extends ConsumerWidget {
                       unawaited(controller.selectLevel(levelNumber));
                     },
                   ),
+                ),
+              ),
+            if (state.showsStaleNotice)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  key: const Key('leaderboard_stale_notice'),
+                  children: [
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.leaderboardStaleNotice,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             Expanded(

@@ -582,4 +582,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get leaderboardGuestCallToAction =>
       'Inicia sesión para aparecer en la clasificación';
+
+  @override
+  String get leaderboardStaleNotice => 'Datos sin actualizar';
 }

@@ -729,3 +729,20 @@
 **Team modifications:** None beyond the ticket's agreed scope.
 
 **Lessons learned:** The anonymous retry must not depend on the session having been cleared (clearing can fail silently), so the fallback path is a use case that never reads the session. Keeping the chain's composition in one application function lets the test harness exercise exactly what production wires; the review noted this places a composition root in `application/` rather than DI. Renamed it from `buildLeaderboardQuery` to avoid clashing with the `LeaderboardQuery` input type.
+
+### Entry 036 — Leaderboard offline fallback to the last ranking (Ticket #81)
+
+**Task:** Cache every successful Leaderboard fetch per (Profile, `gameId`, Level Number), one row per key with a fetched-at timestamp and no expiry; when offline or the server fails, show the cached ranking with a "Data not up to date" notice (UC-017 E2), and with nothing cached show the error with Retry. Add the cache port, an in-memory fake, the cache row mapper, and a SQLite table as database version 5.
+
+**Session Prompts (paraphrase):** Implement ticket #81 with `/implement`: TDD at the agreed application-harness, mapper round-trip, ViewModel, provider-wiring and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** `Leaderboard.fetchedAt` / `isStale`; `ILeaderboardCacheRepository` port; `GetLeaderboardUseCase` is network first, saves each fetch for the active Profile (`account.id` or Guest), and on `NetworkUnavailableException` returns the cached ranking marked stale or rethrows when nothing is cached. Cache read/write failures never hide a fresh ranking or the original outage.
+- **Adapters:** `LeaderboardCacheRowMapper` storing the ranking in the backend response shape plus `fetched_at_ms`; `LeaderboardViewState.showsStaleNotice`.
+- **Infrastructure:** SQLite `leaderboard_cache(profile_id, game_id, level_number, payload_json, fetched_at_ms)` created on fresh install and on upgrade from v4 (schema v5); `level_number = 0` for endless variants because SQLite treats `NULL`s in a primary key as distinct. `InMemoryLeaderboardCacheRepository` for Web, `leaderboardCacheRepositoryProvider`, and the "Data not up to date" / "Datos sin actualizar" notice on `LeaderboardScreen`.
+- **Docs:** README (schema v5, cache bullet, ports lists, Profile isolation) and the GLOSSARY **Profile** definition.
+- **Tests:** harness tests (overwrite on success, stale when offline, error without cache, Profile isolation on a shared device, per-level isolation) over a row-backed cache fake using the real mapper; mapper round-trips (account and Guest rows, fetched-at preserved, corrupt rows rejected, schema v5 pinned); ViewModel and widget tests (stale notice after a failed refresh, Spanish notice when reopened offline); provider wiring and in-memory cache tests. The full suite passes (1064+ tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** A nullable column in a SQLite composite primary key never collides, so "one row per key" needs a sentinel for "no Level Number". An existing test pinned the schema version to exactly 4; bumping the schema meant relaxing it to "at least 4", as its sibling tests already do, and pinning v5 in the new mapper test. The review narrowed the cache fallbacks from `on Object` to `on Exception` so programming errors are not silently swallowed.

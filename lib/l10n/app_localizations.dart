@@ -1124,6 +1124,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log in to appear in the ranking'**
   String get leaderboardGuestCallToAction;
+
+  /// Notice above a cached Leaderboard shown because the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Data not up to date'**
+  String get leaderboardStaleNotice;
 }
 
 class _AppLocalizationsDelegate

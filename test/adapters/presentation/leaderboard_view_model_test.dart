@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 
 import '../../_support/fakes/fake_auth_session_repository.dart';
 import '../../_support/fakes/fake_leaderboard_api_client.dart';
+import '../../_support/fakes/row_backed_leaderboard_cache.dart';
 import '../../_support/fakes/fake_level_catalog_repository.dart';
 
 final class _StubVariant implements IGameVariant {
@@ -41,6 +42,7 @@ void main() {
   group('LeaderboardViewModel', () {
     late FakeLeaderboardApiClient apiClient;
     late FakeAuthSessionRepository authSessions;
+    late LeaderboardCacheTables cacheTables;
     late LeaderboardViewModel viewModel;
 
     LeaderboardViewModel buildViewModel(FakeLevelCatalogRepository catalog) {
@@ -52,6 +54,7 @@ void main() {
         getLeaderboard: GetLeaderboardUseCase(
           authSessionRepository: authSessions,
           leaderboardApiClient: apiClient,
+          leaderboardCache: RowBackedLeaderboardCache(cacheTables),
         ),
         listLevelNumbers: ListLevelNumbersUseCase(catalog: catalog),
       );
@@ -60,6 +63,7 @@ void main() {
     setUp(() {
       apiClient = FakeLeaderboardApiClient();
       authSessions = FakeAuthSessionRepository();
+      cacheTables = LeaderboardCacheTables();
       viewModel = buildViewModel(
         FakeLevelCatalogRepository.numbered('hexa_fit', 3),
       );
@@ -412,5 +416,45 @@ void main() {
       expect(state.pinnedStanding, isNull);
       expect(apiClient.lastRequest?.accessToken, isNull);
     });
+
+    test(
+      'should_keep_last_ranking_with_stale_notice_when_refresh_fails_offline',
+      () async {
+        // Given
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 1,
+            entries: [_entry(1, 'carlos', 1500)],
+          ),
+        );
+        final fresh = await viewModel.load();
+        apiClient.fetchError = const NetworkUnavailableException('offline');
+
+        // When
+        final state = await viewModel.refresh();
+
+        // Then
+        expect(fresh.showsStaleNotice, isFalse);
+        expect(state.status, LeaderboardStatus.loaded);
+        expect(state.showsStaleNotice, isTrue);
+        expect(state.entries.single.username, 'carlos');
+      },
+    );
+
+    test(
+      'should_show_error_without_stale_notice_when_offline_and_nothing_is_cached',
+      () async {
+        // Given
+        apiClient.fetchError = const NetworkUnavailableException('offline');
+
+        // When
+        final state = await viewModel.load();
+
+        // Then
+        expect(state.status, LeaderboardStatus.error);
+        expect(state.showsStaleNotice, isFalse);
+      },
+    );
   });
 }

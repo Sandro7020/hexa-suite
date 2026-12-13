@@ -540,5 +540,60 @@ void main() {
         expect(home.sessionExpiredBanner, findsOneWidget);
       },
     );
+
+    testWidgets(
+      'should_keep_ranking_with_data_not_up_to_date_notice_when_refresh_fails_offline',
+      (tester) async {
+        // Given
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 1,
+            entries: [_entry(1, 'carlos', 1500)],
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(tester);
+        await leaderboard.openFromHome();
+        expect(leaderboard.staleNotice, findsNothing);
+        apiClient.fetchError = const NetworkUnavailableException('offline');
+
+        // When
+        await leaderboard.pullToRefresh();
+
+        // Then
+        expect(leaderboard.entry(1), findsOneWidget);
+        expect(leaderboard.staleNotice, findsOneWidget);
+        expect(find.text('Data not up to date'), findsOneWidget);
+        expect(leaderboard.errorState, findsNothing);
+      },
+    );
+
+    testWidgets(
+      'should_show_cached_ranking_with_spanish_notice_when_reopened_offline',
+      (tester) async {
+        // Given — the ranking was fetched once, then the device went offline
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 1,
+            entries: [_entry(1, 'carlos', 1500)],
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          locale: const Locale('es'),
+        );
+        await leaderboard.openFromHome();
+        await leaderboard.tapBack();
+        apiClient.fetchError = const NetworkUnavailableException('offline');
+
+        // When
+        await leaderboard.openFromHome();
+
+        // Then
+        expect(leaderboard.entry(1), findsOneWidget);
+        expect(find.text('Datos sin actualizar'), findsOneWidget);
+      },
+    );
   });
 }

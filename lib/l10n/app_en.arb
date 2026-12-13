@@ -757,5 +757,9 @@
   "leaderboardGuestCallToAction": "Log in to appear in the ranking",
   "@leaderboardGuestCallToAction": {
     "description": "Guest banner on the Leaderboard that opens the login screen."
+  },
+  "leaderboardStaleNotice": "Data not up to date",
+  "@leaderboardStaleNotice": {
+    "description": "Notice above a cached Leaderboard shown because the server could not be reached."
   }
 }

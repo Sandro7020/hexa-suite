@@ -16,6 +16,7 @@ export 'ports/auth_session_repository.dart';
 export 'ports/connectivity_monitor.dart';
 export 'ports/downloaded_level_mapper.dart';
 export 'ports/downloaded_level_store.dart';
+export 'ports/leaderboard_cache_repository.dart';
 export 'ports/leaderboard_api_client.dart';
 export 'ports/level_catalog_api_client.dart';
 export 'ports/level_catalog_repository.dart';

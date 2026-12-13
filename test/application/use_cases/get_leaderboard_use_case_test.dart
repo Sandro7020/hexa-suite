@@ -3,6 +3,7 @@ import 'package:test/test.dart';
 
 import '../../_support/fakes/fake_auth_session_repository.dart';
 import '../../_support/fakes/fake_leaderboard_api_client.dart';
+import '../../_support/fakes/row_backed_leaderboard_cache.dart';
 
 LeaderboardEntry _entry(int rank, String username, int score) =>
     LeaderboardEntry(
@@ -34,6 +35,7 @@ void main() {
       useCase = GetLeaderboardUseCase(
         authSessionRepository: sessions,
         leaderboardApiClient: apiClient,
+        leaderboardCache: RowBackedLeaderboardCache(LeaderboardCacheTables()),
       );
     });
 
