@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:hexa/application/ports/level_catalog_api_client.dart';
 
+import 'json_object_helper.dart';
+
 /// Pure-Dart decoder for the `GET /api/v1/levels?gameId=…` body: a bare array
 /// of `{ gameId, levelNumber, difficulty, version, config }` (RF-013,
 /// ADR-0013).
@@ -66,10 +68,7 @@ abstract final class LevelCatalogResponseMapper {
     return DownloadedLevel(
       levelNumber: levelNumber,
       version: version,
-      config: {
-        for (final entry in config.entries)
-          if (entry.key is String) entry.key as String: entry.value,
-      },
+      config: coerceJsonObject(config, label: 'config'),
     );
   }
 }

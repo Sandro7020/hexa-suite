@@ -82,6 +82,20 @@ final class Leaderboard {
   /// This ranking stamped with the moment it was fetched.
   Leaderboard fetchedOn(DateTime moment) => _copy(fetchedAt: moment);
 
+  /// Returns [fetchedAt], or throws [ArgumentError] if this ranking has not
+  /// been stamped before caching.
+  DateTime requireFetchedAt() {
+    final value = fetchedAt;
+    if (value == null) {
+      throw ArgumentError.value(
+        this,
+        'leaderboard',
+        'must be stamped with fetchedAt before caching',
+      );
+    }
+    return value;
+  }
+
   /// This cached ranking marked as not up to date.
   Leaderboard asStale() => _copy(isStale: true);
 

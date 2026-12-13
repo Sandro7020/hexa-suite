@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:hexa/application/application.dart';
 
 import 'auth_api_error_mapper.dart';
+import 'json_object_helper.dart';
 
 /// Maps `GET /api/v1/leaderboard` HTTP error responses into typed
 /// [AuthSyncException]s (`UC-017`).
@@ -10,23 +11,11 @@ abstract final class LeaderboardErrorMapper {
   static AuthSyncException mapError({
     required int statusCode,
     required String body,
-  }) {
-    final envelope = ApiErrorEnvelope.parse(statusCode: statusCode, body: body);
-    return switch (statusCode) {
-      401 => SessionExpiredException(
-        envelope.message.isEmpty ? 'Session expired' : envelope.message,
-      ),
-      400 || 422 => ApiValidationException(
-        message: envelope.combinedMessage.isEmpty
-            ? 'Validation failed'
-            : envelope.combinedMessage,
-        fieldErrors: envelope.fieldErrors,
-      ),
-      _ => NetworkUnavailableException(
-        'Backend leaderboard request failed (HTTP $statusCode)',
-      ),
-    };
-  }
+  }) => AuthSyncErrorMapper.mapError(
+    statusCode: statusCode,
+    body: body,
+    requestLabel: 'leaderboard',
+  );
 }
 
 /// Pure-Dart JSON codec for the `GET /api/v1/leaderboard` response
@@ -42,7 +31,7 @@ final class LeaderboardMapper {
   ///
   /// Throws [FormatException] when the body is malformed.
   Leaderboard decode(String body) {
-    return fromJson(_asObject(jsonDecode(body), 'response'));
+    return fromJson(coerceJsonObject(jsonDecode(body), label: 'response'));
   }
 
   /// Parses a `GetLeaderboardResponseDto` JSON object.
@@ -60,7 +49,8 @@ final class LeaderboardMapper {
       throw const FormatException('Expected "entries" to be a JSON array');
     }
     final entries = [
-      for (final raw in rawEntries) _entryFromJson(_asObject(raw, 'entry')),
+      for (final raw in rawEntries)
+        _entryFromJson(coerceJsonObject(raw, label: 'entry')),
     ];
     final rawStanding = json['currentPlayer'];
     return Leaderboard(
@@ -70,7 +60,7 @@ final class LeaderboardMapper {
       entries: entries,
       playerStanding: rawStanding == null
           ? null
-          : _entryFromJson(_asObject(rawStanding, 'currentPlayer')),
+          : _entryFromJson(coerceJsonObject(rawStanding, label: 'currentPlayer')),
     );
   }
 
@@ -122,15 +112,5 @@ final class LeaderboardMapper {
       throw FormatException('Missing or invalid "$key"');
     }
     return value;
-  }
-
-  static Map<String, Object?> _asObject(Object? value, String label) {
-    if (value is! Map<Object?, Object?>) {
-      throw FormatException('Expected JSON object for $label');
-    }
-    return <String, Object?>{
-      for (final entry in value.entries)
-        if (entry.key is String) entry.key as String: entry.value,
-    };
   }
 }

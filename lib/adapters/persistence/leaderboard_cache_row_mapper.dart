@@ -23,14 +23,7 @@ final class LeaderboardCacheRowMapper {
 
   /// Encodes [leaderboard] for [profileId]; it must carry `fetchedAt`.
   Map<String, Object?> toRow(String profileId, Leaderboard leaderboard) {
-    final fetchedAt = leaderboard.fetchedAt;
-    if (fetchedAt == null) {
-      throw ArgumentError.value(
-        leaderboard,
-        'leaderboard',
-        'must be stamped with fetchedAt before caching',
-      );
-    }
+    final fetchedAt = leaderboard.requireFetchedAt();
     return <String, Object?>{
       LeaderboardCacheTable.colProfileId: profileId,
       LeaderboardCacheTable.colGameId: leaderboard.gameId,

@@ -189,3 +189,33 @@ abstract final class AuthApiErrorMapper {
     };
   }
 }
+
+/// Shared HTTP error status mapper for endpoints that report `401`, `400`/`422`,
+/// optional `429`, and generic transport/server failures as [AuthSyncException]s.
+abstract final class AuthSyncErrorMapper {
+  static AuthSyncException mapError({
+    required int statusCode,
+    required String body,
+    required String requestLabel,
+    String? rateLimitMessage,
+  }) {
+    final envelope = ApiErrorEnvelope.parse(statusCode: statusCode, body: body);
+    return switch (statusCode) {
+      401 => SessionExpiredException(
+        envelope.message.isEmpty ? 'Session expired' : envelope.message,
+      ),
+      400 || 422 => ApiValidationException(
+        message: envelope.combinedMessage.isEmpty
+            ? 'Validation failed'
+            : envelope.combinedMessage,
+        fieldErrors: envelope.fieldErrors,
+      ),
+      429 when rateLimitMessage != null => NetworkUnavailableException(
+        rateLimitMessage,
+      ),
+      _ => NetworkUnavailableException(
+        'Backend $requestLabel request failed (HTTP $statusCode)',
+      ),
+    };
+  }
+}
