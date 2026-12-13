@@ -4,7 +4,7 @@
   "playerRoleLabel": "JUGADOR",
   "guestNameLabel": "Invitado",
   "statusOffline": "Sin conexión",
-  "statusOnline": "En línea",
+  "statusOnline": "Sincronizado",
   "homeFooterTagline": "Tres formas de jugar.",
   "progressLoadWarning": "No se pudo cargar el progreso guardado. Puedes seguir jugando con normalidad.",
   "noRecord": "Sin récord",

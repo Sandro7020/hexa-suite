@@ -24,7 +24,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statusOffline => 'Sin conexión';
 
   @override
-  String get statusOnline => 'En línea';
+  String get statusOnline => 'Sincronizado';
 
   @override
   String get homeFooterTagline => 'Tres formas de jugar.';

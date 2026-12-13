@@ -123,10 +123,10 @@ abstract class AppLocalizations {
   /// **'Offline'**
   String get statusOffline;
 
-  /// Connectivity status pill label when the app is online.
+  /// Connectivity status pill label when the app is online and synced.
   ///
   /// In en, this message translates to:
-  /// **'Online'**
+  /// **'Synced'**
   String get statusOnline;
 
   /// Subtle centered footer tagline displayed at the bottom of the Home screen.

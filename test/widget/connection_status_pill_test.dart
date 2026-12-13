@@ -217,8 +217,8 @@ void main() {
           await tester.pumpAndSettle();
 
           // Then
-          expect(find.text('Online'), findsOneWidget);
-          final text = tester.widget<Text>(find.text('Online'));
+          expect(find.text('Synced'), findsOneWidget);
+          final text = tester.widget<Text>(find.text('Synced'));
           expect(text.style?.color, tokens.onlineBadge.foreground);
           final container = tester.widget<Container>(
             find.descendant(
@@ -259,7 +259,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Then
-        expect(find.text('En línea'), findsOneWidget);
+        expect(find.text('Sincronizado'), findsOneWidget);
       },
     );
   });

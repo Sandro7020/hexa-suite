@@ -16,9 +16,9 @@
   "@statusOffline": {
     "description": "Connectivity status pill label when the app is offline."
   },
-  "statusOnline": "Online",
+  "statusOnline": "Synced",
   "@statusOnline": {
-    "description": "Connectivity status pill label when the app is online."
+    "description": "Connectivity status pill label when the app is online and synced."
   },
   "homeFooterTagline": "Three ways to play.",
   "@homeFooterTagline": {
