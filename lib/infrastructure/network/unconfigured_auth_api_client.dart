@@ -28,4 +28,11 @@ final class UnconfiguredAuthApiClient implements IAuthApiClient {
       'Backend API_BASE_URL is not configured',
     );
   }
+
+  @override
+  Future<void> logout({required String accessToken}) async {
+    throw const NetworkUnavailableException(
+      'Backend API_BASE_URL is not configured',
+    );
+  }
 }

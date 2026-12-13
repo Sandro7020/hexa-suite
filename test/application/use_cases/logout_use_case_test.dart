@@ -417,5 +417,54 @@ void main() {
         expect(await store.getPendingSync('acc_alice'), isEmpty);
       },
     );
+
+    test(
+      'should_call_remote_logout_best_effort_and_still_sign_out_when_logout_endpoint_succeeds_or_fails',
+      () async {
+        // Given — Remote logout succeeds
+        final sessionRepo = FakeAuthSessionRepository(initial: aliceSession);
+        final store = FakeProfileProgressStore();
+        final syncApi = FakeProgressSyncApiClient();
+        final authApi = FakeAuthApiClient();
+        final logoutUseCase = LogoutUseCase(
+          authSessionRepository: sessionRepo,
+          profileProgressStore: store,
+          syncProgressUseCase: SyncProgressUseCase(
+            authSessionRepository: sessionRepo,
+            profileProgressStore: store,
+            progressSyncApiClient: syncApi,
+          ),
+          authApiClient: authApi,
+        );
+
+        // When
+        final outputOk = await logoutUseCase(const LogoutInput());
+
+        // Then
+        expect(outputOk.isSignedOut, isTrue);
+        expect(authApi.logoutCallCount, equals(1));
+        expect(
+          authApi.recordedLogoutTokens,
+          equals(<String>['jwt-alice-token']),
+        );
+        expect(await sessionRepo.load(), isNull);
+
+        // Given — Remote logout fails offline
+        await sessionRepo.save(bobSession);
+        authApi.logoutError = const NetworkUnavailableException();
+
+        // When
+        final outputOffline = await logoutUseCase(const LogoutInput());
+
+        // Then — Local sign-out still succeeds without throwing
+        expect(outputOffline.isSignedOut, isTrue);
+        expect(authApi.logoutCallCount, equals(2));
+        expect(
+          authApi.recordedLogoutTokens,
+          equals(<String>['jwt-alice-token', 'jwt-bob-token']),
+        );
+        expect(await sessionRepo.load(), isNull);
+      },
+    );
   });
 }

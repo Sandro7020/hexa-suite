@@ -1,5 +1,6 @@
 import '../auth/auth_exceptions.dart';
 import '../auth/auth_session.dart';
+import '../ports/auth_api_client.dart';
 import '../ports/auth_session_repository.dart';
 import '../ports/profile_progress_store.dart';
 import 'sync_progress_use_case.dart';
@@ -100,11 +101,13 @@ final class LogoutUseCase implements IUseCase<LogoutInput, LogoutOutput> {
   final IAuthSessionRepository _authSessionRepository;
   final IProfileProgressStore _profileProgressStore;
   final IUseCase<NoParams, SyncProgressOutput> _syncProgressUseCase;
+  final IAuthApiClient? _authApiClient;
 
   const LogoutUseCase({
     required this._authSessionRepository,
     required this._profileProgressStore,
     required this._syncProgressUseCase,
+    this._authApiClient,
   });
 
   @override
@@ -119,6 +122,7 @@ final class LogoutUseCase implements IUseCase<LogoutInput, LogoutOutput> {
     final pendingCount = await _readPendingCountSafely(profileId);
 
     if (input.force || pendingCount == 0) {
+      await _notifyBackendLogoutSafely(session.accessToken);
       await _clearSessionSafely();
       return LogoutOutput(
         status: LogoutStatus.signedOut,
@@ -130,6 +134,7 @@ final class LogoutUseCase implements IUseCase<LogoutInput, LogoutOutput> {
       final syncOutput = await _syncProgressUseCase(const NoParams());
       if (syncOutput.status == SyncProgressStatus.synced &&
           !syncOutput.hasPendingChanges) {
+        await _notifyBackendLogoutSafely(session.accessToken);
         await _clearSessionSafely();
         return const LogoutOutput(
           status: LogoutStatus.signedOut,
@@ -147,6 +152,7 @@ final class LogoutUseCase implements IUseCase<LogoutInput, LogoutOutput> {
         );
       }
 
+      await _notifyBackendLogoutSafely(session.accessToken);
       await _clearSessionSafely();
       return const LogoutOutput(status: LogoutStatus.signedOut);
     } on SessionExpiredException {
@@ -166,6 +172,7 @@ final class LogoutUseCase implements IUseCase<LogoutInput, LogoutOutput> {
           pendingGameCount: remainingPending,
         );
       }
+      await _notifyBackendLogoutSafely(session.accessToken);
       await _clearSessionSafely();
       return const LogoutOutput(status: LogoutStatus.signedOut);
     }
@@ -185,6 +192,19 @@ final class LogoutUseCase implements IUseCase<LogoutInput, LogoutOutput> {
       return pending.length;
     } on Object {
       return 0;
+    }
+  }
+
+  Future<void> _notifyBackendLogoutSafely(String accessToken) async {
+    final authApiClient = _authApiClient;
+    if (authApiClient == null) {
+      return;
+    }
+    try {
+      await authApiClient.logout(accessToken: accessToken);
+    } on Object {
+      // Best-effort remote acknowledgement (`UC-014`): offline or expired
+      // tokens must never block local sign-out.
     }
   }
 

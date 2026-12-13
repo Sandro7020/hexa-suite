@@ -124,6 +124,8 @@ final class AppDatabase {
 
     await _createAppPreferencesTable(db);
     await _createAuthSessionTable(db);
+    await _createDownloadedLevelTables(db);
+    await _createLeaderboardCacheTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -133,6 +135,12 @@ final class AppDatabase {
     if (oldVersion < 3) {
       await _addProgressPendingSyncColumn(db);
       await _createAuthSessionTable(db);
+    }
+    if (oldVersion < 4) {
+      await _createDownloadedLevelTables(db);
+    }
+    if (oldVersion < 5) {
+      await _createLeaderboardCacheTable(db);
     }
   }
 
@@ -170,6 +178,48 @@ final class AppDatabase {
         ${AuthSessionTable.colUsername} TEXT NOT NULL,
         ${AuthSessionTable.colEmail} TEXT NOT NULL,
         ${AuthSessionTable.colRole} TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// Device-global **Downloaded Level** cache and **Level Catalog** `ETag`
+  /// (`ADR-0013`), added in schema v4.
+  Future<void> _createDownloadedLevelTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${DownloadedLevelsTable.tableName} (
+        ${DownloadedLevelsTable.colGameId} TEXT NOT NULL,
+        ${DownloadedLevelsTable.colLevelNumber} INTEGER NOT NULL,
+        ${DownloadedLevelsTable.colVersion} INTEGER NOT NULL,
+        ${DownloadedLevelsTable.colConfigJson} TEXT NOT NULL,
+        PRIMARY KEY (
+          ${DownloadedLevelsTable.colGameId},
+          ${DownloadedLevelsTable.colLevelNumber}
+        )
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${LevelCatalogSyncTable.tableName} (
+        ${LevelCatalogSyncTable.colGameId} TEXT PRIMARY KEY,
+        ${LevelCatalogSyncTable.colEtag} TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// Profile-scoped cache of the last **Leaderboard** per `gameId` and
+  /// **Level Number** (`UC-017 E2`), added in schema v5.
+  Future<void> _createLeaderboardCacheTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${LeaderboardCacheTable.tableName} (
+        ${LeaderboardCacheTable.colProfileId} TEXT NOT NULL,
+        ${LeaderboardCacheTable.colGameId} TEXT NOT NULL,
+        ${LeaderboardCacheTable.colLevelNumber} INTEGER NOT NULL,
+        ${LeaderboardCacheTable.colPayloadJson} TEXT NOT NULL,
+        ${LeaderboardCacheTable.colFetchedAtMs} INTEGER NOT NULL,
+        PRIMARY KEY (
+          ${LeaderboardCacheTable.colProfileId},
+          ${LeaderboardCacheTable.colGameId},
+          ${LeaderboardCacheTable.colLevelNumber}
+        )
       )
     ''');
   }

@@ -1,23 +1,29 @@
 {
   "items": [
     {
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
       "gameId": "hexa_lines",
       "bestScore": 3250,
-      "levelRecords": {},
-      "achievedAt": "2026-12-08T10:15:00.000Z"
+      "achievedAt": "2026-12-08T10:15:00.000Z",
+      "updatedAt": "2026-12-08T10:15:00.000Z",
+      "levelRecords": []
     },
     {
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
       "gameId": "hexa_fit",
       "bestScore": 450,
-      "levelRecords": {
-        "level_01": {
+      "achievedAt": "2026-12-08T10:20:00.000Z",
+      "updatedAt": "2026-12-08T10:20:00.000Z",
+      "levelRecords": [
+        {
+          "levelNumber": 1,
           "stars": 3,
           "bestScore": 450,
-          "bestMoves": 5,
-          "bestElapsedMs": 19500
+          "fewestMoves": 5,
+          "shortestTimeMs": 19500,
+          "achievedAt": "2026-12-08T10:20:00.000Z"
         }
-      },
-      "achievedAt": "2026-12-08T10:20:00.000Z"
+      ]
     }
   ]
 }

@@ -8,6 +8,7 @@ import 'package:hexa/infrastructure/di/providers.dart';
 import 'package:hexa/infrastructure/ui/l10n/variant_l10n.dart';
 import 'package:hexa/infrastructure/ui/settings/settings_screen.dart';
 import 'package:hexa/infrastructure/ui/theme/app_theme.dart';
+import 'package:hexa/infrastructure/ui/widgets/animated_score_metric.dart';
 import 'package:hexa/infrastructure/ui/widgets/game_modal_card.dart';
 import 'package:hexa/infrastructure/ui/widgets/hexa_app_bar.dart';
 import 'package:hexa/infrastructure/ui/widgets/hud_metric_column.dart';
@@ -239,6 +240,7 @@ final class _GameScreenState extends ConsumerState<GameScreen>
                             ? _GameHudBar(
                                 score: state.score,
                                 bestScore: state.bestScore,
+                                isLoading: state.isLoading,
                                 accessory: adapter.buildHudAccessory(
                                   context,
                                   controller,
@@ -755,11 +757,13 @@ final class _GameHudBar extends StatelessWidget {
 
   final int score;
   final int bestScore;
+  final bool isLoading;
   final Widget? accessory;
 
   const _GameHudBar({
     required this.score,
     required this.bestScore,
+    this.isLoading = false,
     this.accessory,
   });
 
@@ -782,10 +786,11 @@ final class _GameHudBar extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: HudMetricColumn(
+                  child: AnimatedScoreMetric(
                     key: const Key('game_hud_score'),
                     label: l10n.scoreLabel,
-                    value: '$score',
+                    score: score,
+                    isLoading: isLoading,
                     valueColor: colors.onSurface,
                   ),
                 ),

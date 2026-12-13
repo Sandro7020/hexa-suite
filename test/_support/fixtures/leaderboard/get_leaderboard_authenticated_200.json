@@ -1,0 +1,11 @@
+{
+  "gameId": "hexa_lines",
+  "levelNumber": null,
+  "totalEntries": 3,
+  "entries": [
+    { "rank": 1, "userId": "550e8400-e29b-41d4-a716-446655440001", "username": "carlos", "score": 1500, "achievedAt": "2026-12-01T09:00:00.000Z" },
+    { "rank": 2, "userId": "550e8400-e29b-41d4-a716-446655440002", "username": "ana_player", "score": 1000, "achievedAt": "2026-12-01T10:00:00.000Z" },
+    { "rank": 3, "userId": "550e8400-e29b-41d4-a716-446655440003", "username": "luis", "score": 1000, "achievedAt": "2026-12-01T12:00:00.000Z" }
+  ],
+  "currentPlayer": { "rank": 2, "userId": "550e8400-e29b-41d4-a716-446655440002", "username": "ana_player", "score": 1000, "achievedAt": "2026-12-01T10:00:00.000Z" }
+}

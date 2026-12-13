@@ -16,14 +16,19 @@ final class HttpAuthApiClient implements IAuthApiClient {
   final http.Client _client;
   final bool _ownsClient;
   final Duration _timeout;
+  final DateTime Function() _now;
 
   HttpAuthApiClient({
     required Uri baseUrl,
     http.Client? client,
     this._timeout = const Duration(seconds: 15),
+    DateTime Function()? now,
   }) : _baseUrl = HttpClientSupport.stripTrailingSlash(baseUrl),
        _client = client ?? http.Client(),
-       _ownsClient = client == null;
+       _ownsClient = client == null,
+       _now = now ?? _defaultUtcNow;
+
+  static DateTime _defaultUtcNow() => DateTime.now().toUtc();
 
   @override
   Future<AuthSession> login({
@@ -34,7 +39,10 @@ final class HttpAuthApiClient implements IAuthApiClient {
       identifier: identifier,
       password: password,
     );
-    return _postAuth(endpointPath: '/auth/login', payload: requestDto.toJson());
+    return _postAuth(
+      endpointPath: '/api/v1/auth/login',
+      payload: requestDto.toJson(),
+    );
   }
 
   @override
@@ -49,8 +57,35 @@ final class HttpAuthApiClient implements IAuthApiClient {
       password: password,
     );
     return _postAuth(
-      endpointPath: '/auth/register',
+      endpointPath: '/api/v1/auth/register',
       payload: requestDto.toJson(),
+    );
+  }
+
+  @override
+  Future<void> logout({required String accessToken}) async {
+    final uri = HttpClientSupport.resolveEndpoint(
+      _baseUrl,
+      '/api/v1/auth/logout',
+    );
+    final response = await HttpClientSupport.send(
+      () => _client.post(
+        uri,
+        headers: <String, String>{
+          'Authorization': 'Bearer $accessToken',
+          'Accept': 'application/json',
+        },
+      ),
+      timeout: _timeout,
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      return;
+    }
+
+    throw AuthApiErrorMapper.mapAuthenticatedAuthError(
+      statusCode: response.statusCode,
+      body: response.body,
     );
   }
 
@@ -81,7 +116,7 @@ final class HttpAuthApiClient implements IAuthApiClient {
           for (final entry in decoded.entries)
             if (entry.key is String) entry.key as String: entry.value,
         };
-        return AuthResponseDto.fromJson(map).toApplication();
+        return AuthResponseDto.fromJson(map).toApplication(now: _now());
       } on FormatException {
         throw const NetworkUnavailableException(
           'Malformed authentication response from server',

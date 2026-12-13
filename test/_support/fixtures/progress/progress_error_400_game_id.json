@@ -1,7 +1,10 @@
 {
   "statusCode": 400,
-  "message": "gameId is required and must match a registered variant",
-  "fieldErrors": {
-    "gameId": "invalid_or_missing"
-  }
+  "code": "VALIDATION_ERROR",
+  "message": "Unsupported gameId",
+  "details": [
+    "gameId must be one of the following values: hexa_lines, hexa_fit, hexa_merge"
+  ],
+  "timestamp": "2026-12-08T11:00:00.000Z",
+  "path": "/api/v1/progress/invalid_game"
 }

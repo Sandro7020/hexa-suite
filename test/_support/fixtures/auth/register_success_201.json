@@ -1,7 +1,7 @@
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.newplayer.signature",
-  "expiresAt": "2026-12-10T18:30:00.000Z",
-  "account": {
+  "expiresInSeconds": 3600,
+  "user": {
     "id": "acc_new_01",
     "username": "NovaHex",
     "email": "nova@example.com",

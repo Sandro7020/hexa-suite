@@ -4,7 +4,7 @@
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.14%2B-0175C2?logo=dart&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Architecture-Clean%20%2B%20MVVM-blueviolet)
-![Tests](https://img.shields.io/badge/Tests-805%20across%20101%20suites-success)
+![Tests](https://img.shields.io/badge/Tests-1084%20across%20127%20suites-success)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **HexaBlock Suite** is a multi-variant hexagonal puzzle game client built with **Flutter**, **Dart 3.14+**, **Riverpod 3**, and **SQLite**, designed around a single pure-Dart, variant-agnostic generic engine. Instead of shipping three duplicated apps, **Hexa Lines**, **Hexa Fit**, and **Hexa Merge** are three concrete instantiations of the exact same `GameEngine<TCell, TMove, TState>`, `HexBoard<TCell>`, use cases, `GameViewModel`, persistence pipeline, and shared Flutter screen shell.
@@ -17,11 +17,9 @@ Semester project for **Software Development (UCAB · NRC 15671 · 2026)**. This 
 
 ## Demo / Screenshots
 
-> *Placeholder: Gameplay and UI screenshots (Title & Home Screen, Hexa Lines, Hexa Fit Level List & Play, and Hexa Merge) will be added under `docs/screenshots/`.*
-
-| Home & Variant Selector | Hexa Lines | Hexa Fit (Levels & Play) | Hexa Merge |
-| :---: | :---: | :---: | :---: |
-| *Pending screenshot* | *Pending screenshot* | *Pending screenshot* | *Pending screenshot* |
+| Title Screen | Home & Variant Selector | Hexa Lines | Hexa Fit | Hexa Merge |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Title Screen](docs/screenshots/title-screen.png) | ![Home & Variant Selector](docs/screenshots/main-menu-screen.png) | ![Hexa Lines](docs/screenshots/hexa-lines-screen.png) | ![Hexa Fit](docs/screenshots/hexa-fit-screen.png) | ![Hexa Merge](docs/screenshots/hexa-merge-screen.png) |
 
 ---
 
@@ -59,9 +57,11 @@ Semester project for **Software Development (UCAB · NRC 15671 · 2026)**. This 
 | 🗺️ **15 Validated Hexa Fit Levels** | Progressive custom-shape puzzles loaded from a single per-`gameId` JSON catalog (`schemaVersion: 1`), each with a verified solution replayed through the real engine in tests. | [`assets/levels/levels.json`](assets/levels/levels.json) · [`CatalogLevelRepository`](lib/adapters/levels/catalog_level_repository.dart) |
 | ↩️ **Generic Undo & Redo** | Command + Memento history via `UndoableEngine` and `BoundedUndoHistory` with deterministic RNG snapshot restoration: unlimited in Hexa Fit, 1-step in Hexa Merge, omitted in Hexa Lines. | [`UndoableEngine`](lib/domain/engine/capabilities/undoable_engine.dart) · [`UndoMoveUseCase`](lib/application/use_cases/undo_move_use_case.dart) |
 | ⏸️ **Pause & Background Auto-Pause** | Shared pause menu across all variants that freezes `ITimed` elapsed clocks in `PausedPhase` and automatically pauses on app lifecycle backgrounding. | [`GameEngine`](lib/domain/engine/core/game_engine.dart) · [`GameScreen`](lib/infrastructure/ui/game/game_screen.dart) |
-| 💾 **Offline-First SQLite v3 & Session Resume** | Local WAL-mode SQLite persistence for monotonic `Progress`, per-level `LevelRecord`s, device `AppPreferences`, and resumable endless `SavedSession`s (with volatile in-memory fallback on Web). | [`AppDatabase`](lib/infrastructure/persistence/app_database.dart) · [`SessionStateCodecRegistry`](lib/adapters/persistence/session_state_codec_registry.dart) |
-| 👤 **JWT Auth, Guest Mode & Profile Isolation** | Full guest play without an account; optional register/login (`POST /auth/register`, `POST /auth/login`), startup session restoration, and strict SQLite `profile_id` isolation (`'guest'` vs `account.id`). | [`lib/application/auth/`](lib/application/auth/) · [`LoginScreen`](lib/infrastructure/ui/auth/login_screen.dart) |
-| ☁️ **Monotonic Cloud Progress Sync** | Reactive, coalesced cloud sync (`GET /progress`, `PUT /progress` keyed by `gameId`) triggered non-blockingly on login, register, game end, startup, foreground resume, connectivity regain, and manual sync. | [`SyncCoordinator`](lib/application/sync/sync_coordinator.dart) · [`SyncProgressUseCase`](lib/application/use_cases/sync_progress_use_case.dart) |
+| 📥 **Downloaded Hexa Fit Levels** | New and corrected levels published on the backend (`GET /api/v1/levels?gameId=hexa_fit`) reach players without an app release. They download in the background on start, resume and reconnect (guests included), are cached in SQLite for offline play, and are merged with the **Bundled Level**s by **Level Number**. | [`SyncLevelCatalogUseCase`](lib/application/use_cases/sync_level_catalog_use_case.dart) · [`MergedLevelCatalogRepository`](lib/adapters/levels/merged_level_catalog_repository.dart) |
+| 💾 **Offline-First SQLite v5 & Session Resume** | Local WAL-mode SQLite persistence for monotonic `Progress`, per-level `LevelRecord`s, device `AppPreferences`, resumable endless `SavedSession`s, and the last fetched **Leaderboard** per Profile (with volatile in-memory fallback on Web). | [`AppDatabase`](lib/infrastructure/persistence/app_database.dart) · [`SessionStateCodecRegistry`](lib/adapters/persistence/session_state_codec_registry.dart) |
+| 👤 **JWT Auth, Guest Mode & Profile Isolation** | Full guest play without an account; optional register/login/logout (`POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`), startup session restoration, and strict SQLite `profile_id` isolation (`'guest'` vs `account.id`). | [`lib/application/auth/`](lib/application/auth/) · [`LoginScreen`](lib/infrastructure/ui/auth/login_screen.dart) |
+| ☁️ **Monotonic Cloud Progress Sync** | Reactive, coalesced cloud sync (`GET /api/v1/progress`, `PUT /api/v1/progress/{gameId}`) triggered non-blockingly on login, register, game end, startup, foreground resume, connectivity regain, and manual sync. | [`SyncCoordinator`](lib/application/sync/sync_coordinator.dart) · [`SyncProgressUseCase`](lib/application/use_cases/sync_progress_use_case.dart) |
+| 🏆 **Global Leaderboard & Offline Cache** | Per-variant (and per-level for level modes) top-50 rankings (`GET /api/v1/leaderboard`) with rank tiers, highlighted/pinned Player Standing, Guest CTA, expired-session guest fallback (`GuestFallbackUseCaseDecorator`), and SQLite v5 offline stale cache. | [`GetLeaderboardUseCase`](lib/application/use_cases/get_leaderboard_use_case.dart) · [`LeaderboardScreen`](lib/infrastructure/ui/leaderboard/leaderboard_screen.dart) |
 | 🔊 **Procedural Offline Audio (15 WAV SFX)** | Deterministically synthesized `.wav` sound effects with zero third-party audio assets, microtask-coalesced event playback via `AudioGameObserver`, and volume/mute persistence. | [`tool/generate_audio_assets.py`](tool/generate_audio_assets.py) · [`AudioplayersAudioService`](lib/infrastructure/audio/audioplayers_audio_service.dart) |
 | 🌐 **Live EN/ES i18n & Material 3 Themes** | English and Spanish ARB localizations plus Light, Dark, and System forest-green/mint themes, hot-switchable from Settings with zero hardcoded UI strings. | [`lib/l10n/`](lib/l10n/) · [`AppTheme`](lib/infrastructure/ui/theme/app_theme.dart) |
 
@@ -75,7 +75,7 @@ All three variants share the same pointy-top axial hexagonal coordinate system (
 |---|---|---|---|
 | **Cell type (`TCell`)** | `HexColor` | `PieceId` | `Tile` (`IMergeable<Tile>`) |
 | **Board shape** | Regular hexagon, radius 4 (61 cells) | Arbitrary `CustomShape` per level | Regular hexagon, radius 2 (19 cells) |
-| **Move (`TMove`)** | `PlacePiece` (drag from 3-slot tray) | `FitMove` (place / remove / rotate 60°) | `Slide` (6 axial directions) |
+| **Move (`TMove`)** | `LinesMove` (`PlacePiece` \| `RotatePiece`, 60° rotatable 3-slot tray) | `FitMove` (place / remove / rotate 60°) | `Slide` (6 axial directions) |
 | **Resolution rule** | Clear complete lines on all 3 axes (`q`, `r`, `s`) | None (exact full-board coverage check) | Slide & leading-edge-first single merge + random tile spawn (`2`/`4`) |
 | **Piece source** | `RandomPieceSource` (seeded, 3-slot tray) | Fixed `Piece Pool` per level JSON | Deterministic seeded spawn (`80%` `2`, `20%` `4`) |
 | **End condition** | Loss when no tray piece fits | Victory when 100% of shape is covered (no loss) | Victory on target tile (`2048`) / Loss when no slide changes the board |
@@ -167,14 +167,14 @@ HexaBlock Suite follows **4-layer Clean Architecture** with **Flutter-free MVVM*
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-> *Placeholder: Dedicated Clean Architecture concentric layers diagram (`docs/diagrams/clean-architecture-diagram.svg` + editable `.drawio` source) will be embedded here once finalized.*
+> See the full concentric 4-layer diagram with port/adapter boundaries and the Dependency Rule legend in [Clean Architecture Layers Diagram](#clean-architecture-layers-diagram) (editable source: [`docs/diagrams/clean-architecture/clean-architecture-diagram.drawio`](docs/diagrams/clean-architecture/clean-architecture-diagram.drawio) · architecture reference: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
 
 | Layer | Directory | Responsibilities | Forbidden Imports (CI-Enforced) |
 |---|---|---|---|
 | **Domain** | [`lib/domain/`](lib/domain/) | Generic hexagonal topology (`Coord`, `HexTopology`, `Board<TCell>`, `Piece<TCell>`), `GameEngine`, optional capability decorators (`UndoableEngine`, `TimedEngine`), `Progress`, and the 3 variant packages (`hexa_lines`, `hexa_fit`, `hexa_merge`). | Everything outside `dart:core`, `dart:collection`, `dart:math`, and `lib/domain/`. Zero `Random()` or `DateTime.now()` ([`ADR-0002`](docs/adr/0002-domain-purity.md)). |
 | **Application** | [`lib/application/`](lib/application/) | Variant-agnostic use cases (`StartGameUseCase`, `SubmitMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `RecordGameResultUseCase`, `SyncProgressUseCase`, auth/preferences/levels), outbound ports (`I*`), `AudioGameObserver`, `SyncCoordinator`, and library-free AOP decorators. | `package:flutter`, `flutter_riverpod`, `adapters/`, `infrastructure/`, and third-party I/O packages (`sqflite`, `http`, `audioplayers`). |
-| **Adapters** | [`lib/adapters/`](lib/adapters/) | Pure-Dart ViewModels (`GameViewModel`, `HomeViewModel`, `LevelListViewModel`, `SettingsViewModel`, `AuthViewModel`, `LoginViewModel`, `RegisterViewModel`), variant `IVariantPresenter`s, SQLite row mappers, JSON session codecs, level mappers, network DTOs, and sound event mappers. | `package:flutter`, `flutter_riverpod`, `dart:ui`, `infrastructure/`, and external drivers ([`ADR-0003`](docs/adr/0003-presentation-mvvm.md)). |
-| **Infrastructure** | [`lib/infrastructure/`](lib/infrastructure/) | Flutter screens (`TitleScreen`, `HomeScreen`, `LevelListScreen`, `GameScreen`, `SettingsScreen`, `LoginScreen`, `RegisterScreen`), custom `HexBoardWidget`, variant UI adapters, `AppDatabase` (SQLite), `Http*ApiClient`, `AudioplayersAudioService`, and composition root [`providers.dart`](lib/infrastructure/di/providers.dart). | Business/game rules (all rules stay in `domain/` and `application/`). |
+| **Adapters** | [`lib/adapters/`](lib/adapters/) | Pure-Dart ViewModels (`GameViewModel`, `HomeViewModel`, `LevelListViewModel`, `LeaderboardViewModel`, `SettingsViewModel`, `AuthViewModel`, `LoginViewModel`, `RegisterViewModel`), variant `IVariantPresenter`s, SQLite row mappers, JSON session codecs, level mappers, network DTOs, and sound event mappers. | `package:flutter`, `flutter_riverpod`, `dart:ui`, `infrastructure/`, and external drivers ([`ADR-0003`](docs/adr/0003-presentation-mvvm.md)). |
+| **Infrastructure** | [`lib/infrastructure/`](lib/infrastructure/) | Flutter screens (`TitleScreen`, `HomeScreen`, `LevelListScreen`, `GameScreen`, `LeaderboardScreen`, `SettingsScreen`, `LoginScreen`, `RegisterScreen`), custom `HexBoardWidget`, variant UI adapters, `AppDatabase` (SQLite), `Http*ApiClient`, `AudioplayersAudioService`, and composition root [`providers.dart`](lib/infrastructure/di/providers.dart). | Business/game rules (all rules stay in `domain/` and `application/`). |
 
 **MVVM & Domain Events in Practice:** All ViewModels in `lib/adapters/presentation/` are pure Dart and expose immutable view states (`GameViewState`, `HomeViewState`, `AuthViewState`, `SettingsViewState`, …). Thin Riverpod `Notifier`s in [`lib/infrastructure/di/providers.dart`](lib/infrastructure/di/providers.dart) forward state changes to Flutter screens. During a turn, `GameEngine` publishes typed `IDomainEvent`s (`MovePlayed`, `LineCleared`, `TileMerged`, `Victory`, `GameOver`) to `IGameObserver`s such as `AudioGameObserver` without knowing Flutter exists.
 
@@ -198,6 +198,17 @@ The core challenge of HexaBlock Suite is modeling hexagonal puzzle mechanics **o
 | `IGameVariantFactory<TCell, TMove, TState>` | `TCell`, `TMove`, `TState` | Abstract Factory producing coherent rules, scoring, piece source, initial state, progress model, and optional undo history. | [`game_variant.dart`](lib/domain/engine/factory/game_variant.dart) |
 | `GameEngineAssembler` & `AssembledGame<TCell, TMove, TState>` | `TCell`, `TMove`, `TState` | Assembles a ready-to-play engine decorated with optional `UndoableEngine` / `TimedEngine` facets while keeping typed capability handles accessible ([`ADR-0006`](docs/adr/0006-engine-capability-decorators.md)). | [`game_engine_assembler.dart`](lib/domain/engine/factory/game_engine_assembler.dart) |
 
+### Level-Based Extension Points
+
+Level-based variants (`GameMode.levels`) plug into two generic level pipelines with one small Strategy each. Neither pipeline knows any variant:
+
+| Extension point | Port | Hexa Fit implementation | Reused generically |
+|---|---|---|---|
+| **Bundled Levels** (`assets/levels/levels.json`, [`ADR-0011`](docs/adr/0011-level-catalog-schema-and-generic-level-list.md)) | [`ILevelMapper`](lib/adapters/levels/level_mapper.dart) | [`HexaFitLevelMapper`](lib/adapters/levels/hexa_fit_level_mapper.dart) | `CatalogLevelRepository`, `LoadLevelListUseCase`, `FindLevelUseCase`, `LevelListScreen` |
+| **Downloaded Levels** (`GET /api/v1/levels`, [`ADR-0013`](docs/adr/0013-downloaded-levels-merge-and-offline-cache.md)) | [`IDownloadedLevelMapper`](lib/application/ports/downloaded_level_mapper.dart) | [`HexaFitDownloadedLevelMapper`](lib/adapters/levels/hexa_fit_downloaded_level_mapper.dart) | `SyncLevelCatalogUseCase`, `LevelCatalogSyncCoordinator`, `MergedLevelCatalogRepository`, the SQLite cache and every sync trigger |
+
+A variant is synced from the backend as soon as its downloaded-level mapper is registered in `downloadedLevelMappersProvider`. The sync iterates the registered `gameId`s, with no `if (variant == ...)` anywhere ([`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md)).
+
 ### Bounded Generics & Design Rationale
 
 Bounded type parameters are introduced **only** where an algorithm genuinely depends on a capability of the type parameter — never over-constraining `Board<TCell>` or `GameEngine`:
@@ -213,7 +224,7 @@ Bounded type parameters are introduced **only** where an algorithm genuinely dep
 
 ```dart
 // Each variant instantiates the exact same generic engine via its Abstract Factory:
-HexaLinesFactory extends IGameVariantFactory<HexColor, PlacePiece, LinesState>
+HexaLinesFactory extends IGameVariantFactory<HexColor, LinesMove,  LinesState>
 HexaFitFactory   extends IGameVariantFactory<PieceId,  FitMove,    FitState>
 HexaMergeFactory extends IGameVariantFactory<Tile,     Slide,      MergeState<Tile>>
 ```
@@ -236,21 +247,43 @@ Board math lives once in [`HexTopology`](lib/domain/topology/hex_topology.dart) 
 
 Shows the generic domain engine, template parameters, variant instantiations, application use cases, adapters, and design pattern roles across layers:
 
-![HexaBlock Suite Class Diagram](docs/diagrams/class-diagram.svg)
+![HexaBlock Suite Class Diagram](docs/diagrams/class/class-diagram.svg)
 
-> Editable sources: [`docs/diagrams/class-diagram.drawio`](docs/diagrams/class-diagram.drawio) · Domain-engine PlantUML reference: [`docs/diagrams/domain-engine-class-diagram.puml`](docs/diagrams/domain-engine-class-diagram.puml).
+> Editable sources: [`docs/diagrams/class/class-diagram.drawio`](docs/diagrams/class/class-diagram.drawio) · Domain-engine PlantUML reference: [`docs/diagrams/class/domain-engine-class-diagram.puml`](docs/diagrams/class/domain-engine-class-diagram.puml).
 
 ### Extensibility Diagram
 
-Highlights the generic engine core in the center, the three concrete variants attached as extensions, and the exact extension seams (`IGameVariantFactory`, `IVariantPresenter`, `ISessionStateCodec`, `ILevelMapper`, `ISoundEventMapper`, `IVariantUiAdapter`) a future variant implements:
+Concise overview showing the closed generic engine core, the open extension seams & registries, and how the three implemented variants (plus any future 4th variant) plug in with zero core edits:
 
-![HexaBlock Suite Extensibility Architecture](docs/diagrams/extensibility-diagram.svg)
+![HexaBlock Suite Extensibility Overview](docs/diagrams/extensibility/extensibility-overview.svg)
 
-> Editable source: [`docs/diagrams/extensibility-diagram.drawio`](docs/diagrams/extensibility-diagram.drawio) · Companion guide: [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
+> Editable source: [`docs/diagrams/extensibility/extensibility-overview.drawio`](docs/diagrams/extensibility/extensibility-overview.drawio).
+>
+> **Detailed version:** A more detailed extensibility diagram (listing every concrete variant class, hook signature, optional capability, and DI registry) is available in [`docs/diagrams/extensibility/`](docs/diagrams/extensibility/) ([`extensibility-diagram.svg`](docs/diagrams/extensibility/extensibility-diagram.svg) / [`extensibility-diagram.drawio`](docs/diagrams/extensibility/extensibility-diagram.drawio)) and embedded in [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
+
+### Level Catalog Sync Diagram
+
+Shows how **Downloaded Level**s flow from the backend into the offline cache and the merged **Level Catalog**: the coordinator and its triggers, the use case behind its logging decorator, the ports, and their adapters in each layer:
+
+![Level Catalog Sync Diagram](docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.svg)
+
+> Editable source: [`docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.puml`](docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.puml) · Decision record: [`ADR-0013`](docs/adr/0013-downloaded-levels-merge-and-offline-cache.md).
+
+### Leaderboard Architecture Diagram
+
+Shows how the generic **Leaderboard** flow spans `application/`, `adapters/`, and `infrastructure/`: the DI-composed AOP decorator stack (`GuestFallbackUseCaseDecorator` → `AuthenticatedUseCaseDecorator` → `GetLeaderboardUseCase`), the per-Profile SQLite v5 cache, `LeaderboardViewModel`, and `LeaderboardScreen`:
+
+![Leaderboard Architecture Diagram](docs/diagrams/leaderboard/leaderboard-diagram.svg)
+
+> Editable source: [`docs/diagrams/leaderboard/leaderboard-diagram.puml`](docs/diagrams/leaderboard/leaderboard-diagram.puml) · Use case: [`UC-017`](docs/use-cases/UC-017-consultar-clasificacion-global.md).
 
 ### Clean Architecture Layers Diagram
 
-> *Placeholder: Concentric 4-layer Clean Architecture diagram (`docs/diagrams/clean-architecture-diagram.svg` + editable `.drawio` source) will be embedded here alongside the dependency rule legend and port/adapter boundaries.*
+Visualizes the four concentric Clean Architecture layers (`domain/`, `application/`, `adapters/`, `infrastructure/`), their main app components, the outbound/inbound ports (interfaces) and adapters across boundaries, and the strict inward Dependency Rule enforced by `tool/check_architecture.py`:
+
+![HexaBlock Suite Clean Architecture Layers](docs/diagrams/clean-architecture/clean-architecture-diagram.svg)
+
+> Editable source: [`docs/diagrams/clean-architecture/clean-architecture-diagram.drawio`](docs/diagrams/clean-architecture/clean-architecture-diagram.drawio) · Full layer & call-flow guide: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
@@ -264,7 +297,7 @@ Every principle is applied in the codebase and backed by concrete classes — ne
 | **O — Open/Closed** | [`GameVariantRegistry`](lib/domain/engine/factory/game_variant_registry.dart), [`VariantUiRegistry`](lib/infrastructure/ui/game/variant_ui_registry.dart), [`SessionStateCodecRegistry`](lib/adapters/persistence/session_state_codec_registry.dart), and [`SoundEventMapperRegistry`](lib/application/audio/sound_event_mapper_registry.dart): adding a new variant is purely additive registration — `GameEngine`, use cases, `GameViewModel`, and `GameScreen` stay closed to modification. |
 | **L — Liskov Substitution** | [`HexaLinesRules`](lib/domain/variants/hexa_lines/hexa_lines_rules.dart), [`HexaFitRules`](lib/domain/variants/hexa_fit/hexa_fit_rules.dart), and [`HexaMergeRules`](lib/domain/variants/hexa_merge/hexa_merge_rules.dart) are 100% interchangeable wherever `IGameRules<TCell, TMove, TState>` is expected; `GameEngine` and use cases contain zero `is HexaFitRules` or `switch (gameId)` conditionals. Likewise, `AuthenticatedUseCaseDecorator` and `PostResultSyncDecorator` substitute transparently for `IUseCase<TInput, TOutput>`. |
 | **I — Interface Segregation** | [`IGameRules`](lib/domain/engine/rules/game_rules.dart) composes four small single-method interfaces (`IMoveValidator`, `IMoveApplier`, `IResolver`, `IOutcomeEvaluator`). Optional capabilities are segregated into [`IUndoable`](lib/domain/engine/capabilities/undoable.dart), [`ITimed`](lib/domain/engine/capabilities/timed.dart), [`IRandomSeeded`](lib/domain/engine/capabilities/random_seeded.dart), and [`IParGoals`](lib/domain/engine/progress/par_goals.dart) — so Hexa Lines never implements `IUndoable` or `ITimed`. |
-| **D — Dependency Inversion** | Every use case in [`lib/application/use_cases/`](lib/application/use_cases/) depends exclusively on pure-Dart ports (`IProgressRepository`, `ISavedSessionRepository`, `ILevelCatalogRepository`, `IAuthApiClient`, `IProgressSyncApiClient`, `IAudioService`, `IConnectivityMonitor`). Concrete implementations (`Sqlite*`, `Http*`, `AudioplayersAudioService`) are wired only in the composition root [`lib/infrastructure/di/providers.dart`](lib/infrastructure/di/providers.dart). |
+| **D — Dependency Inversion** | Every use case in [`lib/application/use_cases/`](lib/application/use_cases/) depends exclusively on pure-Dart ports (`IProgressRepository`, `ISavedSessionRepository`, `ILevelCatalogRepository`, `IAuthApiClient`, `IProgressSyncApiClient`, `ILeaderboardApiClient`, `ILeaderboardCacheRepository`, `IAudioService`, `IConnectivityMonitor`). Concrete implementations (`Sqlite*`, `Http*`, `AudioplayersAudioService`) are wired only in the composition root [`lib/infrastructure/di/providers.dart`](lib/infrastructure/di/providers.dart). |
 
 ```dart
 // ISP + LSP in lib/domain/engine/rules/game_rules.dart:
@@ -291,13 +324,13 @@ All Gang of Four (GoF) patterns in the project are chosen to carry real architec
 |---|---|---|---|
 | **Abstract Factory** *(mandatory)* | Creational | `IGameVariantFactory<TCell, TMove, TState>` produces a coherent family of variant rules, scoring, piece source, initial state, progress model, and optional undo history for `GameEngineAssembler`. | [`game_variant.dart`](lib/domain/engine/factory/game_variant.dart) · [`game_engine_assembler.dart`](lib/domain/engine/factory/game_engine_assembler.dart) |
 | **Prototype** | Creational | Immutable `copy()` / `copyWith()` on `Board<TCell>`, `Piece<TCell>`, and variant states enables safe move previews, rotations, and snapshot restoration. | [`prototype.dart`](lib/domain/topology/prototype.dart) · [`board.dart`](lib/domain/topology/board.dart) · [`piece.dart`](lib/domain/topology/piece.dart) |
-| **Composite** | Structural | `Piece<TCell>` groups axial `Coord` offsets and cell payloads into a single rotatable/translatable unit; `CustomShape` composes arbitrary level regions. | [`piece.dart`](lib/domain/topology/piece.dart) · [`custom_shape.dart`](lib/domain/topology/custom_shape.dart) |
-| **Decorator** | Structural | Composes optional engine capabilities (`UndoableEngine`, `TimedEngine`, `TimedRulesDecorator`, `BonusMultiplierDecorator`) and library-free AOP use-case concerns (`AuthenticatedUseCaseDecorator`, `PostResultSyncDecorator`) without bloating core types. | [`undoable_engine.dart`](lib/domain/engine/capabilities/undoable_engine.dart) · [`timed_engine.dart`](lib/domain/engine/capabilities/timed_engine.dart) · [`rules_decorator.dart`](lib/domain/engine/rules/rules_decorator.dart) · [`authenticated_use_case_decorator.dart`](lib/application/use_cases/authenticated_use_case_decorator.dart) · [`post_result_sync_decorator.dart`](lib/application/sync/post_result_sync_decorator.dart) |
-| **Adapter / Facade** | Structural | Pure-Dart ports (`IAudioService`, `IPreferencesRepository`, `IProgressRepository`, `IProfileProgressStore`, `ISavedSessionRepository`, `IAuthSessionRepository`, `IAuthApiClient`, `IProgressSyncApiClient`, `IConnectivityMonitor`) isolate `audioplayers`, SQLite, HTTP, connectivity, and Riverpod UI behind clean boundaries. | [`audio_service.dart`](lib/application/ports/audio_service.dart) · [`connectivity_monitor.dart`](lib/application/ports/connectivity_monitor.dart) · [`providers.dart`](lib/infrastructure/di/providers.dart) |
-| **Strategy** *(mandatory)* | Behavioral | Swaps rules (`IGameRules`), scoring (`IScoringPolicy`), piece generation (`IPieceSource`), state projection (`IVariantPresenter`), star calculation (`IStarRule`), and domain-event sound mapping (`ISoundEventMapper`) without modifying engine or use cases. | [`game_rules.dart`](lib/domain/engine/rules/game_rules.dart) · [`scoring_policy.dart`](lib/domain/engine/rules/scoring_policy.dart) · [`piece_source.dart`](lib/domain/engine/random/piece_source.dart) · [`sound_event_mapper.dart`](lib/application/audio/sound_event_mapper.dart) |
+| **Composite** | Structural | `Piece<TCell>` groups axial `Coord` offsets and cell payloads into a single rotatable/translatable unit; `CustomShape` composes arbitrary level regions; `MergedLevelCatalogRepository` composes the bundled `CatalogLevelRepository` and the cached **Downloaded Level**s into one `ILevelCatalogRepository`, so callers cannot tell a merged catalog from a single one. | [`piece.dart`](lib/domain/topology/piece.dart) · [`custom_shape.dart`](lib/domain/topology/custom_shape.dart) · [`merged_level_catalog_repository.dart`](lib/adapters/levels/merged_level_catalog_repository.dart) |
+| **Decorator** | Structural | Composes optional engine capabilities (`UndoableEngine`, `TimedEngine`, `TimedRulesDecorator`, `BonusMultiplierDecorator`) and library-free AOP use-case concerns (`AuthenticatedUseCaseDecorator`, `GuestFallbackUseCaseDecorator`, `PostResultSyncDecorator`, `LevelCatalogSyncLoggingDecorator`) without bloating core types. `GuestFallbackUseCaseDecorator` wraps the unchanged `AuthenticatedUseCaseDecorator` so the Leaderboard, which also works for Guests, runs the usual session-expiry flow and then retries once without a token. | [`undoable_engine.dart`](lib/domain/engine/capabilities/undoable_engine.dart) · [`timed_engine.dart`](lib/domain/engine/capabilities/timed_engine.dart) · [`rules_decorator.dart`](lib/domain/engine/rules/rules_decorator.dart) · [`authenticated_use_case_decorator.dart`](lib/application/use_cases/authenticated_use_case_decorator.dart) · [`guest_fallback_use_case_decorator.dart`](lib/application/use_cases/guest_fallback_use_case_decorator.dart) · [`post_result_sync_decorator.dart`](lib/application/sync/post_result_sync_decorator.dart) · [`level_catalog_sync_logging_decorator.dart`](lib/application/sync/level_catalog_sync_logging_decorator.dart) |
+| **Adapter / Facade** | Structural | Pure-Dart ports (`IAudioService`, `IPreferencesRepository`, `IProgressRepository`, `IProfileProgressStore`, `ISavedSessionRepository`, `IAuthSessionRepository`, `IAuthApiClient`, `IProgressSyncApiClient`, `ILeaderboardApiClient`, `ILeaderboardCacheRepository`, `ILevelCatalogApiClient`, `IDownloadedLevelStore`, `IConnectivityMonitor`, `ILogger`) isolate `audioplayers`, SQLite, HTTP, `connectivity_plus`, `dart:developer` logging, and Riverpod UI behind clean boundaries. | [`audio_service.dart`](lib/application/ports/audio_service.dart) · [`connectivity_monitor.dart`](lib/application/ports/connectivity_monitor.dart) · [`providers.dart`](lib/infrastructure/di/providers.dart) |
+| **Strategy** *(mandatory)* | Behavioral | Swaps rules (`IGameRules`), scoring (`IScoringPolicy`), piece generation (`IPieceSource`), state projection (`IVariantPresenter`), star calculation (`IStarRule`), domain-event sound mapping (`ISoundEventMapper`), and backend level mapping (`IDownloadedLevelMapper`, one per `gameId` in the `downloadedLevelMappersProvider` registry) without modifying engine or use cases. | [`game_rules.dart`](lib/domain/engine/rules/game_rules.dart) · [`scoring_policy.dart`](lib/domain/engine/rules/scoring_policy.dart) · [`piece_source.dart`](lib/domain/engine/random/piece_source.dart) · [`sound_event_mapper.dart`](lib/application/audio/sound_event_mapper.dart) · [`downloaded_level_mapper.dart`](lib/application/ports/downloaded_level_mapper.dart) |
 | **Template Method** | Behavioral | `GameEngine.runTurn` defines the invariant turn pipeline (`validate → apply → resolveStep loop → score → evaluate → publish events`), delegating variant logic to `IGameRules` and `IScoringPolicy`. | [`game_engine.dart`](lib/domain/engine/core/game_engine.dart) |
 | **State** | Behavioral | `IGamePhase` (`PlayingPhase`, `ResolvingPhase`, `PausedPhase`, `VictoryPhase`, `GameOverPhase`) enforces legal operations for move submission, pause/resume (including deferred pause during resolution), and terminal locks. | [`game_phase.dart`](lib/domain/engine/phases/game_phase.dart) |
-| **Observer** | Behavioral | `IEventPublisher` / `IGameObserver` decouple turn execution from subscribers; `AudioGameObserver` batches synchronous turn events via microtask coalescing to trigger SFX cleanly, and `SyncCoordinator` subscribes to `IConnectivityMonitor` to retry pending cloud syncs. | [`event_publisher.dart`](lib/domain/engine/events/event_publisher.dart) · [`audio_game_observer.dart`](lib/application/audio/audio_game_observer.dart) · [`sync_coordinator.dart`](lib/application/sync/sync_coordinator.dart) |
+| **Observer** | Behavioral | `IEventPublisher` / `IGameObserver` decouple turn execution from subscribers; `AudioGameObserver` batches synchronous turn events via microtask coalescing to trigger SFX cleanly, and `SyncCoordinator` and `LevelCatalogSyncCoordinator` subscribe to `IConnectivityMonitor` to retry pending cloud syncs and download new **Downloaded Level**s on connectivity regain. | [`event_publisher.dart`](lib/domain/engine/events/event_publisher.dart) · [`audio_game_observer.dart`](lib/application/audio/audio_game_observer.dart) · [`sync_coordinator.dart`](lib/application/sync/sync_coordinator.dart) · [`level_catalog_sync_coordinator.dart`](lib/application/sync/level_catalog_sync_coordinator.dart) |
 | **Command + Memento** | Behavioral | `MoveCommand<TState>` + `GameSnapshot<TState>` (`GameSession` + `RandomSnapshot`) enable bounded undo/redo in `UndoableEngine` while preserving exact deterministic RNG replay. | [`move_command.dart`](lib/domain/engine/capabilities/move_command.dart) · [`undoable_engine.dart`](lib/domain/engine/capabilities/undoable_engine.dart) |
 | **Iterator** | Behavioral | `HexTopology` / `HexBoard` expose uniform neighbor and 3-axis `Line` iteration across any `IBoardShape` without leaking internal storage. | [`hex_topology.dart`](lib/domain/topology/hex_topology.dart) · [`line.dart`](lib/domain/topology/line.dart) |
 | **Registry** | Architectural | Open/Closed `gameId`- or `SoundCue`-keyed registries decouple variant discovery, UI adapters, session codecs, sound event mappers, and bundled audio assets. | [`game_variant_registry.dart`](lib/domain/engine/factory/game_variant_registry.dart) · [`variant_ui_registry.dart`](lib/infrastructure/ui/game/variant_ui_registry.dart) · [`sound_asset_registry.dart`](lib/infrastructure/audio/sound_asset_registry.dart) |
@@ -321,7 +354,9 @@ Cross-cutting concerns are implemented **without AOP libraries** using the SOLID
 | Aspect | Decorator Class | Target Interface | Behavior |
 |---|---|---|---|
 | **Security & Session Enforcement** | [`AuthenticatedUseCaseDecorator<TInput, TOutput>`](lib/application/use_cases/authenticated_use_case_decorator.dart) | `IUseCase<TInput, TOutput>` | Verifies an active, non-expired `AuthSession` before invoking the inner use case and intercepts HTTP `401` (`SessionExpiredException`) centrally — clearing `AuthSession`, switching the active `Profile` back to `'guest'` without discarding local `Progress`, and notifying the UI. |
+| **Guest Fallback** | [`GuestFallbackUseCaseDecorator<TInput, TOutput>`](lib/application/use_cases/guest_fallback_use_case_decorator.dart) | `IUseCase<TInput, TOutput>` | For use cases that also work without an account (the Leaderboard): with no `AuthSession` it calls the anonymous path directly; otherwise it calls the path wrapped in `AuthenticatedUseCaseDecorator` and, on `SessionExpiredException`, retries the anonymous path exactly once. |
 | **Reactive Post-Result Cloud Sync** | [`PostResultSyncDecorator`](lib/application/sync/post_result_sync_decorator.dart) | `IUseCase<RecordGameResultInput, RecordGameResultOutput>` | Fires a non-blocking background cloud sync via `SyncCoordinator` after local `Progress` is saved on game completion or abandon-with-new-record, keeping `RecordGameResultUseCase` completely unaware of accounts or networking. |
+| **Logging** | [`LevelCatalogSyncLoggingDecorator`](lib/application/sync/level_catalog_sync_logging_decorator.dart) | `ISyncLevelCatalog` (`IUseCase<String, LevelCatalogSyncResult>`) | Logs every skipped invalid **Downloaded Level** and offline (warning) or failed (error) **Level Catalog** syncs through the `ILogger` port (`DeveloperLogger`, `dart:developer`), keeping `SyncLevelCatalogUseCase` free of logger calls. A failing logger never breaks the sync. |
 | **Time Limit Enforcement** | [`TimedRulesDecorator`](lib/domain/engine/rules/timed_rules_decorator.dart) | `IGameRules<TCell, TMove, TState>` | Adds a maximum duration guard via `ITimed`, rejecting moves with `Rejection.timeExpired` and transitioning to `GameStatus.lost` when time expires without modifying base rules. |
 | **Dynamic Score Multiplier** | [`BonusMultiplierDecorator`](lib/domain/engine/rules/bonus_multiplier_decorator.dart) | `IScoringPolicy<TState>` | Scales any inner `IScoringPolicy` delta by a static or dynamic factor `(after, events) -> int` without editing variant scoring classes. |
 
@@ -347,7 +382,7 @@ final syncProgressUseCaseProvider =
     });
 ```
 
-**Why Decorator over `IUseCase<TInput, TOutput>`?** Every decorated use case shares the uniform `Future<TOutput> call(TInput input)` interface, allowing multiple cross-cutting concerns (auth enforcement, post-result sync, and future logging/metrics/caching decorators) to be stacked cleanly in `providers.dart` while preserving Liskov Substitution and zero coupling in `domain/` and `application/`.
+**Why Decorator over `IUseCase<TInput, TOutput>`?** Every decorated use case shares the uniform `Future<TOutput> call(TInput input)` interface, allowing multiple cross-cutting concerns (auth enforcement, post-result sync, level sync logging, and future metrics/caching decorators) to be stacked cleanly in `providers.dart` while preserving Liskov Substitution and zero coupling in `domain/` and `application/`.
 
 ---
 
@@ -355,7 +390,7 @@ final syncProgressUseCaseProvider =
 
 ### Backend REST + JWT Contract
 
-Outbound network calls pass strictly through two pure-Dart application ports — [`IAuthApiClient`](lib/application/ports/auth_api_client.dart) and [`IProgressSyncApiClient`](lib/application/ports/progress_sync_api_client.dart) — implemented in `lib/infrastructure/network/` using `package:http` and validated by JSON contract tests in [`test/contracts/`](test/contracts/):
+Outbound network calls pass strictly through four pure-Dart application ports — [`IAuthApiClient`](lib/application/ports/auth_api_client.dart), [`IProgressSyncApiClient`](lib/application/ports/progress_sync_api_client.dart), [`ILevelCatalogApiClient`](lib/application/ports/level_catalog_api_client.dart) and [`ILeaderboardApiClient`](lib/application/ports/leaderboard_api_client.dart) — implemented in `lib/infrastructure/network/` using `package:http` and validated by JSON contract tests in [`test/contracts/`](test/contracts/):
 
 ```text
 Use Cases ──► AuthenticatedUseCaseDecorator (AOP) ──► IAuthApiClient / IProgressSyncApiClient
@@ -366,21 +401,31 @@ Use Cases ──► AuthenticatedUseCaseDecorator (AOP) ──► IAuthApiClient
                                         │ Authorization: Bearer <JWT>
                                         ▼
                             hexablock-backend (NestJS + PostgreSQL)
+                                        ▲
+                                        │ public, no JWT · If-None-Match: <ETag>
+                            HttpLevelCatalogApiClient  (or UnconfiguredLevelCatalogApiClient when API_BASE_URL is unset)
+                                        ▲
+SyncLevelCatalogUseCase ◄── LevelCatalogSyncLoggingDecorator (AOP) ──► ILevelCatalogApiClient
 ```
 
 | Port Method | Endpoint | Auth | Notes |
 |---|---|---|---|
-| `register` | `POST /auth/register` | Public | Creates account and returns JWT `AuthSession`; migrates local Guest progress once. |
-| `login` | `POST /auth/login` | Public | Authenticates by username/email + password; migrates local Guest progress monotonically. |
-| `fetchProgress` | `GET /progress` | JWT | Pulls remote progress entries indexed by canonical `gameId`. |
-| `upsertProgress` | `PUT /progress` | JWT | Idempotent upsert with mandatory `gameId` payload; merges monotonically (`BR-G3`). |
+| `register` | `POST /api/v1/auth/register` | Public | Creates account and returns JWT `AuthSession` (`expiresInSeconds` + `user`); migrates local Guest progress once. |
+| `login` | `POST /api/v1/auth/login` | Public | Authenticates by username/email + password; migrates local Guest progress monotonically. |
+| `logout` | `POST /api/v1/auth/logout` | JWT | Best-effort stateless logout acknowledgement before clearing local `AuthSession`. |
+| `fetchProgress` | `GET /api/v1/progress` | JWT | Pulls remote progress entries indexed by canonical `gameId`. |
+| `fetchCatalog` | `GET /api/v1/levels?gameId={gameId}` | Public | Bare array of `{ gameId, levelNumber, difficulty, version, config }` ordered by `levelNumber`. Sends `If-None-Match` with the stored weak `ETag`; `304` → `LevelCatalogNotModified`. `429`, `5xx`, timeouts and a body that is not a JSON array → `NetworkUnavailableException`; an entry with an unreadable envelope (e.g. no `levelNumber`) is returned as rejected and skipped, not failing the rest; `400` / `422` → `ApiValidationException`. Runs for guests too. |
+| `fetchLeaderboard` | `GET /api/v1/leaderboard?gameId={gameId}&levelNumber={n}&limit=50` | Optional JWT | Top 50 **Leaderboard Entries** in server order plus `currentPlayer` (the **Player Standing**, `null` for Guests); `levelNumber` only for level-based variants. `401` → `SessionExpiredException`; `400` / `422` → `ApiValidationException`; `5xx`, timeouts and malformed bodies → `NetworkUnavailableException`. |
+| `upsertProgress` | `PUT /api/v1/progress/{gameId}` | JWT | Idempotent upsert with `gameId` in URL path and array `levelRecords` for level-based variants; merges monotonically (`BR-G3`). |
 
-### Offline-First SQLite v3 & Multi-Profile Isolation
+### Offline-First SQLite v5 & Multi-Profile Isolation
 
-[`AppDatabase`](lib/infrastructure/persistence/app_database.dart) (schema v3, WAL journal mode, foreign keys enabled; `kIsWeb` volatile in-memory fallback per [`ADR-0009`](docs/adr/0009-local-sqlite-persistence.md) and [`ADR-0012`](docs/adr/0012-auth-profile-isolation-and-progress-sync.md)):
-- **Profile isolation (`profile_id`):** Every `progress`, `level_records`, and `saved_sessions` row is scoped to `'guest'` or `account.id`. Switching accounts never leaks progress between players on a shared device.
+[`AppDatabase`](lib/infrastructure/persistence/app_database.dart) (schema v5, WAL journal mode, foreign keys enabled; `kIsWeb` volatile in-memory fallback per [`ADR-0009`](docs/adr/0009-local-sqlite-persistence.md) and [`ADR-0012`](docs/adr/0012-auth-profile-isolation-and-progress-sync.md)):
+- **Profile isolation (`profile_id`):** Every `progress`, `level_records`, `saved_sessions`, and `leaderboard_cache` row is scoped to `'guest'` or `account.id`. Switching accounts never leaks progress between players on a shared device.
 - **Monotonic merge (`Progress.merge`):** Local and cloud records never regress — best score, stars, fewest moves, and shortest elapsed time only improve.
 - **Resumable endless sessions:** `HexaLinesSessionStateCodec` and `HexaMergeSessionStateCodec` registered in `SessionStateCodecRegistry` persist mid-game `SavedSession`s locally (including `SeededRandomSnapshot`). Leaving a level-based `Hexa Fit` session discards the attempt.
+- **Downloaded Level cache (v4, [`ADR-0013`](docs/adr/0013-downloaded-levels-merge-and-offline-cache.md)):** `downloaded_levels(game_id, level_number, version, config_json)` stores each server `config` exactly as received (mapped on read), and `level_catalog_sync(game_id, etag)` stores the last `ETag`. The cache is device-wide, not per **Profile**, because levels are public. Web uses the in-memory twin.
+- **Leaderboard cache (v5, `UC-017 E2`):** `leaderboard_cache(profile_id, game_id, level_number, payload_json, fetched_at_ms)` keeps the last ranking fetched per **Profile**, `gameId` and **Level Number** (one row per key, no expiry; `level_number = 0` for endless variants because SQLite treats `NULL`s in a primary key as distinct). The ranking is stored in the backend response shape. When the server cannot be reached the Leaderboard shows it with a "Data not up to date" notice. Web uses the in-memory twin.
 - **Pending sync tracking:** Per-`(profile_id, game_id)` `pending_sync` flags allow `SyncCoordinator` to coalesce and retry offline completions automatically on connectivity regain, app foreground resume, startup, or manual sync.
 
 ### Single-Document Per-`gameId` Level Catalog
@@ -390,21 +435,32 @@ Level-based variants share one JSON schema in [`assets/levels/levels.json`](asse
 - Validates area invariants on load (`sum(piece areas) == shape area`) and skips corrupt/duplicate entries without breaking the rest of the catalog.
 - **15 curated Hexa Fit levels** ship with embedded `solution` move sequences that [`bundled_fit_levels_test.dart`](test/integration/bundled_fit_levels_test.dart) replays through the real `GameEngine` until `GameStatus.won` — an unsolvable level cannot pass CI.
 
+### Downloaded Levels (Published on the Backend)
+
+[`ADR-0013`](docs/adr/0013-downloaded-levels-merge-and-offline-cache.md) adds levels published on the backend on top of the bundled ones:
+
+- **Background, guest-friendly sync:** [`LevelCatalogSyncCoordinator`](lib/application/sync/level_catalog_sync_coordinator.dart) runs [`SyncLevelCatalogUseCase`](lib/application/use_cases/sync_level_catalog_use_case.dart) for every `gameId` with a registered downloaded-level mapper on app start, foreground resume and connectivity regain, always `unawaited`. It is single-flight: triggers during a pass coalesce into at most one queued follow-up, protecting the backend rate limit.
+- **Merge by Level Number:** [`MergedLevelCatalogRepository`](lib/adapters/levels/merged_level_catalog_repository.dart) overlays the **Bundled Level**s with the **Downloaded Level**s of the same **Level Number** and appends new numbers. Nothing is removed or renumbered (BR-002-3). Only the contiguous run from 1 is offered; levels after a gap stay hidden until it is filled. The local `levelId` is always `formatLevelId(gameId, levelNumber)` (`hexa_fit_01`), shared with progress sync through [`LevelIdCodec`](lib/adapters/levels/level_id_codec.dart).
+- **Per-level validation:** an invalid **Downloaded Level**, or a served entry whose envelope cannot be read (for example, without a `levelNumber`), is skipped and logged while the rest of the download applies. Its last valid cached version is kept when its **Level Number** is known, otherwise the **Bundled Level** is used. The player never sees a network error (UC-002 A1).
+- **Fetch outcomes:** `200` replaces the cache; `200 []` clears it, so only the **Bundled Level**s remain; `304` is a no-op; network errors, timeouts, `429`, `5xx`, `400` and `422` leave the cache and `ETag` untouched. A changed catalog applies on the next read; a running game is never altered.
+
+> ⚠️ **Known risk: weak backend `ETag`.** The backend derives `W/"levels-{gameId}-{count}-{maxVersion}"` from the level count and the highest `version` only. Editing a level's `config` without raising the highest `version` keeps the same `ETag`, so clients that hold it get `304` and never see the edit. The client mitigates this only partly: it does not store the `ETag` when any level was skipped, so the next sync does a full `GET`. Publishers should always bump `version` when they edit a level.
+
 ---
 
 ## Running Tests
 
-The repository maintains **805 automated tests across 101 test suites**, following the mandatory hybrid layered strategy documented in [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) ([`ADR-0004`](docs/adr/0004-testing-strategy.md)):
+The repository maintains **1,084 automated tests across 127 test suites**, following the mandatory hybrid layered strategy documented in [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) ([`ADR-0004`](docs/adr/0004-testing-strategy.md)):
 
 | Suite Directory | Runner | Files | Tests | Focus & Doubles |
 |---|---|---:|---:|---|
-| [`test/domain/`](test/domain/) | `dart test` | 13 | 170 | Pure-Dart primitives, seeded invariants (6×60° rotation, neighbor symmetry, immutability, `maxResolutionSteps`), `GameEngine` tested with **`FakeCell` + `StubRules`**, and all 3 variant rule sets. Zero mocks. |
-| [`test/application/`](test/application/) | `dart test` | 18 | 120 | Sociable generic use cases, `AudioGameObserver`, `SyncCoordinator`, and AOP decorators (`AuthenticatedUseCaseDecorator`, `PostResultSyncDecorator`) with hand-written in-memory fakes. |
-| [`test/adapters/`](test/adapters/) | `dart test` | 27 | 231 | Flutter-free ViewModels (sociable against real use cases + domain), variant presenters, SQLite row mappers, JSON session codecs, and network DTO round-trips. |
-| [`test/integration/`](test/integration/) | `dart test` | 4 | 21 | In-memory end-to-end persistence/profile isolation round-trips + full solution replay of all 15 bundled Hexa Fit JSON levels. |
-| [`test/contracts/`](test/contracts/) | `dart test` | 3 | 22 | Client–backend JSON/HTTP contract fixture tests for `/auth/login`, `/auth/register`, and `/progress` (including mandatory `gameId` filtering and error mapping). |
-| [`test/infrastructure/`](test/infrastructure/) | `flutter test` | 4 | 9 | DI provider wiring (`API_BASE_URL` switching, connectivity monitor, in-memory profile stores). |
-| [`test/widget/`](test/widget/) | `flutter test` | 32 | 232 | Screen rendering, drag/drop & slide interactions, audio cues, auth flows, sync triggers, and navigation using `ProviderScope` overrides + thin Widget Robots. |
+| [`test/domain/`](test/domain/) | `dart test` | 13 | 174 | Pure-Dart primitives, seeded invariants (6×60° rotation, neighbor symmetry, immutability, `maxResolutionSteps`), `GameEngine` tested with **`FakeCell` + `StubRules`**, and all 3 variant rule sets. Zero mocks. |
+| [`test/application/`](test/application/) | `dart test` | 23 | 156 | Sociable generic use cases (including `GetLeaderboardUseCase` & `ListLevelNumbersUseCase`), `AudioGameObserver`, `SyncCoordinator`, `LevelCatalogSyncCoordinator`, and AOP decorators (`AuthenticatedUseCaseDecorator`, `GuestFallbackUseCaseDecorator`, `PostResultSyncDecorator`, `LevelCatalogSyncLoggingDecorator`) with hand-written in-memory fakes (`mocktail` only for the logger). |
+| [`test/adapters/`](test/adapters/) | `dart test` | 33 | 298 | Flutter-free ViewModels (`LeaderboardViewModel`, `GameViewModel`, `HomeViewModel`, etc. sociable against real use cases + domain), variant presenters, SQLite row mappers (v1–v5), JSON session codecs, and network DTO round-trips. |
+| [`test/integration/`](test/integration/) | `dart test` | 7 | 78 | In-memory end-to-end persistence/profile isolation round-trips, full solution replay of all 15 bundled Hexa Fit JSON levels, and downloaded **Level Catalog** sync outcomes (merge, `304`, `200 []`, failures, skipped/unreadable levels, gaps, restart). |
+| [`test/contracts/`](test/contracts/) | `dart test` | 5 | 54 | Client–backend JSON/HTTP contract fixture tests for `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/logout`, `/api/v1/progress`, `/api/v1/progress/{gameId}`, `/api/v1/levels?gameId=`, and `/api/v1/leaderboard` (including `levelNumber` mapping, `ETag` / `304`, `currentPlayer`, and error envelopes). |
+| [`test/infrastructure/`](test/infrastructure/) | `flutter test` | 10 | 27 | DI provider wiring (`API_BASE_URL` switching, connectivity monitor per platform, in-memory profile/cache stores, sync logging), `ConnectivityPlusMonitor` transitions, and `DeveloperLogger`. |
+| [`test/widget/`](test/widget/) | `flutter test` | 36 | 297 | Screen rendering, drag/drop & slide interactions, streak animations, audio cues, auth flows, progress and level sync triggers, downloaded levels, global **Leaderboard** (tabs, rank tiers, level selector, guest banner/registration, expired-session fallback, offline cache), and navigation using `ProviderScope` overrides + thin Widget Robots. |
 
 ### Testing Conventions
 
@@ -463,12 +519,12 @@ Two GitHub Actions workflows automate quality enforcement and Android delivery:
   test-widget         (flutter test test/widget test/infrastructure)
           │
           ▼  (conditional on Flutter/Android/i18n changes on develop PRs; always on main)
-  build-android       (flutter build apk --split-per-abi + artifact upload)
+  build-android       (flutter build apk --split-per-abi [--dart-define=API_BASE_URL] + artifact upload)
           │
           ▼
   ci-gate             (single required status check aggregating all jobs)
   ```
-- **Release ([`.github/workflows/release.yml`](.github/workflows/release.yml))** — triggers on `main` pushes, `v*.*.*` tags, or manual dispatch: re-runs all verification checks, builds split-per-ABI release APKs, generates `SHA256SUMS.txt`, and publishes a GitHub Release automatically.
+- **Release ([`.github/workflows/release.yml`](.github/workflows/release.yml))** — triggers on `main` pushes, `v*.*.*` tags, or manual dispatch: re-runs all verification checks, builds split-per-ABI release APKs (injecting `--dart-define=API_BASE_URL` when configured as a repository variable), generates `SHA256SUMS.txt`, and publishes a GitHub Release automatically.
 
 ---
 
@@ -488,12 +544,14 @@ All third-party packages are confined to outer layers (`infrastructure/` / `adap
 | Package | Layer | Justification |
 |---|---|---|
 | **`flutter_riverpod`** | `infrastructure/di/`, `infrastructure/ui/` | Scoped dependency injection and composition root ([`providers.dart`](lib/infrastructure/di/providers.dart)) bridging Flutter-free ViewModels to Flutter screens without singletons (`ADR-0003`). |
-| **`sqflite`** & **`path`** | `infrastructure/persistence/` | Local WAL-mode SQLite v3 storage (`AppDatabase`) for `Progress`, `LevelRecord`s, `SavedSession`s, `AppPreferences`, and `AuthSession` behind pure-Dart repository ports, with `kIsWeb` in-memory fallback (`ADR-0009`, `ADR-0012`). |
+| **`sqflite`** & **`path`** | `infrastructure/persistence/` | Local WAL-mode SQLite v5 storage (`AppDatabase`) for `Progress`, `LevelRecord`s, `SavedSession`s, `AppPreferences`, `AuthSession`, cached **Downloaded Level**s and cached **Leaderboard**s behind pure-Dart repository ports, with `kIsWeb` in-memory fallback (`ADR-0009`, `ADR-0012`). |
 | **`audioplayers`** | `infrastructure/audio/` | Low-latency pooled playback of the 15 bundled `.wav` SFX assets behind `IAudioService`, degrading gracefully on Web and headless test VMs (`ADR-0010`). |
-| **`http`** | `infrastructure/network/` | REST + JWT transport in `HttpAuthApiClient` and `HttpProgressSyncApiClient` behind `IAuthApiClient` and `IProgressSyncApiClient`, gated by `--dart-define=API_BASE_URL` (`ADR-0012`). |
+| **`http`** | `infrastructure/network/` | REST + JWT transport in `HttpAuthApiClient`, `HttpProgressSyncApiClient`, `HttpLeaderboardApiClient`, and the public `HttpLevelCatalogApiClient` behind `IAuthApiClient`, `IProgressSyncApiClient`, `ILeaderboardApiClient`, and `ILevelCatalogApiClient`, gated by `--dart-define=API_BASE_URL` (`ADR-0012`). |
+| **`connectivity_plus`** | `infrastructure/network/` | Real connectivity-regain events behind `IConnectivityMonitor` (`ConnectivityPlusMonitor`, used on Android and Web; other platforms keep the idle `ManualConnectivityMonitor`). Required by the explicit "sync on reconnect" requirement (UC-016, RF-013) for both **Progress** and the **Level Catalog** (`ADR-0013`). |
 | **`flutter_localizations`** & **`intl`** | `infrastructure/ui/`, `lib/l10n/` | Official Flutter ARB localization runtime for live English and Spanish switching. |
 | **`material_ui`** | `infrastructure/ui/` | Material 3 UI primitives and theming components confined strictly to Flutter UI widgets. |
 | **`test`**, **`flutter_test`**, **`flutter_lints`**, **`flutter_launcher_icons`** *(dev)* | `test/` / tooling | Pure-Dart and widget test runners, static lint rules, and adaptive Android/Web launcher icon generation. |
+| **`mocktail`** *(dev)* | `test/` only | Codegen-free mocks used strictly where the interaction **is** the observable behavior (AOP logging decorators, `ILogger`), as `ADR-0004` allows. Ports and repositories keep hand-written in-memory fakes. |
 
 ---
 
@@ -501,9 +559,9 @@ All third-party packages are confined to outer layers (`infrastructure/` / `adap
 
 AI assistance is transparently documented in [`AI_USAGE.md`](AI_USAGE.md) in compliance with Section 7 of the project specification:
 
-- **Chronological audit trail:** **28 detailed entries** covering every significant architectural interview, specification, TDD implementation, performance diagnosis, UI redesign, and test refactor — recording the task, paraphrased prompts, tangible outputs, team modifications, and lessons learned.
+- **Chronological audit trail:** **37 detailed entries** covering every significant architectural interview, specification, TDD implementation, performance diagnosis, UI redesign, test refactor, and code review — recording the task, paraphrased prompts, tangible outputs, team modifications, and lessons learned.
 - **Tools & models used:** **Antigravity** (Gemini), **Claude Code** (Claude), and **OpenCode** (DeepSeek), used for structured design interviews (`/grill-me`), ADR drafting, TDD implementation, and two-axis code reviews (standards + spec compliance).
-- **Human ownership & quality gates:** Architectural decisions (`ADR-0001`–`ADR-0012`), domain modeling (`GLOSSARY.md`), and bounded-generic boundaries are reviewed and owned by the team. Every AI-assisted change must pass `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and all **805 automated tests** before merging.
+- **Human ownership & quality gates:** Architectural decisions (`ADR-0001`–`ADR-0013`), domain modeling (`GLOSSARY.md`), and bounded-generic boundaries are reviewed and owned by the team. Every AI-assisted change must pass `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and all **1,084 automated tests** before merging.
 
 ---
 
@@ -551,42 +609,52 @@ lib/
 │   ├── engine/               #   GameEngine, IGameRules, IScoringPolicy, Phases, Events, Capabilities,
 │   │                         #   SeededRandom, Progress, IGameVariantFactory, GameEngineAssembler, Registry
 │   └── variants/             #   Self-contained variant packages:
-│       ├── hexa_lines/       #     HexColor, PlacePiece, LinesState, HexaLinesRules, HexaLinesFactory
+│       ├── hexa_lines/       #     HexColor, LinesMove (PlacePiece | RotatePiece), LinesState, HexaLinesRules, HexaLinesFactory
 │       ├── hexa_fit/         #     PieceId, FitMove, FitState, HexaFitRules, FitParStarRule, HexaFitFactory
 │       └── hexa_merge/       #     Tile (IMergeable), Slide, MergeState<TCell>, HexaMergeRules, HexaMergeFactory
 ├── application/              # Layer 2 — Generic Use Cases, Ports, AOP Decorators & Sync
-│   ├── use_cases/            #   Start/Submit/Undo/Redo/Persist/Record/Home/Levels/Auth/Sync + AuthenticatedUseCaseDecorator
+│   ├── use_cases/            #   Start/Submit/Undo/Redo/Persist/Record/Home/Levels/Auth/Sync,
+│   │                         #   GetLeaderboardUseCase, ListLevelNumbersUseCase,
+│   │                         #   AuthenticatedUseCaseDecorator, GuestFallbackUseCaseDecorator
 │   ├── ports/                #   IProgressRepository, ISavedSessionRepository, ILevelCatalogRepository,
-│   │                         #   IAuthApiClient, IProgressSyncApiClient, IAudioService, IConnectivityMonitor, ...
+│   │                         #   IAuthApiClient, IProgressSyncApiClient, ILeaderboardApiClient,
+│   │                         #   ILeaderboardCacheRepository, ILevelCatalogApiClient, IDownloadedLevelStore,
+│   │                         #   IDownloadedLevelMapper, ILogger, IAudioService, IConnectivityMonitor, ...
 │   ├── auth/                 #   Account, AuthSession, CredentialValidator, GuestProgressMigrator
-│   ├── sync/                 #   PostResultSyncDecorator (AOP), SyncCoordinator
+│   ├── leaderboard/          #   Leaderboard, LeaderboardEntry, LeaderboardQuery
+│   ├── sync/                 #   PostResultSyncDecorator & LevelCatalogSyncLoggingDecorator (AOP),
+│   │                         #   SyncCoordinator, LevelCatalogSyncCoordinator
 │   ├── audio/                #   SoundCue, AudioGameObserver, EngineSoundMapper, SoundEventMapperRegistry
 │   └── preferences/          #   AppPreferences (theme, locale, SFX volume/mute)
 ├── adapters/                 # Layer 3 — Pure-Dart ViewModels, Presenters, Mappers & Codecs
-│   ├── presentation/         #   GameViewModel, HomeViewModel, LevelListViewModel, Auth/Login/Register/Settings VMs,
-│   │                         #   IVariantPresenter + HexaLines/HexaFit/HexaMerge presenters
-│   ├── persistence/          #   SQLite schema & row mappers, ProgressDto, SessionStateCodecRegistry
-│   ├── levels/               #   CatalogLevelRepository, HexaFitLevelMapper, CatalogFitLevelCatalog
-│   ├── network/              #   Auth/Progress request & response DTOs, error & sync mappers
+│   ├── presentation/         #   GameViewModel, HomeViewModel, LevelListViewModel, LeaderboardViewModel,
+│   │                         #   Auth/Login/Register/Settings VMs, IVariantPresenter + variant presenters
+│   ├── persistence/          #   SQLite schema & row mappers (v1–v5), ProgressDto, SessionStateCodecRegistry
+│   ├── levels/               #   CatalogLevelRepository, MergedLevelCatalogRepository, HexaFitLevelMapper,
+│   │                         #   HexaFitDownloadedLevelMapper, LevelIdCodec, CatalogFitLevelCatalog
+│   ├── network/              #   Auth/Progress/Level Catalog/Leaderboard DTOs, error & sync mappers
 │   └── audio/                #   Variant SoundCues & ISoundEventMapper implementations
 ├── infrastructure/           # Layer 4 — Flutter UI, Riverpod DI, SQLite, HTTP & Audio Drivers
 │   ├── di/                   #   providers.dart (composition root wiring all 4 layers)
-│   ├── ui/                   #   Title/Home/Levels/Game/Settings/Auth screens, HexBoardWidget, VariantUiAdapters, Theme
-│   ├── persistence/          #   AppDatabase (SQLite v3 WAL), Sqlite* & InMemory* repositories
-│   ├── network/              #   ApiConfig, HttpAuthApiClient, HttpProgressSyncApiClient, offline stubs
+│   ├── ui/                   #   Title/Home/Levels/Game/Leaderboard/Settings/Auth screens, HexBoardWidget,
+│   │                         #   VariantUiAdapters, Theme
+│   ├── persistence/          #   AppDatabase (SQLite v5 WAL), Sqlite* & InMemory* repositories, level and leaderboard caches
+│   ├── network/              #   ApiConfig, Http{Auth,ProgressSync,Leaderboard,LevelCatalog}ApiClient,
+│   │                         #   offline stubs, ConnectivityPlusMonitor
+│   ├── logging/              #   DeveloperLogger (ILogger over dart:developer)
 │   ├── audio/                #   AudioplayersAudioService, SoundAssetRegistry
 │   └── levels/ · random/ · time/
 └── l10n/                     # English & Spanish ARB files + generated AppLocalizations
 
 test/
 ├── _support/                 # Builders · Scenarios (EngineScenario) · Harnesses · Mothers · Fakes · Robots · Fixtures
-├── domain/                   # 13 suites (170 tests) — primitives, invariants, FakeCell engine, 3 variants
-├── application/              # 18 suites (120 tests) — generic use cases, AOP decorators, sync, audio observer
-├── adapters/                 # 27 suites (231 tests) — pure-Dart ViewModels, presenters, mappers & codecs
-├── integration/              #  4 suites ( 21 tests) — in-memory persistence/profile isolation & 15 Fit JSON levels
-├── contracts/                #  3 suites ( 22 tests) — REST/JWT & gameId JSON contract fixtures
-├── infrastructure/           #  4 suites (  9 tests) — DI provider wiring & profile stores
-└── widget/                   # 32 suites (232 tests) — Flutter screens, gestures, auth, sync & navigation
+├── domain/                   # 13 suites (174 tests) — primitives, invariants, FakeCell engine, 3 variants
+├── application/              # 23 suites (156 tests) — generic use cases, AOP decorators, sync, audio observer
+├── adapters/                 # 33 suites (298 tests) — pure-Dart ViewModels, presenters, mappers & codecs
+├── integration/              #  7 suites ( 78 tests) — in-memory persistence, 15 Fit JSON levels, level catalog sync
+├── contracts/                #  5 suites ( 54 tests) — REST/JWT, levels, leaderboard & gameId JSON contract fixtures
+├── infrastructure/           # 10 suites ( 27 tests) — DI wiring, connectivity monitor & logger
+└── widget/                   # 36 suites (297 tests) — Flutter screens, gestures, animations, auth, leaderboard, sync & navigation
 
 assets/
 ├── levels/levels.json        # Single per-gameId level catalog (15 validated Hexa Fit levels)
@@ -603,13 +671,14 @@ tool/                         # check_architecture.py · generate_audio_assets.p
 
 | Document | Contents |
 |---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Code-audited frontend architecture guide: 4-layer class inventory, backend HTTP/JWT & AOP contracts, end-to-end call flows, design patterns, and quick file index |
 | [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md) | Step-by-step guide and verification checklist for adding a 4th/5th variant without touching the engine |
 | [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) | Mandatory hybrid layered testing methodology, naming rules, doubles policy, and templates |
-| [`docs/adr/README.md`](docs/adr/README.md) | Index of Architecture Decision Records (`ADR-0001` through `ADR-0012`) |
+| [`docs/adr/README.md`](docs/adr/README.md) | Index of Architecture Decision Records (`ADR-0001` through `ADR-0013`) |
 | [`docs/use-cases/README.md`](docs/use-cases/README.md) | Consolidated specification of all 19 use cases (`UC-001`–`UC-019`) and traceability matrix |
 | [`docs/REQUIREMENTS_CATALOG.md`](docs/REQUIREMENTS_CATALOG.md) | Functional requirements (`RF-001`–`RF-049`), non-functional requirements (`RNF-01`–`RNF-18`), and constraints |
 | [`GLOSSARY.md`](GLOSSARY.md) | Ubiquitous domain language across topology, engine lifecycle, progress, accounts, and variants |
-| [`docs/diagrams/`](docs/diagrams/) | High-resolution SVG diagrams and editable `.drawio` / `.puml` source files |
+| [`docs/diagrams/`](docs/diagrams/) | High-resolution SVG diagrams and editable `.drawio` / `.puml` source files (including the Level Catalog sync diagram) |
 | [`AI_USAGE.md`](AI_USAGE.md) | Complete chronological audit log of AI-assisted development |
 
 ---

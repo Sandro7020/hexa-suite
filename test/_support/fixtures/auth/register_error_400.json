@@ -1,12 +1,11 @@
 {
   "statusCode": 400,
-  "error": "Bad Request",
-  "message": [
+  "code": "VALIDATION_ERROR",
+  "message": "Validation failed",
+  "details": [
     "email must be an email",
     "password must be longer than or equal to 8 characters"
   ],
-  "fieldErrors": {
-    "email": "invalidFormat",
-    "password": "tooShort"
-  }
+  "timestamp": "2026-12-10T10:00:00.000Z",
+  "path": "/api/v1/auth/register"
 }

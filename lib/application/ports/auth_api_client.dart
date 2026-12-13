@@ -36,4 +36,11 @@ abstract interface class IAuthApiClient {
     required String email,
     required String password,
   });
+
+  /// Acknowledges stateless session logout on the backend (`UC-014`).
+  ///
+  /// Throws [SessionExpiredException] on HTTP `401` or
+  /// [NetworkUnavailableException] when unreachable/unconfigured. Callers
+  /// treat remote logout as best-effort so local sign-out always completes.
+  Future<void> logout({required String accessToken});
 }

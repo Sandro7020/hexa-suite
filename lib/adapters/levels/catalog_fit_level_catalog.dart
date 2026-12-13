@@ -1,11 +1,11 @@
 import 'package:hexa/domain/variants/hexa_fit/hexa_fit.dart';
 
-import 'catalog_level_repository.dart';
+import 'level_goals_lookup.dart';
 
-/// Production [IFitLevelCatalog] answering Hexa Fit **Par** from the loaded
-/// level catalog document (ADR-0011).
+/// Production [IFitLevelCatalog] answering Hexa Fit **Par** from the
+/// loaded **Level Catalog** (ADR-0011, ADR-0013).
 final class CatalogFitLevelCatalog implements IFitLevelCatalog {
-  final CatalogLevelRepository repository;
+  final ILevelGoalsLookup repository;
 
   const CatalogFitLevelCatalog({required this.repository});
 

@@ -85,12 +85,8 @@ final class _TitleScreenState extends ConsumerState<TitleScreen>
     final uiRegistry = ref.watch(variantUiRegistryProvider);
 
     final variantStrip = _buildVariantStrip(l10n, registry, uiRegistry);
-    final subheadlineColor = isDark
-        ? colors.onPrimaryContainer
-        : colors.primary;
-    final buttonBackground = isDark
-        ? colors.onPrimaryContainer
-        : colors.primary;
+    final subheadlineColor = colors.primary;
+    final buttonBackground = colors.primary;
     final buttonForeground = colors.onPrimary;
 
     return Scaffold(

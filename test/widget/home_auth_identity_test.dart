@@ -106,7 +106,7 @@ void main() {
         expect(
           find.descendant(
             of: robot.variantCard('hexa_lines'),
-            matching: find.text('Mejor puntuación: 350'),
+            matching: find.text('Récord: 350'),
           ),
           findsOneWidget,
         );

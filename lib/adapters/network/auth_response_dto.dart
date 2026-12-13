@@ -2,18 +2,19 @@ import 'package:hexa/application/application.dart';
 
 import 'account_dto.dart';
 
-/// Pure-Dart JSON DTO mapping REST authentication responses (`POST /auth/login`
-/// and `POST /auth/register`) into [AuthSession] (`UC-012`, `UC-013`,
+/// Pure-Dart JSON DTO mapping REST authentication responses
+/// (`POST /api/v1/auth/login` and `POST /api/v1/auth/register`,
+/// `AuthSessionResponseDto`) into [AuthSession] (`UC-012`, `UC-013`,
 /// `ADR-0012`).
 final class AuthResponseDto {
   final String accessToken;
-  final String? expiresAt;
-  final AccountDto account;
+  final int expiresInSeconds;
+  final AccountDto user;
 
   const AuthResponseDto({
     required this.accessToken,
-    required this.account,
-    this.expiresAt,
+    required this.expiresInSeconds,
+    required this.user,
   });
 
   factory AuthResponseDto.fromJson(Map<String, Object?> json) {
@@ -22,54 +23,52 @@ final class AuthResponseDto {
       throw const FormatException('Missing or invalid "accessToken"');
     }
 
-    final rawAccount = json['account'];
-    if (rawAccount is! Map<Object?, Object?>) {
-      throw const FormatException('Missing or invalid "account" object');
+    final rawExpiresIn = json['expiresInSeconds'];
+    if (rawExpiresIn is! num ||
+        !rawExpiresIn.isFinite ||
+        rawExpiresIn <= 0 ||
+        rawExpiresIn != rawExpiresIn.truncateToDouble()) {
+      throw const FormatException('Missing or invalid "expiresInSeconds"');
     }
-    final accountMap = <String, Object?>{
-      for (final entry in rawAccount.entries)
+
+    final rawUser = json['user'];
+    if (rawUser is! Map<Object?, Object?>) {
+      throw const FormatException('Missing or invalid "user" object');
+    }
+    final userMap = <String, Object?>{
+      for (final entry in rawUser.entries)
         if (entry.key is String) entry.key as String: entry.value,
     };
 
-    final rawExpiresAt = json['expiresAt'];
-    String? expiresAt;
-    if (rawExpiresAt != null) {
-      if (rawExpiresAt is! String || rawExpiresAt.trim().isEmpty) {
-        throw const FormatException('Invalid "expiresAt" value');
-      }
-      // Validate ISO-8601 syntax eagerly so corrupt timestamps fail fast.
-      DateTime.parse(rawExpiresAt);
-      expiresAt = rawExpiresAt;
-    }
-
     return AuthResponseDto(
       accessToken: rawToken,
-      expiresAt: expiresAt,
-      account: AccountDto.fromJson(accountMap),
+      expiresInSeconds: rawExpiresIn.toInt(),
+      user: AccountDto.fromJson(userMap),
     );
   }
 
-  AuthSession toApplication() {
-    final parsedExpiry = expiresAt == null
-        ? null
-        : DateTime.parse(expiresAt!).toUtc();
+  /// Converts this DTO into an [AuthSession], deriving [AuthSession.expiresAt]
+  /// from [expiresInSeconds] relative to [now] (UTC).
+  AuthSession toApplication({required DateTime now}) {
+    final parsedExpiry = now.toUtc().add(Duration(seconds: expiresInSeconds));
     return AuthSession(
       accessToken: accessToken,
       expiresAt: parsedExpiry,
-      account: account.toApplication(),
+      account: user.toApplication(),
     );
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
     'accessToken': accessToken,
-    if (expiresAt != null) 'expiresAt': expiresAt,
-    'account': account.toJson(),
+    'expiresInSeconds': expiresInSeconds,
+    'user': user.toJson(),
   };
 
   /// Redacts [accessToken] so bearer credentials are never leaked in logs
   /// (`RNF-09`).
   @override
   String toString() =>
-      'AuthResponseDto(account: ${account.username}, expiresAt: $expiresAt, '
+      'AuthResponseDto(user: ${user.username}, '
+      'expiresInSeconds: $expiresInSeconds, '
       'hasToken: ${accessToken.isNotEmpty})';
 }

@@ -1,13 +1,15 @@
-import '../persistence/progress_dto.dart';
+import 'package:hexa/domain/domain.dart';
+
 import 'progress_sync_mapper.dart';
 
-/// Response DTO for `GET /progress` (`{ items: [ ProgressDto, ... ] }`)
+/// Response DTO for `GET /api/v1/progress`
+/// (`GetPlayerProgressResponseDto`: `{ items: [ PlayerProgressResponseDto, ... ] }`)
 /// (`UC-016`, `RF-011`, `ADR-0012`).
 final class ProgressListResponseDto {
-  final List<ProgressDto> items;
+  final List<Progress> items;
 
-  ProgressListResponseDto({required List<ProgressDto> items})
-    : items = List<ProgressDto>.unmodifiable(items);
+  ProgressListResponseDto({required List<Progress> items})
+    : items = List<Progress>.unmodifiable(items);
 
   /// Parses `{ "items": [ ... ] }`, throwing [FormatException] when the
   /// structure or any item is malformed.
@@ -17,7 +19,7 @@ final class ProgressListResponseDto {
       throw const FormatException('Missing or invalid items list');
     }
 
-    final parsed = <ProgressDto>[];
+    final parsed = <Progress>[];
     for (final rawItem in rawItems) {
       if (rawItem is! Map<Object?, Object?>) {
         throw const FormatException('Expected JSON object in progress items');
@@ -26,7 +28,7 @@ final class ProgressListResponseDto {
         for (final entry in rawItem.entries)
           if (entry.key is String) entry.key as String: entry.value,
       };
-      parsed.add(ProgressSyncMapper.parseValidatedProgressDto(itemMap));
+      parsed.add(ProgressSyncMapper.parseValidatedProgress(itemMap));
     }
     return ProgressListResponseDto(items: parsed);
   }

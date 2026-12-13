@@ -7,7 +7,7 @@ import 'package:hexa/application/auth/profile_ids.dart';
 /// thin `sqflite` infrastructure layer in `lib/infrastructure/persistence/`.
 abstract final class PersistenceSchema {
   /// Relational SQLite schema version passed to `openDatabase`.
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 5;
 
   /// Default SQLite database filename under the platform databases directory.
   static const String databaseFileName = 'hexablock.db';
@@ -81,4 +81,42 @@ abstract final class AuthSessionTable {
   static const String colUsername = 'username';
   static const String colEmail = 'email';
   static const String colRole = 'role';
+}
+
+/// Table and column constants for the device-global `downloaded_levels`
+/// SQLite table: cached **Downloaded Level**s keyed by `gameId` and **Level
+/// Number**, with the server `config` stored as received (`ADR-0013`).
+abstract final class DownloadedLevelsTable {
+  static const String tableName = 'downloaded_levels';
+  static const String colGameId = 'game_id';
+  static const String colLevelNumber = 'level_number';
+  static const String colVersion = 'version';
+  static const String colConfigJson = 'config_json';
+}
+
+/// Table and column constants for the device-global `level_catalog_sync`
+/// SQLite table: the last **Level Catalog** `ETag` per `gameId` (`ADR-0013`).
+abstract final class LevelCatalogSyncTable {
+  static const String tableName = 'level_catalog_sync';
+  static const String colGameId = 'game_id';
+  static const String colEtag = 'etag';
+}
+
+/// Table and column constants for the Profile-scoped `leaderboard_cache`
+/// SQLite table: the last **Leaderboard** fetched per (**Profile**, `gameId`,
+/// **Level Number**), added in schema v5 (`UC-017 E2`).
+abstract final class LeaderboardCacheTable {
+  static const String tableName = 'leaderboard_cache';
+  static const String colProfileId = 'profile_id';
+  static const String colGameId = 'game_id';
+
+  /// **Level Number**, or [noLevel] for endless variants: SQLite treats
+  /// `NULL`s in a primary key as distinct, so `NULL` could never be replaced.
+  static const String colLevelNumber = 'level_number';
+  static const String colPayloadJson = 'payload_json';
+  static const String colFetchedAtMs = 'fetched_at_ms';
+
+  /// Stored [colLevelNumber] of a ranking that has no **Level Number**
+  /// (**Level Number**s start at 1).
+  static const int noLevel = 0;
 }

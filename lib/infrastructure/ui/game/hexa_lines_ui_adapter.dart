@@ -7,10 +7,10 @@ import 'package:hexa/domain/domain.dart';
 import 'package:hexa/domain/variants/hexa_lines/hexa_lines.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
 import 'package:hexa/infrastructure/ui/theme/app_theme.dart';
+import 'package:hexa/infrastructure/ui/widgets/animated_streak_metric.dart';
 import 'package:hexa/infrastructure/ui/widgets/hex_board.dart';
 import 'package:hexa/infrastructure/ui/widgets/hex_geometry.dart';
 import 'package:hexa/infrastructure/ui/widgets/hex_piece_preview.dart';
-import 'package:hexa/infrastructure/ui/widgets/hud_metric_column.dart';
 import 'package:hexa/infrastructure/ui/widgets/piece_rotate_bar.dart';
 import 'package:hexa/infrastructure/ui/widgets/variant_hex_emblem.dart';
 import 'package:hexa/l10n/app_localizations.dart';
@@ -192,12 +192,17 @@ final class HexaLinesUiAdapter extends IVariantUiAdapter {
     BuildContext context,
     IGameSessionController controller,
   ) {
-    final boardView = controller.state.boardView;
+    final state = controller.state;
+    final boardView = state.boardView;
     if (boardView is! HexaLinesBoardView) {
       return null;
     }
     final displayStreak = boardView.streak < 1 ? 1 : boardView.streak;
-    return _StreakHudMetric(streak: displayStreak);
+    return _StreakHudMetric(
+      streak: displayStreak,
+      isLoading: state.isLoading,
+      isPaused: state.isPaused,
+    );
   }
 
   @override
@@ -1060,25 +1065,27 @@ final class _HexaLinesTray extends StatelessWidget {
 
 final class _StreakHudMetric extends StatelessWidget {
   final int streak;
+  final bool isLoading;
+  final bool isPaused;
 
-  const _StreakHudMetric({required this.streak});
+  const _StreakHudMetric({
+    required this.streak,
+    this.isLoading = false,
+    this.isPaused = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final uiTokens = HexaUiTokens.of(context);
-    final isHot = streak >= 2;
-    final color = isHot ? uiTokens.streakActive : uiTokens.streakInactive;
 
-    return HudMetricColumn(
+    return AnimatedStreakMetric(
       key: const Key('hexa_lines_streak_badge'),
       label: l10n.hudStreakLabel,
-      value: l10n.hudStreakMultiplier(streak),
-      leadingIcon: isHot ? Icons.local_fire_department_outlined : null,
-      labelColor: color,
-      valueColor: color,
-      crossAxisAlignment: CrossAxisAlignment.end,
+      streak: streak,
+      formattedValue: l10n.hudStreakMultiplier(streak),
       semanticsLabel: l10n.streakLabel(streak),
+      isLoading: isLoading,
+      isPaused: isPaused,
     );
   }
 }

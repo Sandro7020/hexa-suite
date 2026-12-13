@@ -391,5 +391,64 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'should_center_equal_full_width_buttons_in_resume_dialog_when_viewport_is_narrow_spanish',
+      (tester) async {
+        // Given — Narrow 360dp Spanish viewport with a saved Hexa Lines session
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final savedSessionRepo = FakeSavedSessionRepository();
+        final robot = GameRobot(tester);
+        await robot.pumpApp(
+          progressRepository: FakeProgressRepository(),
+          savedSessionRepository: savedSessionRepo,
+          seedGenerator: FakeSeedGenerator(const [71]),
+          uiRegistry: _singleCellUiRegistry(),
+          locale: const Locale('es'),
+        );
+
+        await robot.openVariantFromHome('hexa_lines');
+        await robot.placePieceByTap(0, const Coord(0, 0));
+        await tester.pumpAndSettle();
+        await robot.tapBackToHome();
+
+        // When — Tap Hexa Lines card to open the continue-session modal
+        await robot.home.tapVariant('hexa_lines');
+
+        // Then — Both buttons sit on the same row, have equal width, and are centered within the dialog
+        expect(tester.takeException(), isNull);
+        expect(robot.home.resumeDialog, findsOneWidget);
+
+        final dialogRect = tester.getRect(
+          find
+              .descendant(
+                of: robot.home.resumeDialog,
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final newGameRect = tester.getRect(robot.home.newGameButton);
+        final continueRect = tester.getRect(robot.home.continueButton);
+
+        expect(newGameRect.top, closeTo(continueRect.top, 1.0));
+        expect(newGameRect.width, closeTo(continueRect.width, 1.0));
+        expect(newGameRect.height, closeTo(continueRect.height, 1.0));
+        final leftMargin = newGameRect.left - dialogRect.left;
+        final rightMargin = dialogRect.right - continueRect.right;
+        expect(leftMargin, closeTo(rightMargin, 1.5));
+
+        final continueMaterial = tester.widget<Material>(
+          find.descendant(
+            of: robot.home.continueButton,
+            matching: find.byType(Material),
+          ),
+        );
+        expect(continueMaterial.shape, isA<RoundedRectangleBorder>());
+      },
+    );
   });
 }

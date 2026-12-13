@@ -13,7 +13,9 @@ String _loadFixture(String fileName) =>
     File('test/_support/fixtures/auth/$fileName').readAsStringSync();
 
 void main() {
-  group('POST /auth/login HTTP contract', () {
+  final fixedNow = DateTime.utc(2026, 12, 9, 11, 0, 0);
+
+  group('POST /api/v1/auth/login and /api/v1/auth/logout HTTP contract', () {
     test(
       'should_post_login_payload_and_parse_player_session_when_server_returns_200',
       () async {
@@ -30,8 +32,9 @@ void main() {
           );
         });
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
+          now: () => fixedNow,
         );
 
         // When
@@ -44,7 +47,7 @@ void main() {
         expect(capturedRequest.method, equals('POST'));
         expect(
           capturedRequest.url,
-          equals(Uri.parse('https://api.hexasuite.test/auth/login')),
+          equals(Uri.parse('http://localhost:3000/api/v1/auth/login')),
         );
         expect(
           capturedRequest.headers['content-type'],
@@ -78,7 +81,7 @@ void main() {
     );
 
     test(
-      'should_parse_admin_role_and_nullable_expires_at_when_server_returns_admin_200',
+      'should_parse_admin_role_and_expires_in_seconds_when_server_returns_admin_200',
       () async {
         // Given
         final mockClient = MockClient(
@@ -89,8 +92,9 @@ void main() {
           ),
         );
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test/api/v1/'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
+          now: () => fixedNow,
         );
 
         // When
@@ -100,7 +104,7 @@ void main() {
         );
 
         // Then
-        expect(session.expiresAt, isNull);
+        expect(session.expiresAt, equals(DateTime.utc(2026, 12, 9, 13, 0, 0)));
         expect(session.account.role, equals(AccountRole.admin));
         expect(session.account.username, equals('HexAdmin'));
       },
@@ -116,8 +120,9 @@ void main() {
           return http.Response(_loadFixture('login_success_player.json'), 200);
         });
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test/api/v1/'),
+          baseUrl: Uri.parse('https://api.hexasuite.test/proxy/'),
           client: mockClient,
+          now: () => fixedNow,
         );
 
         // When
@@ -129,7 +134,65 @@ void main() {
         // Then
         expect(
           requestedUri,
-          equals(Uri.parse('https://api.hexasuite.test/api/v1/auth/login')),
+          equals(
+            Uri.parse('https://api.hexasuite.test/proxy/api/v1/auth/login'),
+          ),
+        );
+      },
+    );
+
+    test(
+      'should_post_logout_with_bearer_header_when_signing_out',
+      () async {
+        // Given
+        late http.Request capturedRequest;
+        final mockClient = MockClient((request) async {
+          capturedRequest = request;
+          return http.Response(
+            _loadFixture('logout_success_200.json'),
+            200,
+            headers: const <String, String>{'content-type': 'application/json'},
+          );
+        });
+        final apiClient = HttpAuthApiClient(
+          baseUrl: Uri.parse('http://localhost:3000'),
+          client: mockClient,
+        );
+
+        // When
+        await apiClient.logout(accessToken: 'jwt-player-token');
+
+        // Then
+        expect(capturedRequest.method, equals('POST'));
+        expect(
+          capturedRequest.url,
+          equals(Uri.parse('http://localhost:3000/api/v1/auth/logout')),
+        );
+        expect(
+          capturedRequest.headers['authorization'],
+          equals('Bearer jwt-player-token'),
+        );
+      },
+    );
+
+    test(
+      'should_throw_session_expired_when_logout_returns_401',
+      () async {
+        // Given
+        final apiClient = HttpAuthApiClient(
+          baseUrl: Uri.parse('http://localhost:3000'),
+          client: MockClient(
+            (_) async => http.Response(
+              '{"statusCode":401,"code":"UNAUTHORIZED","message":"Expired"}',
+              401,
+            ),
+          ),
+        );
+
+        // When & Then
+        await expectLater(
+          () => apiClient.logout(accessToken: 'jwt-expired'),
+          throwsA(isA<SessionExpiredException>()),
         );
       },
     );
@@ -142,7 +205,7 @@ void main() {
           (_) async => http.Response(_loadFixture('login_error_401.json'), 401),
         );
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
         );
 
@@ -165,7 +228,7 @@ void main() {
           (_) async => http.Response(_loadFixture('login_error_400.json'), 400),
         );
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
         );
 
@@ -174,9 +237,9 @@ void main() {
           () => apiClient.login(identifier: '', password: ''),
           throwsA(
             isA<ApiValidationException>().having(
-              (e) => e.fieldErrors['identifier'],
-              'identifier field error',
-              equals('required'),
+              (e) => e.message,
+              'combined validation message',
+              contains('identifier should not be empty'),
             ),
           ),
         );
@@ -184,20 +247,35 @@ void main() {
     );
 
     test(
-      'should_throw_network_unavailable_when_server_returns_5xx_or_malformed_200_body',
+      'should_throw_network_unavailable_when_server_returns_429_5xx_or_malformed_200_body',
       () async {
-        // Given — 503 backend failure
+        // Given — 429 rate-limited, 503 backend failure, and malformed 200
+        final rateLimitClient = HttpAuthApiClient(
+          baseUrl: Uri.parse('http://localhost:3000'),
+          client: MockClient(
+            (_) async => http.Response(
+              '{"statusCode":429,"code":"RATE_LIMITED","message":"Too many requests"}',
+              429,
+            ),
+          ),
+        );
         final serverErrorClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: MockClient((_) async => http.Response('Service down', 503)),
         );
-        // Given — Malformed 200 response
         final malformedClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: MockClient((_) async => http.Response('{"broken":true}', 200)),
         );
 
         // When & Then
+        await expectLater(
+          () => rateLimitClient.login(
+            identifier: 'AliceHex',
+            password: 'password123',
+          ),
+          throwsA(isA<NetworkUnavailableException>()),
+        );
         await expectLater(
           () => serverErrorClient.login(
             identifier: 'AliceHex',

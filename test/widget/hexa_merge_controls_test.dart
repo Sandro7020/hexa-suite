@@ -10,6 +10,7 @@ import 'package:hexa/domain/variants/hexa_merge/hexa_merge.dart';
 import 'package:hexa/infrastructure/ui/game/hexa_merge_input.dart';
 import 'package:hexa/infrastructure/ui/game/hexa_merge_ui_adapter.dart';
 import 'package:hexa/infrastructure/ui/game/variant_ui_registry.dart';
+import 'package:hexa/infrastructure/ui/widgets/variant_hex_emblem.dart';
 import 'package:hexa/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -923,6 +924,39 @@ void main() {
         await robot.pressUndoShortcut(useMeta: false);
         expect(robot.readHexBoard().cellLabels, freshLabels);
         expect(tester.widget<IconButton>(robot.undoButton).onPressed, isNull);
+      },
+    );
+
+    testWidgets(
+      'should_render_pointy_top_center_hexagon_and_six_direction_buttons_when_direction_pad_shown',
+      (tester) async {
+        // Given
+        final robot = GameRobot(tester);
+        await robot.pumpApp(
+          progressRepository: FakeProgressRepository(),
+          seedGenerator: FakeSeedGenerator(const [99]),
+          locale: const Locale('en'),
+        );
+
+        // When
+        await robot.openVariantFromHome('hexa_merge');
+
+        // Then — Center hexagon uses pointy-top VariantHexEmblem outline while
+        // all 6 directional IconButtons remain intact
+        final centerHexFinder = find.byKey(
+          const Key('hexa_merge_pad_center_hex'),
+        );
+        expect(centerHexFinder, findsOneWidget);
+        final emblem = tester.widget<VariantHexEmblem>(centerHexFinder);
+        expect(emblem.glyph, VariantHexEmblemGlyph.outline);
+        expect(find.byIcon(Icons.hexagon_outlined), findsNothing);
+
+        for (final direction in HexDirection.values) {
+          expect(
+            find.byKey(ValueKey<String>('hexa-merge-dir-${direction.name}')),
+            findsOneWidget,
+          );
+        }
       },
     );
   });

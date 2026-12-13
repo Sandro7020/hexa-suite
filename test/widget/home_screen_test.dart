@@ -6,6 +6,8 @@ import 'package:hexa/infrastructure/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../_support/fakes/fake_progress_repository.dart';
+import '../_support/fakes/fake_saved_session_repository.dart';
+import '../_support/mothers/session_mother.dart';
 import '../_support/robots/home_robot.dart';
 
 final class _DynamicStubVariant implements IGameVariant {
@@ -394,6 +396,74 @@ void main() {
         expect(
           find.byKey(const Key('variant_emblem_hexa_fit')),
           findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'should_fit_spanish_record_and_resume_button_with_standardized_accent_when_viewport_is_narrow',
+      (tester) async {
+        // Given — Narrow 360dp phone viewport in Spanish dark mode with a saved session
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final progressRepo = FakeProgressRepository(
+          initial: <String, Progress>{
+            'hexa_lines': Progress.highScore('hexa_lines', 2750),
+          },
+        );
+        final savedSessionRepo = FakeSavedSessionRepository();
+        await savedSessionRepo.save<LinesState>(
+          SessionMother.hexaLines(score: 120, moveCount: 3, seed: 7),
+        );
+        final robot = HomeRobot(tester);
+
+        // When
+        await robot.pumpApp(
+          progressRepository: progressRepo,
+          savedSessionRepository: savedSessionRepo,
+          locale: const Locale('es'),
+          themeMode: ThemeMode.dark,
+        );
+
+        // Then — Shortened Spanish score fits cleanly alongside Reanudar with no overflow
+        expect(tester.takeException(), isNull);
+        final linesCard = robot.variantCard('hexa_lines');
+        final recordFinder = robot.variantRecord('hexa_lines');
+        final resumeBtnFinder = robot.variantActionButton('hexa_lines');
+        expect(
+          find.descendant(of: linesCard, matching: find.text('Récord: 2750')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: resumeBtnFinder, matching: find.text('Reanudar')),
+          findsOneWidget,
+        );
+
+        // Score label and Reanudar sit cleanly on the same row without overflow
+        final recordRect = tester.getRect(recordFinder);
+        final resumeRect = tester.getRect(resumeBtnFinder);
+        expect(recordRect.right, lessThan(resumeRect.left));
+        expect(recordRect.center.dy, closeTo(resumeRect.center.dy, 4.0));
+
+        // Resume button uses compact padding, rounded rectangle, and dark primary (#A7F3D0);
+        // Play (tonal) button on Hexa Merge keeps secondaryContainer with rounded rectangle
+        final resumeMaterial = tester.widget<Material>(
+          find.descendant(of: resumeBtnFinder, matching: find.byType(Material)),
+        );
+        expect(resumeMaterial.shape, isA<RoundedRectangleBorder>());
+        expect(resumeMaterial.color, AppTheme.dark().colorScheme.primary);
+
+        final playBtnFinder = robot.variantActionButton('hexa_merge');
+        final playMaterial = tester.widget<Material>(
+          find.descendant(of: playBtnFinder, matching: find.byType(Material)),
+        );
+        expect(playMaterial.shape, isA<RoundedRectangleBorder>());
+        expect(
+          playMaterial.color,
+          AppTheme.dark().colorScheme.secondaryContainer,
         );
       },
     );

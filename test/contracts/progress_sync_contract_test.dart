@@ -13,7 +13,7 @@ String _loadFixture(String fileName) =>
     File('test/_support/fixtures/progress/$fileName').readAsStringSync();
 
 void main() {
-  group('GET /progress and PUT /progress HTTP contract', () {
+  group('GET /api/v1/progress and PUT /api/v1/progress/{gameId} HTTP contract', () {
     test(
       'should_send_bearer_header_and_parse_progress_items_when_get_progress_returns_200',
       () async {
@@ -30,7 +30,7 @@ void main() {
           );
         });
         final apiClient = HttpProgressSyncApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test/api/v1/'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
         );
 
@@ -43,7 +43,7 @@ void main() {
         expect(capturedRequest.method, equals('GET'));
         expect(
           capturedRequest.url,
-          equals(Uri.parse('https://api.hexasuite.test/api/v1/progress')),
+          equals(Uri.parse('http://localhost:3000/api/v1/progress')),
         );
         expect(
           capturedRequest.headers['authorization'],
@@ -63,7 +63,7 @@ void main() {
               gameId: 'hexa_fit',
               bestScore: 450,
               levelRecords: const <String, LevelRecord>{
-                'level_01': LevelRecord(
+                'hexa_fit_01': LevelRecord(
                   stars: 3,
                   bestScore: 450,
                   bestMoves: 5,
@@ -77,7 +77,7 @@ void main() {
     );
 
     test(
-      'should_send_bearer_header_and_progress_dto_body_when_put_progress_returns_200',
+      'should_send_bearer_header_and_sync_progress_body_to_game_id_path_when_put_progress_returns_200',
       () async {
         // Given
         late http.Request capturedRequest;
@@ -90,14 +90,14 @@ void main() {
           );
         });
         final apiClient = HttpProgressSyncApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
         );
         final payload = Progress(
           gameId: 'hexa_fit',
           bestScore: 500,
           levelRecords: const <String, LevelRecord>{
-            'level_01': LevelRecord(
+            'hexa_fit_01': LevelRecord(
               stars: 3,
               bestScore: 500,
               bestMoves: 5,
@@ -112,11 +112,11 @@ void main() {
           progress: payload,
         );
 
-        // Then — Request conforms to contract
+        // Then — Request conforms to contract (`gameId` in URL path, array `levelRecords`)
         expect(capturedRequest.method, equals('PUT'));
         expect(
           capturedRequest.url,
-          equals(Uri.parse('https://api.hexasuite.test/progress')),
+          equals(Uri.parse('http://localhost:3000/api/v1/progress/hexa_fit')),
         );
         expect(
           capturedRequest.headers['authorization'],
@@ -129,16 +129,16 @@ void main() {
         expect(
           jsonDecode(capturedRequest.body),
           equals(const <String, Object?>{
-            'gameId': 'hexa_fit',
             'bestScore': 500,
-            'levelRecords': <String, Object?>{
-              'level_01': <String, Object?>{
+            'levelRecords': <Object?>[
+              <String, Object?>{
+                'levelNumber': 1,
                 'stars': 3,
                 'bestScore': 500,
-                'bestMoves': 5,
-                'bestElapsedMs': 18000,
+                'fewestMoves': 5,
+                'shortestTimeMs': 18000,
               },
-            },
+            ],
           }),
         );
 
@@ -150,7 +150,7 @@ void main() {
               gameId: 'hexa_fit',
               bestScore: 520,
               levelRecords: const <String, LevelRecord>{
-                'level_01': LevelRecord(
+                'hexa_fit_01': LevelRecord(
                   stars: 3,
                   bestScore: 520,
                   bestMoves: 4,
@@ -164,9 +164,53 @@ void main() {
     );
 
     test(
+      'should_omit_level_records_when_putting_endless_variant_progress',
+      () async {
+        // Given
+        late http.Request capturedRequest;
+        final mockClient = MockClient((request) async {
+          capturedRequest = request;
+          return http.Response(
+            jsonEncode(const <String, Object?>{
+              'userId': 'u-1',
+              'gameId': 'hexa_lines',
+              'bestScore': 2400,
+              'achievedAt': '2026-12-08T11:00:00.000Z',
+              'updatedAt': '2026-12-08T11:00:00.000Z',
+              'levelRecords': <Object?>[],
+            }),
+            200,
+            headers: const <String, String>{'content-type': 'application/json'},
+          );
+        });
+        final apiClient = HttpProgressSyncApiClient(
+          baseUrl: Uri.parse('http://localhost:3000'),
+          client: mockClient,
+        );
+
+        // When
+        final merged = await apiClient.upsertProgress(
+          accessToken: 'jwt-player-token',
+          progress: Progress.highScore('hexa_lines', 2400),
+        );
+
+        // Then
+        expect(
+          capturedRequest.url,
+          equals(Uri.parse('http://localhost:3000/api/v1/progress/hexa_lines')),
+        );
+        expect(
+          jsonDecode(capturedRequest.body),
+          equals(const <String, Object?>{'bestScore': 2400}),
+        );
+        expect(merged, equals(Progress.highScore('hexa_lines', 2400)));
+      },
+    );
+
+    test(
       'should_throw_api_validation_exception_when_put_progress_returns_400_for_invalid_game_id',
       () async {
-        // Given — Server rejects missing/unknown gameId per AC-016-2
+        // Given — Server rejects unknown gameId per AC-016-2
         final mockClient = MockClient(
           (_) async => http.Response(
             _loadFixture('progress_error_400_game_id.json'),
@@ -174,7 +218,7 @@ void main() {
           ),
         );
         final apiClient = HttpProgressSyncApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
         );
 
@@ -182,13 +226,13 @@ void main() {
         await expectLater(
           () => apiClient.upsertProgress(
             accessToken: 'jwt-player-token',
-            progress: Progress.highScore('', 100),
+            progress: Progress.highScore('invalid_game', 100),
           ),
           throwsA(
             isA<ApiValidationException>().having(
-              (e) => e.fieldErrors['gameId'],
-              'gameId error',
-              equals('invalid_or_missing'),
+              (e) => e.message,
+              'validation message',
+              contains('Unsupported gameId'),
             ),
           ),
         );

@@ -141,22 +141,24 @@ void main() {
     );
 
     test(
-      'should_parse_auth_response_dto_with_optional_expires_at_and_redact_token_when_valid',
+      'should_parse_auth_response_dto_with_expires_in_seconds_and_redact_token_when_valid',
       () {
         // Given
-        final withExpiry = AuthResponseDto.fromJson(const <String, Object?>{
+        final now = DateTime.utc(2026, 12, 9, 11, 0, 0);
+        final playerDto = AuthResponseDto.fromJson(const <String, Object?>{
           'accessToken': 'jwt-secret-token',
-          'expiresAt': '2026-12-09T12:00:00.000Z',
-          'account': <String, Object?>{
+          'expiresInSeconds': 3600,
+          'user': <String, Object?>{
             'id': 'acc_1',
             'username': 'AliceHex',
             'email': 'alice@example.com',
             'role': 'PLAYER',
           },
         });
-        final withoutExpiry = AuthResponseDto.fromJson(const <String, Object?>{
-          'accessToken': 'jwt-no-expiry',
-          'account': <String, Object?>{
+        final adminDto = AuthResponseDto.fromJson(const <String, Object?>{
+          'accessToken': 'jwt-admin-token',
+          'expiresInSeconds': 7200,
+          'user': <String, Object?>{
             'id': 'acc_2',
             'username': 'HexAdmin',
             'email': 'admin@example.com',
@@ -165,8 +167,8 @@ void main() {
         });
 
         // When
-        final sessionA = withExpiry.toApplication();
-        final sessionB = withoutExpiry.toApplication();
+        final sessionA = playerDto.toApplication(now: now);
+        final sessionB = adminDto.toApplication(now: now);
 
         // Then
         expect(sessionA.accessToken, equals('jwt-secret-token'));
@@ -174,9 +176,12 @@ void main() {
           sessionA.expiresAt,
           equals(DateTime.utc(2026, 12, 9, 12, 0, 0)),
         );
-        expect(sessionB.expiresAt, isNull);
+        expect(
+          sessionB.expiresAt,
+          equals(DateTime.utc(2026, 12, 9, 13, 0, 0)),
+        );
         expect(sessionB.account.role, equals(AccountRole.admin));
-        expect(withExpiry.toString(), isNot(contains('jwt-secret-token')));
+        expect(playerDto.toString(), isNot(contains('jwt-secret-token')));
       },
     );
 
@@ -187,11 +192,12 @@ void main() {
         expect(
           () => AuthResponseDto.fromJson(const <String, Object?>{
             'accessToken': '   ',
-            'account': <String, Object?>{
+            'expiresInSeconds': 3600,
+            'user': <String, Object?>{
               'id': 'acc_1',
               'username': 'Alice',
               'email': 'alice@example.com',
-              'role': 'player',
+              'role': 'PLAYER',
             },
           }),
           throwsA(isA<FormatException>()),
@@ -199,13 +205,20 @@ void main() {
         expect(
           () => AuthResponseDto.fromJson(const <String, Object?>{
             'accessToken': 'jwt-1',
-            'expiresAt': 'not-a-timestamp',
-            'account': <String, Object?>{
+            'expiresInSeconds': 0,
+            'user': <String, Object?>{
               'id': 'acc_1',
               'username': 'Alice',
               'email': 'alice@example.com',
-              'role': 'player',
+              'role': 'PLAYER',
             },
+          }),
+          throwsA(isA<FormatException>()),
+        );
+        expect(
+          () => AuthResponseDto.fromJson(const <String, Object?>{
+            'accessToken': 'jwt-1',
+            'expiresInSeconds': 3600,
           }),
           throwsA(isA<FormatException>()),
         );
@@ -213,26 +226,36 @@ void main() {
     );
 
     test(
-      'should_map_error_envelopes_for_401_400_409_5xx_and_non_json_when_mapping_auth_errors',
+      'should_map_error_envelopes_for_401_400_409_429_5xx_and_non_json_when_mapping_auth_errors',
       () {
         // Given & When
         final err401 = AuthApiErrorMapper.mapAuthError(
           statusCode: 401,
-          body: '{"statusCode":401,"message":"User not found"}',
+          body:
+              '{"statusCode":401,"code":"INVALID_CREDENTIALS","message":"User not found"}',
         );
         final err400 = AuthApiErrorMapper.mapAuthError(
           statusCode: 400,
           body:
-              '{"statusCode":400,"message":["identifier empty"],"fieldErrors":{"identifier":"required"}}',
+              '{"statusCode":400,"code":"VALIDATION_ERROR","message":"Validation failed","details":["password must be longer than or equal to 8 characters"]}',
         );
         final err409 = AuthApiErrorMapper.mapAuthError(
           statusCode: 409,
           body:
-              '{"statusCode":409,"message":"Duplicate email","field":"email"}',
+              '{"statusCode":409,"code":"DUPLICATE_ACCOUNT","message":"Email is already registered."}',
+        );
+        final err429 = AuthApiErrorMapper.mapAuthError(
+          statusCode: 429,
+          body:
+              '{"statusCode":429,"code":"RATE_LIMITED","message":"Too many requests"}',
         );
         final err503 = AuthApiErrorMapper.mapAuthError(
           statusCode: 503,
           body: '<html>503 Service Unavailable</html>',
+        );
+        final logout401 = AuthApiErrorMapper.mapAuthenticatedAuthError(
+          statusCode: 401,
+          body: '{"statusCode":401,"code":"UNAUTHORIZED","message":"Expired"}',
         );
 
         // Then — 401 uses generic non-enumerating InvalidCredentialsException (`BR-013-3`)
@@ -241,14 +264,17 @@ void main() {
 
         expect(err400, isA<ApiValidationException>());
         expect(
-          (err400 as ApiValidationException).fieldErrors['identifier'],
-          equals('required'),
+          err400.message,
+          contains('password must be longer than or equal to 8 characters'),
         );
 
+        // 409 stays decoupled from backend message text (no field inference)
         expect(err409, isA<DuplicateAccountException>());
-        expect((err409 as DuplicateAccountException).field, equals('email'));
+        expect((err409 as DuplicateAccountException).field, isNull);
 
+        expect(err429, isA<NetworkUnavailableException>());
         expect(err503, isA<NetworkUnavailableException>());
+        expect(logout401, isA<SessionExpiredException>());
       },
     );
   });

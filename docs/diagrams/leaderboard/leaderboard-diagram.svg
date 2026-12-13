@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="1260" height="960" viewBox="0 0 1260 960" style="background:#FFFFFF;font-family:sans-serif;">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#181818"/>
+  </marker>
+  <marker id="impl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+    <path d="M 1 1 L 11 6 L 1 11 z" fill="#FFFFFF" stroke="#181818" stroke-width="1.2"/>
+  </marker>
+</defs>
+<rect x="20" y="20" width="1220" height="410" rx="3" fill="none" stroke="#000" stroke-width="1.5"/>
+<text x="630" y="38" text-anchor="middle" font-size="13" font-weight="700">application (pure Dart)</text>
+<rect x="20" y="455" width="1220" height="225" rx="3" fill="none" stroke="#000" stroke-width="1.5"/>
+<text x="630" y="473" text-anchor="middle" font-size="13" font-weight="700">adapters (pure Dart)</text>
+<rect x="20" y="705" width="1220" height="235" rx="3" fill="none" stroke="#000" stroke-width="1.5"/>
+<text x="630" y="723" text-anchor="middle" font-size="13" font-weight="700">infrastructure (Flutter, Riverpod, SQLite, HTTP)</text>
+<g>
+<rect x="45" y="55" width="250" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="61" cy="74.0" r="9" fill="#B4A7E5" stroke="#181818" stroke-width="0.9"/>
+<text x="61" y="78.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">I</text>
+<text x="77" y="69" font-size="10.5" font-style="italic" fill="#333">«UseCase»</text>
+<text x="77" y="84" font-size="12" font-weight="700" font-style="italic" fill="#000">IUseCase&lt;TInput, TOutput&gt;</text>
+<line x1="45" y1="93" x2="295" y2="93" stroke="#181818" stroke-width="0.6"/>
+<text x="53" y="108" font-size="11" fill="#000">+call(input) : Future&lt;TOutput&gt;</text>
+</g>
+<g>
+<rect x="340" y="55" width="270" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="356" cy="74.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="356" y="78.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="372" y="69" font-size="10.5" font-style="italic" fill="#333">«Decorator» «AOP»</text>
+<text x="372" y="84" font-size="12" font-weight="700" font-style="normal" fill="#000">GuestFallbackUseCaseDecorator</text>
+<line x1="340" y1="93" x2="610" y2="93" stroke="#181818" stroke-width="0.6"/>
+<text x="348" y="108" font-size="11" fill="#000">+call(input) : Future&lt;TOutput&gt;</text>
+</g>
+<g>
+<rect x="655" y="55" width="270" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="671" cy="74.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="671" y="78.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="687" y="69" font-size="10.5" font-style="italic" fill="#333">«Decorator» «AOP»</text>
+<text x="687" y="84" font-size="12" font-weight="700" font-style="normal" fill="#000">AuthenticatedUseCaseDecorator</text>
+<line x1="655" y1="93" x2="925" y2="93" stroke="#181818" stroke-width="0.6"/>
+<text x="663" y="108" font-size="11" fill="#000">+call(input) : Future&lt;TOutput&gt;</text>
+</g>
+<g>
+<rect x="970" y="55" width="245" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="986" cy="74.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="986" y="78.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="1002" y="69" font-size="10.5" font-style="italic" fill="#333">«UseCase»</text>
+<text x="1002" y="84" font-size="12" font-weight="700" font-style="normal" fill="#000">ListLevelNumbersUseCase</text>
+<line x1="970" y1="93" x2="1215" y2="93" stroke="#181818" stroke-width="0.6"/>
+<text x="978" y="108" font-size="11" fill="#000">+call(gameId) : Future&lt;List&lt;int&gt;&gt;</text>
+</g>
+<g>
+<rect x="45" y="165" width="255" height="78" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="61" cy="184.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="61" y="188.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="77" y="179" font-size="10.5" font-style="italic" fill="#333">«UseCase»</text>
+<text x="77" y="194" font-size="12" font-weight="700" font-style="normal" fill="#000">GetLeaderboardUseCase</text>
+<line x1="45" y1="203" x2="300" y2="203" stroke="#181818" stroke-width="0.6"/>
+<text x="53" y="218" font-size="11" fill="#000">+call(query) : Future&lt;Leaderboard&gt;</text>
+<text x="53" y="233" font-size="11" fill="#000">+anonymous(...)</text>
+</g>
+<g>
+<rect x="345" y="165" width="285" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="361" cy="184.0" r="9" fill="#B4A7E5" stroke="#181818" stroke-width="0.9"/>
+<text x="361" y="188.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">I</text>
+<text x="377" y="179" font-size="10.5" font-style="italic" fill="#333">«Port»</text>
+<text x="377" y="194" font-size="12" font-weight="700" font-style="italic" fill="#000">ILeaderboardApiClient</text>
+<line x1="345" y1="203" x2="630" y2="203" stroke="#181818" stroke-width="0.6"/>
+<text x="353" y="218" font-size="11" fill="#000">+fetchLeaderboard(gameId, level?, limit, token?)</text>
+</g>
+<g>
+<rect x="665" y="165" width="275" height="78" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="681" cy="184.0" r="9" fill="#B4A7E5" stroke="#181818" stroke-width="0.9"/>
+<text x="681" y="188.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">I</text>
+<text x="697" y="179" font-size="10.5" font-style="italic" fill="#333">«Port»</text>
+<text x="697" y="194" font-size="12" font-weight="700" font-style="italic" fill="#000">ILeaderboardCacheRepository</text>
+<line x1="665" y1="203" x2="940" y2="203" stroke="#181818" stroke-width="0.6"/>
+<text x="673" y="218" font-size="11" fill="#000">+load(profileId, gameId, level?)</text>
+<text x="673" y="233" font-size="11" fill="#000">+save(profileId, leaderboard)</text>
+</g>
+<g>
+<rect x="970" y="165" width="245" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="986" cy="184.0" r="9" fill="#B4A7E5" stroke="#181818" stroke-width="0.9"/>
+<text x="986" y="188.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">I</text>
+<text x="1002" y="179" font-size="10.5" font-style="italic" fill="#333">«Port»</text>
+<text x="1002" y="194" font-size="12" font-weight="700" font-style="italic" fill="#000">ILevelCatalogRepository</text>
+<line x1="970" y1="203" x2="1215" y2="203" stroke="#181818" stroke-width="0.6"/>
+<text x="978" y="218" font-size="11" fill="#000">+listLevels(gameId)</text>
+</g>
+<g>
+<rect x="45" y="285" width="200" height="68" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="61" cy="299.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="61" y="303.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="77" y="303" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardQuery</text>
+<line x1="45" y1="313" x2="245" y2="313" stroke="#181818" stroke-width="0.6"/>
+<text x="53" y="328" font-size="11" fill="#000">+gameId : String</text>
+<text x="53" y="343" font-size="11" fill="#000">+levelNumber : int?</text>
+</g>
+<g>
+<rect x="275" y="270" width="275" height="113" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="291" cy="284.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="291" y="288.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="307" y="288" font-size="12" font-weight="700" font-style="normal" fill="#000">Leaderboard</text>
+<line x1="275" y1="298" x2="550" y2="298" stroke="#181818" stroke-width="0.6"/>
+<text x="283" y="313" font-size="11" fill="#000">+gameId : String, +levelNumber : int?</text>
+<text x="283" y="328" font-size="11" fill="#000">+entries : List&lt;LeaderboardEntry&gt;</text>
+<text x="283" y="343" font-size="11" fill="#000">+playerStanding : LeaderboardEntry?</text>
+<text x="283" y="358" font-size="11" fill="#000">+viewedAsGuest : bool, +isStale : bool</text>
+<text x="283" y="373" font-size="11" fill="#000">+fetchedAt : DateTime?, +requireFetchedAt()</text>
+</g>
+<g>
+<rect x="580" y="285" width="230" height="83" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="596" cy="299.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="596" y="303.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="612" y="303" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardEntry</text>
+<line x1="580" y1="313" x2="810" y2="313" stroke="#181818" stroke-width="0.6"/>
+<text x="588" y="328" font-size="11" fill="#000">+rank : int, +score : int</text>
+<text x="588" y="343" font-size="11" fill="#000">+userId : String, +username : String</text>
+<text x="588" y="358" font-size="11" fill="#000">+achievedAt : DateTime</text>
+</g>
+<g>
+<rect x="845" y="285" width="225" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="861" cy="304.0" r="9" fill="#B4A7E5" stroke="#181818" stroke-width="0.9"/>
+<text x="861" y="308.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">I</text>
+<text x="877" y="299" font-size="10.5" font-style="italic" fill="#333">«Port»</text>
+<text x="877" y="314" font-size="12" font-weight="700" font-style="italic" fill="#000">IAuthSessionRepository</text>
+<line x1="845" y1="323" x2="1070" y2="323" stroke="#181818" stroke-width="0.6"/>
+<text x="853" y="338" font-size="11" fill="#000">+load() : Future&lt;AuthSession?&gt;</text>
+</g>
+<g>
+<rect x="45" y="495" width="245" height="93" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="61" cy="514.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="61" y="518.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="77" y="509" font-size="10.5" font-style="italic" fill="#333">«ViewModel»</text>
+<text x="77" y="524" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardViewModel</text>
+<line x1="45" y1="533" x2="290" y2="533" stroke="#181818" stroke-width="0.6"/>
+<text x="53" y="548" font-size="11" fill="#000">+load() / +refresh() / +retry()</text>
+<text x="53" y="563" font-size="11" fill="#000">+selectTab(gameId)</text>
+<text x="53" y="578" font-size="11" fill="#000">+selectLevel(levelNumber)</text>
+</g>
+<g>
+<rect x="325" y="495" width="260" height="83" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="341" cy="509.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="341" y="513.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="357" y="513" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardViewState</text>
+<line x1="325" y1="523" x2="585" y2="523" stroke="#181818" stroke-width="0.6"/>
+<text x="333" y="538" font-size="11" fill="#000">+tabs, +selectedGameId, +levelNumbers</text>
+<text x="333" y="553" font-size="11" fill="#000">+status, +entries, +pinnedStanding</text>
+<text x="333" y="568" font-size="11" fill="#000">+showsGuestCallToAction, +showsStaleNotice</text>
+</g>
+<g>
+<rect x="620" y="495" width="195" height="68" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="636" cy="509.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="636" y="513.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="652" y="513" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardMapper</text>
+<line x1="620" y1="523" x2="815" y2="523" stroke="#181818" stroke-width="0.6"/>
+<text x="628" y="538" font-size="11" fill="#000">+decode(body) : Leaderboard</text>
+<text x="628" y="553" font-size="11" fill="#000">+toJson(lb) : Map</text>
+</g>
+<g>
+<rect x="840" y="495" width="180" height="53" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="856" cy="509.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="856" y="513.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="872" y="513" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardErrorMapper</text>
+<line x1="840" y1="523" x2="1020" y2="523" stroke="#181818" stroke-width="0.6"/>
+<text x="848" y="538" font-size="11" fill="#000">+mapError(status, body)</text>
+</g>
+<g>
+<rect x="1040" y="495" width="180" height="68" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="1056" cy="509.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="1056" y="513.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="1072" y="513" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardCacheRowMapper</text>
+<line x1="1040" y1="523" x2="1220" y2="523" stroke="#181818" stroke-width="0.6"/>
+<text x="1048" y="538" font-size="11" fill="#000">+toRow(profileId, lb)</text>
+<text x="1048" y="553" font-size="11" fill="#000">+fromRow(row) : Leaderboard</text>
+</g>
+<g>
+<rect x="45" y="745" width="200" height="78" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="61" cy="764.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="61" y="768.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="77" y="759" font-size="10.5" font-style="italic" fill="#333">«View»</text>
+<text x="77" y="774" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardScreen</text>
+<line x1="45" y1="783" x2="245" y2="783" stroke="#181818" stroke-width="0.6"/>
+<text x="53" y="798" font-size="11" fill="#000">ChoiceChips, Dropdown, List</text>
+<text x="53" y="813" font-size="11" fill="#000">Guest CTA, Stale notice</text>
+</g>
+<g>
+<rect x="270" y="745" width="190" height="63" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="286" cy="764.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="286" y="768.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="302" y="759" font-size="10.5" font-style="italic" fill="#333">«Widget»</text>
+<text x="302" y="774" font-size="12" font-weight="700" font-style="normal" fill="#000">SessionExpiredBanner</text>
+<line x1="270" y1="783" x2="460" y2="783" stroke="#181818" stroke-width="0.6"/>
+<text x="278" y="798" font-size="11" fill="#000">Sign in / Dismiss actions</text>
+</g>
+<g>
+<rect x="485" y="745" width="210" height="78" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="501" cy="764.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="501" y="768.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="517" y="759" font-size="10.5" font-style="italic" fill="#333">«Riverpod»</text>
+<text x="517" y="774" font-size="12" font-weight="700" font-style="normal" fill="#000">LeaderboardNotifier</text>
+<line x1="485" y1="783" x2="695" y2="783" stroke="#181818" stroke-width="0.6"/>
+<text x="493" y="798" font-size="11" fill="#000">listens auth false-&gt;true</text>
+<text x="493" y="813" font-size="11" fill="#000">owns LeaderboardViewModel</text>
+</g>
+<g>
+<rect x="720" y="745" width="230" height="78" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="736" cy="764.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="736" y="768.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="752" y="759" font-size="10.5" font-style="italic" fill="#333">«Adapter»</text>
+<text x="752" y="774" font-size="12" font-weight="700" font-style="normal" fill="#000">HttpLeaderboardApiClient</text>
+<line x1="720" y1="783" x2="950" y2="783" stroke="#181818" stroke-width="0.6"/>
+<text x="728" y="798" font-size="11" fill="#000">GET /api/v1/leaderboard</text>
+<text x="728" y="813" font-size="11" fill="#000">UnconfiguredLeaderboardApiClient</text>
+</g>
+<g>
+<rect x="975" y="745" width="245" height="78" rx="2.5" ry="2.5" fill="#F1F1F1" stroke="#181818" stroke-width="0.7"/>
+<circle cx="991" cy="764.0" r="9" fill="#ADD1B2" stroke="#181818" stroke-width="0.9"/>
+<text x="991" y="768.0" text-anchor="middle" font-size="11" font-weight="700" fill="#000">C</text>
+<text x="1007" y="759" font-size="10.5" font-style="italic" fill="#333">«Adapter»</text>
+<text x="1007" y="774" font-size="12" font-weight="700" font-style="normal" fill="#000">SqliteLeaderboardCacheRepository</text>
+<line x1="975" y1="783" x2="1220" y2="783" stroke="#181818" stroke-width="0.6"/>
+<text x="983" y="798" font-size="11" fill="#000">SQLite v5 leaderboard_cache</text>
+<text x="983" y="813" font-size="11" fill="#000">InMemoryLeaderboardCacheRepository</text>
+</g>
+<g>
+<rect x="845" y="362" width="370" height="54" rx="2" fill="#FEFFDD" stroke="#181818" stroke-width="0.6"/>
+<text x="853" y="378" font-size="10.5" fill="#000">DI (providers.dart) composes GuestFallback -&gt; Authenticated -&gt;</text>
+<text x="853" y="393" font-size="10.5" fill="#000">GetLeaderboardUseCase: expired/401 clears session once &amp; retries</text>
+<text x="853" y="408" font-size="10.5" fill="#000">anonymously; LeaderboardNotifier reloads on guest -&gt; signed-in.</text>
+</g>
+<g>
+<rect x="720" y="862" width="500" height="54" rx="2" fill="#FEFFDD" stroke="#181818" stroke-width="0.6"/>
+<text x="728" y="878" font-size="10.5" fill="#000">SQLite v5 table leaderboard_cache(profile_id, game_id, level_number,</text>
+<text x="728" y="893" font-size="10.5" fill="#000">payload_json, fetched_at_ms); level_number = 0 for endless variants.</text>
+<text x="728" y="908" font-size="10.5" fill="#000">Web &amp; widget tests use InMemoryLeaderboardCacheRepository.</text>
+</g>
+<line x1="340" y1="82" x2="298" y2="82" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#impl)"/>
+<line x1="655" y1="82" x2="613" y2="82" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<text x="634" y="78" text-anchor="middle" font-size="10.5" fill="#333">auth</text>
+<line x1="170" y1="165" x2="170" y2="118" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#impl)"/>
+<line x1="475" y1="118" x2="250" y2="165" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<text x="370" y="146" text-anchor="middle" font-size="10.5" fill="#333">anon</text>
+<line x1="790" y1="118" x2="285" y2="165" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<text x="585" y="146" text-anchor="middle" font-size="10.5" fill="#333">inner</text>
+<line x1="300" y1="198" x2="343" y2="198" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<line x1="300" y1="212" x2="663" y2="212" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<line x1="140" y1="243" x2="140" y2="283" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="250" y1="243" x2="330" y2="268" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="550" y1="325" x2="578" y2="325" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<text x="564" y="321" text-anchor="middle" font-size="10.5" fill="#333">*</text>
+<line x1="1092" y1="118" x2="1092" y2="163" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<line x1="165" y1="495" x2="165" y2="120" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<text x="128" y="442" text-anchor="middle" font-size="10.5" fill="#333">IUseCase</text>
+<line x1="290" y1="540" x2="323" y2="540" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="245" y1="785" x2="268" y2="785" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="245" y1="800" x2="483" y2="800" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<line x1="585" y1="745" x2="220" y2="588" stroke="#181818" stroke-width="1.1" marker-end="url(#arr)"/>
+<line x1="835" y1="745" x2="520" y2="232" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#impl)"/>
+<text x="675" y="693" text-anchor="middle" font-size="10.5" fill="#333">implements</text>
+<line x1="790" y1="745" x2="725" y2="578" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="860" y1="745" x2="920" y2="563" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="1095" y1="745" x2="830" y2="245" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#impl)"/>
+<text x="990" y="693" text-anchor="middle" font-size="10.5" fill="#333">implements</text>
+<line x1="1125" y1="745" x2="1125" y2="578" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+<line x1="1040" y1="535" x2="818" y2="535" stroke="#181818" stroke-width="1.1" stroke-dasharray="6,5" marker-end="url(#arr)"/>
+</svg>

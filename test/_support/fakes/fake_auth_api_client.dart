@@ -23,6 +23,8 @@ final class FakeAuthApiClient implements IAuthApiClient {
   })?
   onRegister;
 
+  Object? logoutError;
+
   final List<String> recordedIdentifiers = <String>[];
   int loginCallCount = 0;
 
@@ -30,6 +32,9 @@ final class FakeAuthApiClient implements IAuthApiClient {
   final List<String> recordedRegisterEmails = <String>[];
   final List<String> recordedRegisterPasswords = <String>[];
   int registerCallCount = 0;
+
+  final List<String> recordedLogoutTokens = <String>[];
+  int logoutCallCount = 0;
 
   FakeAuthApiClient({
     this.nextSession,
@@ -39,6 +44,7 @@ final class FakeAuthApiClient implements IAuthApiClient {
     this.registerError,
     this.registerGate,
     this.onRegister,
+    this.logoutError,
   });
 
   @override
@@ -100,5 +106,14 @@ final class FakeAuthApiClient implements IAuthApiClient {
       throw const NetworkUnavailableException();
     }
     return session;
+  }
+
+  @override
+  Future<void> logout({required String accessToken}) async {
+    logoutCallCount += 1;
+    recordedLogoutTokens.add(accessToken);
+    if (logoutError != null) {
+      throw logoutError!;
+    }
   }
 }

@@ -9,8 +9,10 @@ import 'package:material_ui/material_ui.dart';
 final class HudMetricColumn extends StatelessWidget {
   final String label;
   final String value;
+  final Widget? valueWidget;
   final Key? valueKey;
   final IconData? leadingIcon;
+  final Widget? leadingWidget;
   final Color? labelColor;
   final Color? valueColor;
   final CrossAxisAlignment crossAxisAlignment;
@@ -19,14 +21,28 @@ final class HudMetricColumn extends StatelessWidget {
   const HudMetricColumn({
     super.key,
     required this.label,
-    required this.value,
+    this.value = '',
+    this.valueWidget,
     this.valueKey,
     this.leadingIcon,
+    this.leadingWidget,
     this.labelColor,
     this.valueColor,
     this.crossAxisAlignment = CrossAxisAlignment.start,
     this.semanticsLabel,
   });
+
+  /// Shared bold tabular-digit typography used for HUD metric values so custom
+  /// animated metrics align pixel-for-pixel with static [HudMetricColumn]s.
+  static TextStyle? valueTextStyle(BuildContext context, {Color? color}) {
+    final theme = Theme.of(context);
+    return theme.textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.w700,
+      height: 1.15,
+      color: color ?? theme.colorScheme.onSurface,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,24 +70,24 @@ final class HudMetricColumn extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            if (leadingIcon != null) ...[
+            if (leadingWidget != null) ...[
+              leadingWidget!,
+              const SizedBox(width: 4),
+            ] else if (leadingIcon != null) ...[
               Icon(leadingIcon, size: 18, color: effectiveValueColor),
               const SizedBox(width: 4),
             ],
-            Text(
-              value,
-              key: valueKey,
-              maxLines: 1,
-              softWrap: false,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                height: 1.15,
-                color: effectiveValueColor,
-                fontFeatures: const <FontFeature>[
-                  FontFeature.tabularFigures(),
-                ],
-              ),
-            ),
+            valueWidget ??
+                Text(
+                  value,
+                  key: valueKey,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: HudMetricColumn.valueTextStyle(
+                    context,
+                    color: effectiveValueColor,
+                  ),
+                ),
           ],
         ),
       ],

@@ -179,12 +179,20 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
           REF_NAME: ${{ github.ref_name }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: |
           set -euo pipefail
-          if [ "$BASE_REF" = "main" ] || [ "$REF_NAME" = "main" ]; then
-            flutter build apk --release --split-per-abi
+          DART_DEFINES=()
+          if [ -n "$API_BASE_URL" ]; then
+            DART_DEFINES+=(--dart-define=API_BASE_URL="$API_BASE_URL")
           else
-            flutter build apk --debug --split-per-abi
+            echo "::notice::vars.API_BASE_URL is not set; building with offline API stubs."
+          fi
+
+          if [ "$BASE_REF" = "main" ] || [ "$REF_NAME" = "main" ]; then
+            flutter build apk --release --split-per-abi "${DART_DEFINES[@]}"
+          else
+            flutter build apk --debug --split-per-abi "${DART_DEFINES[@]}"
           fi
 
       - name: Upload Android APK artifacts

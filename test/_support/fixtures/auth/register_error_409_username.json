@@ -1,6 +1,7 @@
 {
   "statusCode": 409,
-  "error": "Conflict",
-  "message": "Username already taken",
-  "field": "username"
+  "code": "DUPLICATE_ACCOUNT",
+  "message": "Username is already taken.",
+  "timestamp": "2026-12-10T10:00:00.000Z",
+  "path": "/api/v1/auth/register"
 }

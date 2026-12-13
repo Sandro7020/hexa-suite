@@ -53,10 +53,12 @@ final class PieceRotateBar extends StatelessWidget {
               key: rotateLeftKey,
               onPressed: onRotateLeft,
               icon: const Icon(Icons.rotate_left_rounded, size: 20),
-              label: Text(
-                rotateLeftLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  rotateLeftLabel,
+                  maxLines: 1,
+                ),
               ),
               style: buttonStyle,
             ),
@@ -70,10 +72,12 @@ final class PieceRotateBar extends StatelessWidget {
               key: rotateRightKey,
               onPressed: onRotateRight,
               icon: const Icon(Icons.rotate_right_rounded, size: 20),
-              label: Text(
-                rotateRightLabel,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  rotateRightLabel,
+                  maxLines: 1,
+                ),
               ),
               style: buttonStyle,
             ),

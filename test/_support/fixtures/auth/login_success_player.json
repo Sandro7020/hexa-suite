@@ -1,7 +1,7 @@
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.player.signature",
-  "expiresAt": "2026-12-09T12:00:00.000Z",
-  "account": {
+  "expiresInSeconds": 3600,
+  "user": {
     "id": "acc_player_01",
     "username": "AliceHex",
     "email": "alice@example.com",

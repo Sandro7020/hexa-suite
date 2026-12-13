@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:hexa/infrastructure/app.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
+import 'package:hexa/infrastructure/persistence/in_memory_downloaded_level_store.dart';
+import 'package:hexa/infrastructure/persistence/in_memory_leaderboard_cache_repository.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_progress_repository.dart';
 import 'package:hexa/infrastructure/persistence/in_memory_saved_session_repository.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +30,7 @@ final class HomeRobot {
     IAuthSessionRepository? authSessionRepository,
     IAuthApiClient? authApiClient,
     IProgressSyncApiClient? progressSyncApiClient,
+    ILevelCatalogApiClient? levelCatalogApiClient,
     IConnectivityMonitor? connectivityMonitor,
     ISavedSessionRepository? savedSessionRepository,
     Map<String, Map<String, SavedSession<Object?>>>?
@@ -43,6 +47,7 @@ final class HomeRobot {
     ThemeMode? themeMode,
     bool settle = true,
     bool skipTitleScreen = true,
+    List<Override> extraOverrides = const <Override>[],
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -59,6 +64,10 @@ final class HomeRobot {
           if (progressSyncApiClient != null)
             progressSyncApiClientProvider.overrideWithValue(
               progressSyncApiClient,
+            ),
+          if (levelCatalogApiClient != null)
+            levelCatalogApiClientProvider.overrideWithValue(
+              levelCatalogApiClient,
             ),
           if (connectivityMonitor != null)
             connectivityMonitorProvider.overrideWithValue(connectivityMonitor)
@@ -85,6 +94,12 @@ final class HomeRobot {
                     ref.read(authControllerProvider).activeProfileId,
               ),
             ),
+          downloadedLevelStoreProvider.overrideWith(
+            (ref) => InMemoryDownloadedLevelStore(),
+          ),
+          leaderboardCacheRepositoryProvider.overrideWith(
+            (ref) => InMemoryLeaderboardCacheRepository(),
+          ),
           preferencesRepositoryProvider.overrideWithValue(
             preferencesRepository ?? FakePreferencesRepository(),
           ),
@@ -103,10 +118,11 @@ final class HomeRobot {
           if (wrapLevelCatalog != null)
             levelCatalogRepositoryProvider.overrideWith(
               (ref) => wrapLevelCatalog(
-                ref.watch(catalogLevelRepositoryProvider),
+                ref.watch(mergedLevelCatalogRepositoryProvider),
               ),
             ),
           if (clock != null) clockProvider.overrideWithValue(clock),
+          ...extraOverrides,
         ],
         child: MainApp(locale: locale, themeMode: themeMode),
       ),

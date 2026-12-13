@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:hexa/domain/domain.dart';
+import 'package:hexa/infrastructure/ui/widgets/variant_hex_emblem.dart';
 import 'package:hexa/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -64,10 +65,11 @@ final class HexaMergeDirectionPad extends StatelessWidget {
                   child: Stack(
                     children: [
                       Center(
-                        child: Icon(
-                          Icons.hexagon_outlined,
-                          size: 24,
+                        child: VariantHexEmblem(
+                          key: const Key('hexa_merge_pad_center_hex'),
                           color: colors.outlineVariant,
+                          glyph: VariantHexEmblemGlyph.outline,
+                          size: 24.0,
                         ),
                       ),
                       for (final direction in HexDirection.values)

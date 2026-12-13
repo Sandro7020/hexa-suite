@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hexa/adapters/adapters.dart';
 import 'package:hexa/application/application.dart';
@@ -12,18 +13,28 @@ import 'package:hexa/domain/variants/hexa_merge/hexa_merge.dart';
 import '../audio/audioplayers_audio_service.dart';
 import '../audio/sound_asset_registry.dart';
 import '../levels/bundled_level_document_source.dart';
+import '../logging/developer_logger.dart';
 import '../network/api_config.dart';
+import '../network/connectivity_plus_monitor.dart';
 import '../network/http_auth_api_client.dart';
+import '../network/http_leaderboard_api_client.dart';
+import '../network/http_level_catalog_api_client.dart';
 import '../network/http_progress_sync_api_client.dart';
 import '../network/manual_connectivity_monitor.dart';
 import '../network/unconfigured_auth_api_client.dart';
+import '../network/unconfigured_leaderboard_api_client.dart';
+import '../network/unconfigured_level_catalog_api_client.dart';
 import '../network/unconfigured_progress_sync_api_client.dart';
 import '../persistence/app_database.dart';
 import '../persistence/in_memory_auth_session_repository.dart';
+import '../persistence/in_memory_downloaded_level_store.dart';
+import '../persistence/in_memory_leaderboard_cache_repository.dart';
 import '../persistence/in_memory_preferences_repository.dart';
 import '../persistence/in_memory_progress_repository.dart';
 import '../persistence/in_memory_saved_session_repository.dart';
 import '../persistence/sqlite_auth_session_repository.dart';
+import '../persistence/sqlite_downloaded_level_store.dart';
+import '../persistence/sqlite_leaderboard_cache_repository.dart';
 import '../persistence/sqlite_preferences_repository.dart';
 import '../persistence/sqlite_progress_repository.dart';
 import '../persistence/sqlite_saved_session_repository.dart';
@@ -52,9 +63,38 @@ final catalogLevelRepositoryProvider = Provider<CatalogLevelRepository>((ref) {
   return repository;
 });
 
-/// Generic level catalog port keyed by `gameId` (`ADR-0011`).
+/// Downloaded-level mappers, one per level-based variant whose **Level
+/// Catalog** is synced from the backend (`ADR-0013`).
+final downloadedLevelMappersProvider = Provider<List<IDownloadedLevelMapper>>((
+  ref,
+) {
+  return const [HexaFitDownloadedLevelMapper()];
+});
+
+/// Local cache of **Downloaded Level**s for offline play (`RNF-15`,
+/// `ADR-0013`). Uses SQLite on mobile/desktop and falls back to volatile
+/// memory on Flutter Web (`ADR-0001`, `ADR-0009`). Override in tests.
+final downloadedLevelStoreProvider = Provider<IDownloadedLevelStore>((ref) {
+  if (kIsWeb) {
+    return InMemoryDownloadedLevelStore();
+  }
+  return SqliteDownloadedLevelStore(database: ref.watch(appDatabaseProvider));
+});
+
+/// **Level Catalog**: **Bundled Level**s overlaid by cached **Downloaded
+/// Level**s with the same **Level Number** (`ADR-0013`).
+final mergedLevelCatalogRepositoryProvider =
+    Provider<MergedLevelCatalogRepository>((ref) {
+      return MergedLevelCatalogRepository(
+        bundled: ref.watch(catalogLevelRepositoryProvider),
+        store: ref.watch(downloadedLevelStoreProvider),
+        mappers: ref.watch(downloadedLevelMappersProvider),
+      );
+    });
+
+/// Generic level catalog port keyed by `gameId` (`ADR-0011`, `ADR-0013`).
 final levelCatalogRepositoryProvider = Provider<ILevelCatalogRepository>((ref) {
-  return ref.watch(catalogLevelRepositoryProvider);
+  return ref.watch(mergedLevelCatalogRepositoryProvider);
 });
 
 /// Composition-root registry of enabled [IGameVariant] factories.
@@ -65,7 +105,7 @@ final gameVariantRegistryProvider = Provider<GameVariantRegistry>((ref) {
     ..register(
       HexaFitFactory(
         catalog: CatalogFitLevelCatalog(
-          repository: ref.watch(catalogLevelRepositoryProvider),
+          repository: ref.watch(mergedLevelCatalogRepositoryProvider),
         ),
       ),
     );
@@ -105,20 +145,36 @@ final authSessionRepositoryProvider = Provider<IAuthSessionRepository>((ref) {
 /// (`ADR-0012`). Override in tests when exercising base-URL selection.
 final apiBaseUrlProvider = Provider<String>((ref) => apiBaseUrl);
 
+/// Shared helper wiring an HTTP API client when `API_BASE_URL` is a valid
+/// HTTP(S) URL, or an explicit offline fallback when unset (`BR-G1`).
+T _apiClientOrUnconfigured<T, THttp extends T>(
+  Ref ref, {
+  required T Function() unconfigured,
+  required THttp Function(Uri baseUrl) http,
+  required void Function(THttp client) close,
+}) {
+  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
+  if (parsedBaseUrl == null) {
+    return unconfigured();
+  }
+  final client = http(parsedBaseUrl);
+  ref.onDispose(() => close(client));
+  return client;
+}
+
 /// Outbound authentication API port (`UC-013`, `ADR-0012`).
 ///
 /// Activates [HttpAuthApiClient] when `API_BASE_URL` is a valid HTTP(S) URL;
 /// otherwise falls back to [UnconfiguredAuthApiClient] so offline guest flows
 /// work safely without touching the network (`BR-G1`).
-final authApiClientProvider = Provider<IAuthApiClient>((ref) {
-  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
-  if (parsedBaseUrl == null) {
-    return const UnconfiguredAuthApiClient();
-  }
-  final client = HttpAuthApiClient(baseUrl: parsedBaseUrl);
-  ref.onDispose(client.close);
-  return client;
-});
+final authApiClientProvider = Provider<IAuthApiClient>(
+  (ref) => _apiClientOrUnconfigured<IAuthApiClient, HttpAuthApiClient>(
+    ref,
+    unconfigured: () => const UnconfiguredAuthApiClient(),
+    http: (baseUrl) => HttpAuthApiClient(baseUrl: baseUrl),
+    close: (client) => client.close(),
+  ),
+);
 
 /// Outbound cloud **Progress** synchronization API port (`UC-016`, `RF-011`,
 /// `ADR-0012`).
@@ -126,22 +182,148 @@ final authApiClientProvider = Provider<IAuthApiClient>((ref) {
 /// Activates [HttpProgressSyncApiClient] when `API_BASE_URL` is a valid
 /// HTTP(S) URL; otherwise falls back to [UnconfiguredProgressSyncApiClient] so
 /// offline play and pending-sync tracking stay safe (`BR-G1`).
-final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>((ref) {
-  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
-  if (parsedBaseUrl == null) {
-    return const UnconfiguredProgressSyncApiClient();
-  }
-  final client = HttpProgressSyncApiClient(baseUrl: parsedBaseUrl);
-  ref.onDispose(client.close);
-  return client;
+final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>(
+  (ref) =>
+      _apiClientOrUnconfigured<
+        IProgressSyncApiClient,
+        HttpProgressSyncApiClient
+      >(
+        ref,
+        unconfigured: () => const UnconfiguredProgressSyncApiClient(),
+        http: (baseUrl) => HttpProgressSyncApiClient(baseUrl: baseUrl),
+        close: (client) => client.close(),
+      ),
+);
+
+/// Outbound **Leaderboard** query API port (`UC-017`, `RF-012`).
+///
+/// Activates [HttpLeaderboardApiClient] when `API_BASE_URL` is a valid
+/// HTTP(S) URL; otherwise falls back to [UnconfiguredLeaderboardApiClient] so
+/// the Leaderboard screen shows its offline state (`BR-G1`).
+final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>(
+  (ref) =>
+      _apiClientOrUnconfigured<ILeaderboardApiClient, HttpLeaderboardApiClient>(
+        ref,
+        unconfigured: () => const UnconfiguredLeaderboardApiClient(),
+        http: (baseUrl) => HttpLeaderboardApiClient(baseUrl: baseUrl),
+        close: (client) => client.close(),
+      ),
+);
+
+/// Last **Leaderboard** fetched per **Profile**, `gameId` and **Level Number**,
+/// shown when offline (`UC-017 E2`). Uses SQLite on mobile/desktop and falls
+/// back to volatile memory on Flutter Web (`ADR-0001`, `ADR-0009`). Override
+/// in tests.
+final leaderboardCacheRepositoryProvider =
+    Provider<ILeaderboardCacheRepository>((ref) {
+      if (kIsWeb) {
+        return InMemoryLeaderboardCacheRepository();
+      }
+      return SqliteLeaderboardCacheRepository(
+        database: ref.watch(appDatabaseProvider),
+      );
+    });
+
+/// Generic **Leaderboard** query (`UC-017`): composes
+/// [GuestFallbackUseCaseDecorator] around the unchanged
+/// [AuthenticatedUseCaseDecorator] over [GetLeaderboardUseCase] so an expired
+/// session runs the usual expiry flow and still yields the Guest ranking
+/// (`UC-014 A2`, `ADR-0012`).
+final getLeaderboardUseCaseProvider =
+    Provider<IUseCase<LeaderboardQuery, Leaderboard>>((ref) {
+      final authSessionRepository = ref.watch(authSessionRepositoryProvider);
+      final leaderboardApiClient = ref.watch(leaderboardApiClientProvider);
+      final leaderboardCache = ref.watch(leaderboardCacheRepositoryProvider);
+      return GuestFallbackUseCaseDecorator<LeaderboardQuery, Leaderboard>(
+        authenticated:
+            AuthenticatedUseCaseDecorator<LeaderboardQuery, Leaderboard>(
+              inner: GetLeaderboardUseCase(
+                authSessionRepository: authSessionRepository,
+                leaderboardApiClient: leaderboardApiClient,
+                leaderboardCache: leaderboardCache,
+              ),
+              authSessionRepository: authSessionRepository,
+              onSessionExpired: () {
+                ref
+                    .read(authControllerProvider.notifier)
+                    .clearSession(sessionExpired: true);
+              },
+            ),
+        anonymous: GetLeaderboardUseCase.anonymous(
+          leaderboardApiClient: leaderboardApiClient,
+          leaderboardCache: leaderboardCache,
+        ),
+        authSessionRepository: authSessionRepository,
+      );
+    });
+
+/// **Level Number**s offered by a variant's **Level Catalog** (`UC-017`).
+final listLevelNumbersUseCaseProvider = Provider<ListLevelNumbersUseCase>((ref) {
+  return ListLevelNumbersUseCase(
+    catalog: ref.watch(levelCatalogRepositoryProvider),
+  );
 });
 
-/// Pure-Dart device connectivity monitor port (`UC-016 E1`, `AC-016-3`,
-/// `ADR-0001`, `ADR-0012`). Defaults to [ManualConnectivityMonitor] with zero
-/// native platform plugins; override in tests or swap with a platform adapter
-/// later without changing application logic.
+/// Outbound public **Level Catalog** API port (`RF-013`, `ADR-0013`).
+///
+/// Activates [HttpLevelCatalogApiClient] when `API_BASE_URL` is a valid
+/// HTTP(S) URL; otherwise falls back to [UnconfiguredLevelCatalogApiClient]
+/// so the **Bundled Level**s stay the whole catalog (`BR-G1`).
+final levelCatalogApiClientProvider = Provider<ILevelCatalogApiClient>(
+  (ref) =>
+      _apiClientOrUnconfigured<
+        ILevelCatalogApiClient,
+        HttpLevelCatalogApiClient
+      >(
+        ref,
+        unconfigured: () => const UnconfiguredLevelCatalogApiClient(),
+        http: (baseUrl) => HttpLevelCatalogApiClient(baseUrl: baseUrl),
+        close: (client) => client.close(),
+      ),
+);
+
+/// Developer log for AOP decorators (`RNF-08`); players never see it.
+final loggerProvider = Provider<ILogger>((ref) => DeveloperLogger());
+
+/// Generic **Level Catalog** sync use case (`RF-013`, `ADR-0013`), wrapped
+/// by the logging decorator. A changed catalog invalidates the merged
+/// catalog memo, so it applies on next read.
+final syncLevelCatalogUseCaseProvider = Provider<ISyncLevelCatalog>((ref) {
+  final catalog = ref.watch(mergedLevelCatalogRepositoryProvider);
+  return LevelCatalogSyncLoggingDecorator(
+    inner: SyncLevelCatalogUseCase(
+      apiClient: ref.watch(levelCatalogApiClientProvider),
+      store: ref.watch(downloadedLevelStoreProvider),
+      mappers: ref.watch(downloadedLevelMappersProvider),
+      onCatalogChanged: catalog.invalidate,
+    ),
+    logger: ref.watch(loggerProvider),
+  );
+});
+
+/// Background **Level Catalog** sync, independent of authentication so
+/// guests get new levels too. Runs on app start, on resume and when the
+/// connectivity monitor reports a regain (`RF-013`, `ADR-0013`). Disposed
+/// with the provider.
+final levelCatalogSyncCoordinatorProvider =
+    Provider<LevelCatalogSyncCoordinator>((ref) {
+      final coordinator = LevelCatalogSyncCoordinator(
+        syncLevelCatalog: ref.watch(syncLevelCatalogUseCaseProvider),
+        connectivityMonitor: ref.watch(connectivityMonitorProvider),
+      );
+      ref.onDispose(coordinator.dispose);
+      return coordinator;
+    });
+
+/// Device connectivity monitor port (`UC-016 E1`, `AC-016-3`, `ADR-0012`,
+/// `ADR-0013`). Uses [ConnectivityPlusMonitor] on Android and web, where the
+/// progress and level syncs re-run on reconnect, and the idle
+/// [ManualConnectivityMonitor] elsewhere. Disposed with the provider.
 final connectivityMonitorProvider = Provider<IConnectivityMonitor>((ref) {
-  final monitor = ManualConnectivityMonitor();
+  final IConnectivityMonitor monitor =
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android
+      ? ConnectivityPlusMonitor.platform()
+      : ManualConnectivityMonitor();
   ref.onDispose(() {
     unawaited(monitor.dispose());
   });
@@ -234,6 +416,7 @@ final logoutUseCaseProvider = Provider<LogoutUseCase>((ref) {
     authSessionRepository: ref.watch(authSessionRepositoryProvider),
     profileProgressStore: ref.watch(profileProgressStoreProvider),
     syncProgressUseCase: ref.watch(syncCoordinatorProvider).asSyncUseCase(),
+    authApiClient: ref.watch(authApiClientProvider),
   );
 });
 
@@ -786,6 +969,66 @@ final class HomeNotifier extends Notifier<HomeViewState> {
   /// Resolves a variant selection without mutating stored [Progress] (`BR-001-2`).
   VariantSummaryView? selectVariant(String gameId) =>
       _viewModel.selectVariant(gameId);
+}
+
+/// Screen-scoped Riverpod adapter bridging the Flutter-free
+/// [LeaderboardViewModel] (`UC-017`, `ADR-0003`).
+final leaderboardControllerProvider =
+    NotifierProvider.autoDispose<LeaderboardNotifier, LeaderboardViewState>(
+      LeaderboardNotifier.new,
+    );
+
+final class LeaderboardNotifier extends Notifier<LeaderboardViewState> {
+  late LeaderboardViewModel _viewModel;
+
+  @override
+  LeaderboardViewState build() {
+    _viewModel = LeaderboardViewModel(
+      registry: ref.watch(gameVariantRegistryProvider),
+      getLeaderboard: ref.watch(getLeaderboardUseCaseProvider),
+      listLevelNumbers: ref.watch(listLevelNumbersUseCaseProvider),
+    );
+
+    void onStateChanged(LeaderboardViewState next) {
+      if (ref.mounted) {
+        state = next;
+      }
+    }
+
+    _viewModel.addListener(onStateChanged);
+    // Reload when a Guest completes sign-in or registration (`UC-017 E1`),
+    // including the `LoginScreen -> pushReplacement(RegisterScreen)` path.
+    // Ignore `true -> false` transitions so session expiry never triggers a
+    // second anonymous request beyond `GuestFallbackUseCaseDecorator`.
+    ref.listen<bool>(
+      authControllerProvider.select((auth) => auth.isAuthenticated),
+      (previous, isAuthenticated) {
+        if (previous == false && isAuthenticated) {
+          unawaited(_viewModel.refresh());
+        }
+      },
+    );
+    ref.onDispose(() {
+      _viewModel.removeListener(onStateChanged);
+      _viewModel.dispose();
+    });
+
+    unawaited(Future<void>.microtask(_viewModel.load));
+    return _viewModel.state;
+  }
+
+  /// Switches to the tab of [gameId] and loads its ranking.
+  Future<void> selectTab(String gameId) => _viewModel.selectTab(gameId);
+
+  /// Switches the selected level-based tab to [levelNumber] and reloads.
+  Future<void> selectLevel(int levelNumber) =>
+      _viewModel.selectLevel(levelNumber);
+
+  /// Retries after a failed fetch.
+  Future<void> retry() => _viewModel.retry();
+
+  /// Re-fetches the ranking for pull-to-refresh.
+  Future<void> refresh() => _viewModel.refresh();
 }
 
 /// Thin Riverpod 3.x adapter owning the Flutter-free [LevelListViewModel] of

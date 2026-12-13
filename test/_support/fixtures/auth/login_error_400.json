@@ -1,12 +1,11 @@
 {
   "statusCode": 400,
-  "error": "Bad Request",
-  "message": [
+  "code": "VALIDATION_ERROR",
+  "message": "Validation failed",
+  "details": [
     "identifier should not be empty",
     "password should not be empty"
   ],
-  "fieldErrors": {
-    "identifier": "required",
-    "password": "required"
-  }
+  "timestamp": "2026-12-10T10:00:00.000Z",
+  "path": "/api/v1/auth/login"
 }

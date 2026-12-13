@@ -37,7 +37,7 @@ HexaBlock Suite needs client-side authentication (**Account** registration, sign
 
 ## Consequences
 
-- `lib/domain/` and `docs/diagrams/domain-engine-class-diagram.puml` need zero edits for authentication or cloud sync.
+- `lib/domain/` and `docs/diagrams/class/domain-engine-class-diagram.puml` need zero edits for authentication or cloud sync.
 - `tool/check_architecture.py` forbids `package:http` in `lib/domain/`, `lib/application/`, and `lib/adapters/`.
 - When the NestJS backend is deployed, connecting the app requires only supplying `API_BASE_URL` and reconciling any endpoint/field diffs caught by `test/contracts/`.
 - Widget test robots must override the auth/sync/connectivity providers alongside existing persistence/audio overrides so headless VM widget tests stay offline and deterministic.

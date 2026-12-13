@@ -24,7 +24,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusOffline => 'Offline';
 
   @override
-  String get statusOnline => 'Online';
+  String get statusOnline => 'Synced';
 
   @override
   String get homeFooterTagline => 'Three ways to play.';
@@ -557,4 +557,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signOutAnywayAction => 'Sign out anyway';
+
+  @override
+  String get leaderboardTitle => 'Leaderboard';
+
+  @override
+  String get leaderboardEmptyMessage => 'Nobody is ranked yet. Be the first!';
+
+  @override
+  String get leaderboardErrorMessage =>
+      'Couldn\'t load the leaderboard. Check your connection.';
+
+  @override
+  String leaderboardRank(int rank) {
+    return '#$rank';
+  }
+
+  @override
+  String get leaderboardYouBadge => 'You';
+
+  @override
+  String get leaderboardGuestCallToAction => 'Log in to appear in the ranking';
+
+  @override
+  String get leaderboardStaleNotice => 'Data not up to date';
+
+  @override
+  String get leaderboardHeading => 'The standings.';
+
+  @override
+  String get leaderboardSubtitle => 'See how you compare across games.';
+
+  @override
+  String get leaderboardGameVariantLabel => 'Game variant';
+
+  @override
+  String get leaderboardRankingsHeading => 'Rankings';
+
+  @override
+  String get leaderboardScoreColumn => 'Score';
+
+  @override
+  String get leaderboardLeaderTag => 'Leader';
+
+  @override
+  String get leaderboardYourPositionTag => 'Your position';
+
+  @override
+  String get leaderboardYourStandingTitle => 'Your standing';
+
+  @override
+  String leaderboardPointsBehindLeader(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points points behind the leader',
+      one: '1 point behind the leader',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leaderboardTiedWithLeader => 'Tied with the leader';
+
+  @override
+  String get leaderboardLeadingStandings => 'You\'re leading the standings!';
 }

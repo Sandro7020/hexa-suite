@@ -24,7 +24,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statusOffline => 'Sin conexión';
 
   @override
-  String get statusOnline => 'En línea';
+  String get statusOnline => 'Sincronizado';
 
   @override
   String get homeFooterTagline => 'Tres formas de jugar.';
@@ -38,7 +38,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String bestScoreLabel(int score) {
-    return 'Mejor puntuación: $score';
+    return 'Récord: $score';
   }
 
   @override
@@ -522,7 +522,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dismissAction => 'Descartar';
 
   @override
-  String get syncNowAction => 'Sincronizar ahora';
+  String get syncNowAction => 'Sincronizar';
 
   @override
   String get syncStatusSynced => 'Progreso sincronizado';
@@ -559,4 +559,71 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signOutAnywayAction => 'Cerrar sesión igualmente';
+
+  @override
+  String get leaderboardTitle => 'Clasificación';
+
+  @override
+  String get leaderboardEmptyMessage =>
+      'Aún no hay nadie en la clasificación. ¡Sé el primero!';
+
+  @override
+  String get leaderboardErrorMessage =>
+      'No se pudo cargar la clasificación. Revisa tu conexión.';
+
+  @override
+  String leaderboardRank(int rank) {
+    return '#$rank';
+  }
+
+  @override
+  String get leaderboardYouBadge => 'Tú';
+
+  @override
+  String get leaderboardGuestCallToAction =>
+      'Inicia sesión para aparecer en la clasificación';
+
+  @override
+  String get leaderboardStaleNotice => 'Datos sin actualizar';
+
+  @override
+  String get leaderboardHeading => 'La clasificación.';
+
+  @override
+  String get leaderboardSubtitle => 'Mira cómo te comparas en cada juego.';
+
+  @override
+  String get leaderboardGameVariantLabel => 'Variante de juego';
+
+  @override
+  String get leaderboardRankingsHeading => 'Posiciones';
+
+  @override
+  String get leaderboardScoreColumn => 'Puntos';
+
+  @override
+  String get leaderboardLeaderTag => 'Líder';
+
+  @override
+  String get leaderboardYourPositionTag => 'Tu posición';
+
+  @override
+  String get leaderboardYourStandingTitle => 'Tu posición';
+
+  @override
+  String leaderboardPointsBehindLeader(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: 'A $points puntos del líder',
+      one: 'A 1 punto del líder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leaderboardTiedWithLeader => 'Empatado con el líder';
+
+  @override
+  String get leaderboardLeadingStandings => '¡Lideras la clasificación!';
 }

@@ -213,43 +213,66 @@ final class _AccountSettingsCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Wrap(
-                spacing: 12,
-                runSpacing: 8,
+              Row(
                 children: [
-                  FilledButton.icon(
-                    key: const Key('settings_sign_in_button'),
-                    onPressed: () {
-                      unawaited(
-                        ref
-                            .read(audioServiceProvider)
-                            .playSafely(SoundCue.uiTap),
-                      );
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const LoginScreen(),
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const Key('settings_sign_in_button'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 12,
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.login_rounded, size: 18),
-                    label: Text(l10n.signInAction),
+                      ),
+                      onPressed: () {
+                        unawaited(
+                          ref
+                              .read(audioServiceProvider)
+                              .playSafely(SoundCue.uiTap),
+                        );
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.login_rounded, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l10n.signInAction, maxLines: 1),
+                      ),
+                    ),
                   ),
-                  OutlinedButton.icon(
-                    key: const Key('settings_create_account_button'),
-                    onPressed: () {
-                      unawaited(
-                        ref
-                            .read(audioServiceProvider)
-                            .playSafely(SoundCue.uiTap),
-                      );
-                      Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const RegisterScreen(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('settings_create_account_button'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 12,
                         ),
-                      );
-                    },
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                    label: Text(l10n.createAccountAction),
+                      ),
+                      onPressed: () {
+                        unawaited(
+                          ref
+                              .read(audioServiceProvider)
+                              .playSafely(SoundCue.uiTap),
+                        );
+                        Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const RegisterScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l10n.createAccountAction, maxLines: 1),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -380,45 +403,68 @@ final class _SignedInAccountSyncControlsState
           ],
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
+        Row(
           children: [
-            FilledButton.tonalIcon(
-              key: const Key('settings_sync_now_button'),
-              onPressed: authState.isSyncing || authState.isSigningOut
-                  ? null
-                  : () {
-                      unawaited(
-                        ref
-                            .read(audioServiceProvider)
-                            .playSafely(SoundCue.uiTap),
-                      );
-                      unawaited(
-                        ref
-                            .read(authControllerProvider.notifier)
-                            .syncProgress(),
-                      );
-                    },
-              icon: const Icon(Icons.sync_rounded, size: 18),
-              label: Text(l10n.syncNowAction),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                key: const Key('settings_sync_now_button'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: authState.isSyncing || authState.isSigningOut
+                    ? null
+                    : () {
+                        unawaited(
+                          ref
+                              .read(audioServiceProvider)
+                              .playSafely(SoundCue.uiTap),
+                        );
+                        unawaited(
+                          ref
+                              .read(authControllerProvider.notifier)
+                              .syncProgress(),
+                        );
+                      },
+                icon: const Icon(Icons.sync_rounded, size: 18),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l10n.syncNowAction, maxLines: 1),
+                ),
+              ),
             ),
-            OutlinedButton.icon(
-              key: const Key('settings_sign_out_button'),
-              onPressed: authState.isSyncing || authState.isSigningOut
-                  ? null
-                  : () => _handleSignOut(context),
-              icon: authState.isSigningOut
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.primary,
-                      ),
-                    )
-                  : const Icon(Icons.logout_rounded, size: 18),
-              label: Text(l10n.signOutAction),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('settings_sign_out_button'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: authState.isSyncing || authState.isSigningOut
+                    ? null
+                    : () => _handleSignOut(context),
+                icon: authState.isSigningOut
+                    ? SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.primary,
+                        ),
+                      )
+                    : const Icon(Icons.logout_rounded, size: 18),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l10n.signOutAction, maxLines: 1),
+                ),
+              ),
             ),
           ],
         ),

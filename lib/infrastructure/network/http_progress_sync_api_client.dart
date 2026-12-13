@@ -32,7 +32,7 @@ final class HttpProgressSyncApiClient implements IProgressSyncApiClient {
   Future<Map<String, Progress>> fetchProgress({
     required String accessToken,
   }) async {
-    final uri = HttpClientSupport.resolveEndpoint(_baseUrl, '/progress');
+    final uri = HttpClientSupport.resolveEndpoint(_baseUrl, '/api/v1/progress');
     final response = await HttpClientSupport.send(
       () => _client.get(
         uri,
@@ -65,7 +65,11 @@ final class HttpProgressSyncApiClient implements IProgressSyncApiClient {
     required String accessToken,
     required Progress progress,
   }) async {
-    final uri = HttpClientSupport.resolveEndpoint(_baseUrl, '/progress');
+    final encodedGameId = Uri.encodeComponent(progress.gameId);
+    final uri = HttpClientSupport.resolveEndpoint(
+      _baseUrl,
+      '/api/v1/progress/$encodedGameId',
+    );
     final payload = _mapper.encodeUpsertRequest(progress);
     final response = await HttpClientSupport.send(
       () => _client.put(

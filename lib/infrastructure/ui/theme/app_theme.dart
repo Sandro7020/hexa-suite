@@ -317,8 +317,95 @@ final class VariantAccentColors {
   int get hashCode => Object.hash(container, foreground, border);
 }
 
+/// Rank tier and highlighted-standing color tokens for the Leaderboard screen.
+@immutable
+final class LeaderboardRankColors {
+  final Color gold;
+  final Color silver;
+  final Color copper;
+  final Color neutral;
+  final Color standingBorder;
+  final Color standingSubtitle;
+  final Color standingBadgeBackground;
+  final Color standingBadgeForeground;
+
+  const LeaderboardRankColors({
+    required this.gold,
+    required this.silver,
+    required this.copper,
+    required this.neutral,
+    required this.standingBorder,
+    required this.standingSubtitle,
+    required this.standingBadgeBackground,
+    required this.standingBadgeForeground,
+  });
+
+  /// Returns gold for 1st, greyish/silver for 2nd, copper for 3rd, and neutral
+  /// for all remaining ranks.
+  Color colorForRank(int rank) => switch (rank) {
+    1 => gold,
+    2 => silver,
+    3 => copper,
+    _ => neutral,
+  };
+
+  LeaderboardRankColors lerp(LeaderboardRankColors other, double t) =>
+      LeaderboardRankColors(
+        gold: Color.lerp(gold, other.gold, t) ?? gold,
+        silver: Color.lerp(silver, other.silver, t) ?? silver,
+        copper: Color.lerp(copper, other.copper, t) ?? copper,
+        neutral: Color.lerp(neutral, other.neutral, t) ?? neutral,
+        standingBorder:
+            Color.lerp(standingBorder, other.standingBorder, t) ??
+            standingBorder,
+        standingSubtitle:
+            Color.lerp(standingSubtitle, other.standingSubtitle, t) ??
+            standingSubtitle,
+        standingBadgeBackground:
+            Color.lerp(
+              standingBadgeBackground,
+              other.standingBadgeBackground,
+              t,
+            ) ??
+            standingBadgeBackground,
+        standingBadgeForeground:
+            Color.lerp(
+              standingBadgeForeground,
+              other.standingBadgeForeground,
+              t,
+            ) ??
+            standingBadgeForeground,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LeaderboardRankColors &&
+          other.gold == gold &&
+          other.silver == silver &&
+          other.copper == copper &&
+          other.neutral == neutral &&
+          other.standingBorder == standingBorder &&
+          other.standingSubtitle == standingSubtitle &&
+          other.standingBadgeBackground == standingBadgeBackground &&
+          other.standingBadgeForeground == standingBadgeForeground;
+
+  @override
+  int get hashCode => Object.hash(
+    gold,
+    silver,
+    copper,
+    neutral,
+    standingBorder,
+    standingSubtitle,
+    standingBadgeBackground,
+    standingBadgeForeground,
+  );
+}
+
 /// Dedicated semantic UI tokens for connectivity badges, menu variant accents,
-/// Hexa Fit board silhouette contrast, live HUD stars, and endless HUD highlights.
+/// Hexa Fit board silhouette contrast, live HUD stars, endless HUD highlights,
+/// and Leaderboard rank tiers.
 @immutable
 final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
   final StatusBadgeColors offlineBadge;
@@ -331,6 +418,8 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
   final Color streakActive;
   final Color streakInactive;
   final Color targetHighlight;
+  final Color scoreGainHighlight;
+  final LeaderboardRankColors leaderboardRankColors;
 
   const HexaUiTokens({
     required this.offlineBadge,
@@ -343,6 +432,8 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     required this.streakActive,
     required this.streakInactive,
     required this.targetHighlight,
+    required this.scoreGainHighlight,
+    required this.leaderboardRankColors,
   });
 
   static const HexaUiTokens light = HexaUiTokens(
@@ -385,6 +476,17 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     streakActive: Color(0xFFD97706),
     streakInactive: Color(0xFF435B50),
     targetHighlight: Color(0xFF0F7659),
+    scoreGainHighlight: Color(0xFF047857),
+    leaderboardRankColors: LeaderboardRankColors(
+      gold: Color(0xFFA16207),
+      silver: Color(0xFF4E615A),
+      copper: Color(0xFF9A4D22),
+      neutral: Color(0xFF6B7F75),
+      standingBorder: Color(0xFF2E9570),
+      standingSubtitle: Color(0xFF0F7659),
+      standingBadgeBackground: Color(0xFFA7E8CE),
+      standingBadgeForeground: Color(0xFF053829),
+    ),
   );
 
   static const HexaUiTokens dark = HexaUiTokens(
@@ -416,7 +518,7 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
       ),
       VariantAccentRole.neutral: VariantAccentColors(
         container: Color(0xFF163228),
-        foreground: Color(0xFF5EEAD4),
+        foreground: Color(0xFFA7F3D0),
         border: Color(0xFF2B5B4A),
       ),
     },
@@ -427,6 +529,17 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     streakActive: Color(0xFFF5A25D),
     streakInactive: Color(0xFF9BB4A7),
     targetHighlight: Color(0xFF86EFAC),
+    scoreGainHighlight: Color(0xFF4ADE80),
+    leaderboardRankColors: LeaderboardRankColors(
+      gold: Color(0xFFE2B96F),
+      silver: Color(0xFFC4D1CB),
+      copper: Color(0xFFD48A5C),
+      neutral: Color(0xFF758E82),
+      standingBorder: Color(0xFF3A7358),
+      standingSubtitle: Color(0xFF81C7A3),
+      standingBadgeBackground: Color(0xFF285542),
+      standingBadgeForeground: Color(0xFFD1FAE5),
+    ),
   );
 
   static HexaUiTokens of(BuildContext context) {
@@ -450,6 +563,8 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     Color? streakActive,
     Color? streakInactive,
     Color? targetHighlight,
+    Color? scoreGainHighlight,
+    LeaderboardRankColors? leaderboardRankColors,
   }) => HexaUiTokens(
     offlineBadge: offlineBadge ?? this.offlineBadge,
     onlineBadge: onlineBadge ?? this.onlineBadge,
@@ -461,6 +576,9 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     streakActive: streakActive ?? this.streakActive,
     streakInactive: streakInactive ?? this.streakInactive,
     targetHighlight: targetHighlight ?? this.targetHighlight,
+    scoreGainHighlight: scoreGainHighlight ?? this.scoreGainHighlight,
+    leaderboardRankColors:
+        leaderboardRankColors ?? this.leaderboardRankColors,
   );
 
   @override
@@ -489,12 +607,22 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
       targetHighlight:
           Color.lerp(targetHighlight, other.targetHighlight, t) ??
           targetHighlight,
+      scoreGainHighlight:
+          Color.lerp(scoreGainHighlight, other.scoreGainHighlight, t) ??
+          scoreGainHighlight,
+      leaderboardRankColors: leaderboardRankColors.lerp(
+        other.leaderboardRankColors,
+        t,
+      ),
     );
   }
 }
 
 /// Application Material 3 light and dark themes (`ThemeMode.system`).
 abstract final class AppTheme {
+  /// Standard rounded-rectangle corner radius shared across app buttons.
+  static const double buttonBorderRadius = 14.0;
+
   static const ColorScheme _lightScheme = ColorScheme(
     brightness: Brightness.light,
     primary: Color(0xFF0F7659),
@@ -522,7 +650,7 @@ abstract final class AppTheme {
     scrim: Color(0xFF000000),
     inverseSurface: Color(0xFF13261E),
     onInverseSurface: Color(0xFFEAF4EE),
-    inversePrimary: Color(0xFF5EEAD4),
+    inversePrimary: Color(0xFFA7F3D0),
     surfaceContainerLowest: Color(0xFFFFFFFF),
     surfaceContainerLow: Color(0xFFEDF3EF),
     surfaceContainer: Color(0xFFE5EFE9),
@@ -532,7 +660,7 @@ abstract final class AppTheme {
 
   static const ColorScheme _darkScheme = ColorScheme(
     brightness: Brightness.dark,
-    primary: Color(0xFF5EEAD4),
+    primary: Color(0xFFA7F3D0),
     onPrimary: Color(0xFF04261B),
     primaryContainer: Color(0xFF134434),
     onPrimaryContainer: Color(0xFFA7F3D0),
@@ -587,6 +715,9 @@ abstract final class AppTheme {
     required ColorScheme scheme,
     required List<ThemeExtension<dynamic>> extensions,
   }) {
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(buttonBorderRadius),
+    );
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -605,6 +736,18 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(color: scheme.outlineVariant),
         ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(shape: buttonShape),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(shape: buttonShape),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(shape: buttonShape),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(shape: buttonShape),
       ),
       extensions: extensions,
     );

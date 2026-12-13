@@ -1,13 +1,17 @@
 {
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
   "gameId": "hexa_fit",
   "bestScore": 520,
-  "levelRecords": {
-    "level_01": {
+  "achievedAt": "2026-12-08T11:00:00.000Z",
+  "updatedAt": "2026-12-08T11:00:00.000Z",
+  "levelRecords": [
+    {
+      "levelNumber": 1,
       "stars": 3,
       "bestScore": 520,
-      "bestMoves": 4,
-      "bestElapsedMs": 17200
+      "fewestMoves": 4,
+      "shortestTimeMs": 17200,
+      "achievedAt": "2026-12-08T11:00:00.000Z"
     }
-  },
-  "achievedAt": "2026-12-08T11:00:00.000Z"
+  ]
 }

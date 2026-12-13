@@ -1,6 +1,7 @@
 {
   "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.admin.signature",
-  "account": {
+  "expiresInSeconds": 7200,
+  "user": {
     "id": "acc_admin_01",
     "username": "HexAdmin",
     "email": "admin@example.com",

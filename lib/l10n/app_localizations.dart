@@ -123,10 +123,10 @@ abstract class AppLocalizations {
   /// **'Offline'**
   String get statusOffline;
 
-  /// Connectivity status pill label when the app is online.
+  /// Connectivity status pill label when the app is online and synced.
   ///
   /// In en, this message translates to:
-  /// **'Online'**
+  /// **'Synced'**
   String get statusOnline;
 
   /// Subtle centered footer tagline displayed at the bottom of the Home screen.
@@ -1088,6 +1088,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out anyway'**
   String get signOutAnywayAction;
+
+  /// Title of the Leaderboard screen and tooltip of the trophy button on the Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboardTitle;
+
+  /// Empty state shown when a Leaderboard has no ranked players (UC-017 A1).
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is ranked yet. Be the first!'**
+  String get leaderboardEmptyMessage;
+
+  /// Error state shown when the Leaderboard cannot be fetched and nothing is cached (UC-017 E2).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the leaderboard. Check your connection.'**
+  String get leaderboardErrorMessage;
+
+  /// Rank position of a Leaderboard Entry.
+  ///
+  /// In en, this message translates to:
+  /// **'#{rank}'**
+  String leaderboardRank(int rank);
+
+  /// Badge on the signed-in player's own Leaderboard row (Player Standing).
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get leaderboardYouBadge;
+
+  /// Guest banner on the Leaderboard that opens the login screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to appear in the ranking'**
+  String get leaderboardGuestCallToAction;
+
+  /// Notice above a cached Leaderboard shown because the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Data not up to date'**
+  String get leaderboardStaleNotice;
+
+  /// Primary editorial headline at the top of the Leaderboard screen.
+  ///
+  /// In en, this message translates to:
+  /// **'The standings.'**
+  String get leaderboardHeading;
+
+  /// Subtitle beneath the Leaderboard screen headline.
+  ///
+  /// In en, this message translates to:
+  /// **'See how you compare across games.'**
+  String get leaderboardSubtitle;
+
+  /// Section caption above the game variant selector on the Leaderboard screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Game variant'**
+  String get leaderboardGameVariantLabel;
+
+  /// Section title above the ranked entries list on the Leaderboard screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Rankings'**
+  String get leaderboardRankingsHeading;
+
+  /// Right-aligned column label for scores on the Leaderboard screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Score'**
+  String get leaderboardScoreColumn;
+
+  /// Caption below the #1 player's username on the Leaderboard screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leader'**
+  String get leaderboardLeaderTag;
+
+  /// Caption below the signed-in player's own username on the Leaderboard screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position'**
+  String get leaderboardYourPositionTag;
+
+  /// Title of the standing comparison summary below the Leaderboard list.
+  ///
+  /// In en, this message translates to:
+  /// **'Your standing'**
+  String get leaderboardYourStandingTitle;
+
+  /// Comparison message showing how many points the signed-in player trails the #1 player.
+  ///
+  /// In en, this message translates to:
+  /// **'{points, plural, =1{1 point behind the leader} other{{points} points behind the leader}}'**
+  String leaderboardPointsBehindLeader(int points);
+
+  /// Comparison message shown when a non-#1 player has the same score as the #1 player.
+  ///
+  /// In en, this message translates to:
+  /// **'Tied with the leader'**
+  String get leaderboardTiedWithLeader;
+
+  /// Custom standing message shown when the signed-in player holds 1st place.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re leading the standings!'**
+  String get leaderboardLeadingStandings;
 }
 
 class _AppLocalizationsDelegate

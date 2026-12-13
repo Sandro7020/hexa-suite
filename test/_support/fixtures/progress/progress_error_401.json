@@ -1,4 +1,7 @@
 {
   "statusCode": 401,
-  "message": "Access token expired"
+  "code": "UNAUTHORIZED",
+  "message": "Access token expired",
+  "timestamp": "2026-12-08T11:00:00.000Z",
+  "path": "/api/v1/progress"
 }

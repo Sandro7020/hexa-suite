@@ -5,6 +5,7 @@ import 'package:hexa/application/application.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../_support/fakes/fake_audio_service.dart';
+import '../_support/fakes/fake_auth_session_repository.dart';
 import '../_support/fakes/fake_preferences_repository.dart';
 import '../_support/robots/settings_robot.dart';
 
@@ -714,6 +715,96 @@ void main() {
         expect(audio.sfxEnabled, isTrue);
         expect(audio.sfxVolume, equals(prefsRepo.current.sfxVolume));
         expect(audio.playedCues, equals(const <SoundCue>[SoundCue.uiTap]));
+      },
+    );
+
+    testWidgets(
+      'should_layout_spanish_guest_account_buttons_side_by_side_with_equal_width_when_viewport_is_narrow',
+      (tester) async {
+        // Given — Narrow 360dp Spanish viewport as Guest
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final robot = SettingsRobot(tester);
+        await robot.pumpApp(locale: const Locale('es'));
+
+        // When
+        await robot.openFromHome();
+
+        // Then — Iniciar sesión and Crear cuenta sit on one row with equal widths and rounded corners
+        expect(tester.takeException(), isNull);
+        final signInRect = tester.getRect(robot.signInButton);
+        final createRect = tester.getRect(robot.createAccountButton);
+        expect(signInRect.top, closeTo(createRect.top, 1.0));
+        expect(signInRect.width, closeTo(createRect.width, 1.0));
+        expect(signInRect.right, lessThan(createRect.left));
+
+        final signInMaterial = tester.widget<Material>(
+          find.descendant(of: robot.signInButton, matching: find.byType(Material)),
+        );
+        final createMaterial = tester.widget<Material>(
+          find.descendant(
+            of: robot.createAccountButton,
+            matching: find.byType(Material),
+          ),
+        );
+        expect(signInMaterial.shape, isA<RoundedRectangleBorder>());
+        expect(createMaterial.shape, isA<RoundedRectangleBorder>());
+      },
+    );
+
+    testWidgets(
+      'should_layout_spanish_signed_in_account_buttons_side_by_side_with_equal_width_when_viewport_is_narrow',
+      (tester) async {
+        // Given — Narrow 360dp Spanish viewport with an authenticated Account
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final authRepo = FakeAuthSessionRepository(
+          initial: const AuthSession(
+            accessToken: 'tok_123',
+            account: Account(
+              id: 'acc_1',
+              username: 'JugadorUno',
+              email: 'jugador@example.com',
+            ),
+          ),
+        );
+        final robot = SettingsRobot(tester);
+        await robot.pumpApp(
+          authSessionRepository: authRepo,
+          locale: const Locale('es'),
+        );
+
+        // When
+        await robot.openFromHome();
+
+        // Then — Sincronizar and Cerrar sesión sit on one row with equal widths
+        expect(tester.takeException(), isNull);
+        expect(
+          find.descendant(
+            of: robot.syncNowButton,
+            matching: find.text('Sincronizar'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: robot.signOutButton,
+            matching: find.text('Cerrar sesión'),
+          ),
+          findsOneWidget,
+        );
+
+        final syncRect = tester.getRect(robot.syncNowButton);
+        final signOutRect = tester.getRect(robot.signOutButton);
+        expect(syncRect.top, closeTo(signOutRect.top, 1.0));
+        expect(syncRect.width, closeTo(signOutRect.width, 1.0));
+        expect(syncRect.right, lessThan(signOutRect.left));
       },
     );
   });

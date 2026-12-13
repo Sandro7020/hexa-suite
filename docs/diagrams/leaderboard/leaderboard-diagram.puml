@@ -1,0 +1,140 @@
+@startuml leaderboard-diagram
+' Global Leaderboard: generic query, guest fallback AOP decorator, offline cache and screen (UC-017, RF-012).
+' Render: docker run --rm -v "$PWD/docs/diagrams:/data" plantuml/plantuml -tsvg /data/leaderboard-diagram.puml
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontSize 12
+hide empty members
+
+package "application (pure Dart)" {
+  interface "IUseCase<TInput, TOutput>" as IUseCase <<UseCase>> {
+    +call(input : TInput) : Future<TOutput>
+  }
+  interface ILeaderboardApiClient <<Port>> {
+    +fetchLeaderboard(gameId, levelNumber?, limit, accessToken?) : Future<Leaderboard>
+  }
+  interface ILeaderboardCacheRepository <<Port>> {
+    +load(profileId, gameId, levelNumber?) : Future<Leaderboard?>
+    +save(profileId, leaderboard) : Future<void>
+  }
+  interface IAuthSessionRepository <<Port>>
+  interface ILevelCatalogRepository <<Port>>
+
+  class GetLeaderboardUseCase <<UseCase>> {
+    +call(input : LeaderboardQuery) : Future<Leaderboard>
+  }
+  class ListLevelNumbersUseCase <<UseCase>> {
+    +call(gameId : String) : Future<List<int>>
+  }
+  class AuthenticatedUseCaseDecorator <<Decorator>> <<AOP>> {
+    +call(input) : Future<TOutput>
+  }
+  class GuestFallbackUseCaseDecorator <<Decorator>> <<AOP>> {
+    +call(input) : Future<TOutput>
+  }
+  class LeaderboardQuery {
+    +gameId : String
+    +levelNumber : int?
+  }
+  class Leaderboard {
+    +gameId : String
+    +levelNumber : int?
+    +totalEntries : int
+    +entries : List<LeaderboardEntry>
+    +playerStanding : LeaderboardEntry?
+    +viewedAsGuest : bool
+    +fetchedAt : DateTime?
+    +isStale : bool
+    +requireFetchedAt() : DateTime
+  }
+  class LeaderboardEntry {
+    +rank : int
+    +userId : String
+    +username : String
+    +score : int
+    +achievedAt : DateTime
+  }
+}
+
+package "adapters (pure Dart)" {
+  class LeaderboardViewModel <<ViewModel>> {
+    +load()
+    +selectTab(gameId)
+    +selectLevel(levelNumber)
+    +retry()
+    +refresh()
+  }
+  class LeaderboardViewState {
+    +tabs : List<String>
+    +selectedGameId : String
+    +levelNumbers : List<int>
+    +selectedLevelNumber : int?
+    +status : LeaderboardStatus
+    +entries : List<LeaderboardEntry>
+    +pinnedStanding : LeaderboardEntry?
+    +showsGuestCallToAction : bool
+    +showsStaleNotice : bool
+  }
+  class LeaderboardMapper
+  class LeaderboardErrorMapper
+  class LeaderboardCacheRowMapper
+}
+
+package "infrastructure (Flutter, Riverpod, SQLite, HTTP)" {
+  class LeaderboardScreen <<View>>
+  class LeaderboardNotifier <<Riverpod>>
+  class SessionExpiredBanner <<Widget>>
+  class HttpLeaderboardApiClient <<Adapter>>
+  class UnconfiguredLeaderboardApiClient <<Adapter>>
+  class SqliteLeaderboardCacheRepository <<Adapter>>
+  class InMemoryLeaderboardCacheRepository <<Adapter>>
+}
+
+IUseCase <|.. GetLeaderboardUseCase
+IUseCase <|.. AuthenticatedUseCaseDecorator
+IUseCase <|.. GuestFallbackUseCaseDecorator
+GuestFallbackUseCaseDecorator o--> AuthenticatedUseCaseDecorator : authenticated
+GuestFallbackUseCaseDecorator o--> GetLeaderboardUseCase : anonymous
+GuestFallbackUseCaseDecorator --> IAuthSessionRepository
+AuthenticatedUseCaseDecorator o--> GetLeaderboardUseCase : inner
+AuthenticatedUseCaseDecorator --> IAuthSessionRepository
+GetLeaderboardUseCase --> ILeaderboardApiClient
+GetLeaderboardUseCase --> ILeaderboardCacheRepository
+GetLeaderboardUseCase --> IAuthSessionRepository
+GetLeaderboardUseCase ..> LeaderboardQuery
+GetLeaderboardUseCase ..> Leaderboard
+Leaderboard --> "*" LeaderboardEntry
+ListLevelNumbersUseCase --> ILevelCatalogRepository
+
+LeaderboardViewModel --> IUseCase : getLeaderboard
+LeaderboardViewModel --> ListLevelNumbersUseCase
+LeaderboardViewModel ..> LeaderboardViewState
+
+LeaderboardScreen --> LeaderboardNotifier
+LeaderboardScreen ..> SessionExpiredBanner
+LeaderboardNotifier o--> LeaderboardViewModel
+ILeaderboardApiClient <|.. HttpLeaderboardApiClient
+ILeaderboardApiClient <|.. UnconfiguredLeaderboardApiClient
+HttpLeaderboardApiClient ..> LeaderboardMapper
+HttpLeaderboardApiClient ..> LeaderboardErrorMapper
+ILeaderboardCacheRepository <|.. SqliteLeaderboardCacheRepository
+ILeaderboardCacheRepository <|.. InMemoryLeaderboardCacheRepository
+SqliteLeaderboardCacheRepository ..> LeaderboardCacheRowMapper
+LeaderboardCacheRowMapper ..> LeaderboardMapper
+
+note right of GuestFallbackUseCaseDecorator
+  Composed in DI (providers.dart):
+  no session -> anonymous path directly;
+  expired / 401 -> AuthenticatedUseCaseDecorator
+  clears session & fires onSessionExpired once,
+  then retries once anonymously.
+end note
+
+note bottom of SqliteLeaderboardCacheRepository
+  SQLite v5 table leaderboard_cache keyed by
+  (profile_id, game_id, level_number) with
+  level_number = 0 for endless variants.
+end note
+@enduml

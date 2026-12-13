@@ -10,18 +10,30 @@ void main() {
     const mapper = ProgressSyncMapper();
 
     test(
-      'should_encode_progress_upsert_payload_reusing_progress_dto_schema_when_encoding_domain_progress',
+      'should_encode_level_based_progress_upsert_as_sync_progress_request_dto_when_encoding_domain_progress',
       () {
-        // Given
+        // Given — includes a completed level, an uncompleted 0-star record, and 0 moves
         final progress = Progress(
           gameId: 'hexa_fit',
           bestScore: 450,
           levelRecords: const <String, LevelRecord>{
-            'level_01': LevelRecord(
+            'hexa_fit_02': LevelRecord(
+              stars: 2,
+              bestScore: 300,
+              bestMoves: 0,
+              bestElapsed: Duration(seconds: 25),
+            ),
+            'hexa_fit_01': LevelRecord(
               stars: 3,
               bestScore: 450,
               bestMoves: 5,
               bestElapsed: Duration(seconds: 19),
+            ),
+            'hexa_fit_03': LevelRecord(
+              stars: 0,
+              bestScore: 0,
+              bestMoves: 0,
+              bestElapsed: Duration.zero,
             ),
           },
         );
@@ -29,52 +41,94 @@ void main() {
         // When
         final json = mapper.encodeUpsertRequest(progress);
 
-        // Then
+        // Then — no gameId in body, sorted by levelNumber, stars < 1 skipped, bestMoves < 1 -> null
         expect(
           json,
           equals(const <String, Object?>{
-            'gameId': 'hexa_fit',
             'bestScore': 450,
-            'levelRecords': <String, Object?>{
-              'level_01': <String, Object?>{
+            'levelRecords': <Object?>[
+              <String, Object?>{
+                'levelNumber': 1,
                 'stars': 3,
                 'bestScore': 450,
-                'bestMoves': 5,
-                'bestElapsedMs': 19000,
+                'fewestMoves': 5,
+                'shortestTimeMs': 19000,
               },
-            },
+              <String, Object?>{
+                'levelNumber': 2,
+                'stars': 2,
+                'bestScore': 300,
+                'fewestMoves': null,
+                'shortestTimeMs': 25000,
+              },
+            ],
           }),
         );
       },
     );
 
     test(
+      'should_omit_level_records_when_encoding_endless_variant_progress',
+      () {
+        // Given
+        final progress = Progress.highScore('hexa_lines', 1800);
+
+        // When
+        final json = mapper.encodeUpsertRequest(progress);
+
+        // Then
+        expect(json, equals(const <String, Object?>{'bestScore': 1800}));
+        expect(json.containsKey('levelRecords'), isFalse);
+        expect(json.containsKey('gameId'), isFalse);
+      },
+    );
+
+    test(
       'should_decode_progress_list_items_and_merge_duplicates_monotonically_when_decoding_fetch_response',
       () {
-        // Given — Server returns multiple variants plus extra achievedAt metadata and duplicate gameId
+        // Given — Server returns multiple variants plus duplicate gameId and nullable stats
         final body = jsonEncode(const <String, Object?>{
           'items': <Object?>[
             <String, Object?>{
+              'userId': 'u-1',
               'gameId': 'hexa_lines',
               'bestScore': 1800,
               'achievedAt': '2026-12-08T10:00:00Z',
+              'updatedAt': '2026-12-08T10:00:00Z',
+              'levelRecords': <Object?>[],
             },
             <String, Object?>{
+              'userId': 'u-1',
               'gameId': 'hexa_lines',
               'bestScore': 2500,
-              'levelRecords': <String, Object?>{},
+              'achievedAt': '2026-12-08T10:05:00Z',
+              'updatedAt': '2026-12-08T10:05:00Z',
+              'levelRecords': <Object?>[],
             },
             <String, Object?>{
+              'userId': 'u-1',
               'gameId': 'hexa_fit',
               'bestScore': 300,
-              'levelRecords': <String, Object?>{
-                'level_01': <String, Object?>{
+              'achievedAt': '2026-12-08T10:10:00Z',
+              'updatedAt': '2026-12-08T10:10:00Z',
+              'levelRecords': <Object?>[
+                <String, Object?>{
+                  'levelNumber': 1,
                   'stars': 2,
                   'bestScore': 300,
-                  'bestMoves': 7,
-                  'bestElapsedMs': 31000,
+                  'fewestMoves': 7,
+                  'shortestTimeMs': 31000,
+                  'achievedAt': '2026-12-08T10:10:00Z',
                 },
-              },
+                <String, Object?>{
+                  'levelNumber': 10,
+                  'stars': 1,
+                  'bestScore': 150,
+                  'fewestMoves': null,
+                  'shortestTimeMs': null,
+                  'achievedAt': null,
+                },
+              ],
             },
           ],
         });
@@ -95,11 +149,17 @@ void main() {
               gameId: 'hexa_fit',
               bestScore: 300,
               levelRecords: const <String, LevelRecord>{
-                'level_01': LevelRecord(
+                'hexa_fit_01': LevelRecord(
                   stars: 2,
                   bestScore: 300,
                   bestMoves: 7,
                   bestElapsed: Duration(seconds: 31),
+                ),
+                'hexa_fit_10': LevelRecord(
+                  stars: 1,
+                  bestScore: 150,
+                  bestMoves: 0,
+                  bestElapsed: Duration.zero,
                 ),
               },
             ),
@@ -109,14 +169,16 @@ void main() {
     );
 
     test(
-      'should_decode_single_progress_dto_when_decoding_upsert_response',
+      'should_decode_single_player_progress_response_dto_when_decoding_upsert_response',
       () {
         // Given
         final body = jsonEncode(const <String, Object?>{
+          'userId': 'u-1',
           'gameId': 'hexa_merge',
           'bestScore': 4096,
-          'levelRecords': <String, Object?>{},
           'achievedAt': '2026-12-08T11:30:00Z',
+          'updatedAt': '2026-12-08T11:30:00Z',
+          'levelRecords': <Object?>[],
         });
 
         // When
@@ -144,6 +206,12 @@ void main() {
           throwsA(isA<FormatException>()),
         );
         expect(
+          () => mapper.decodeUpsertResponse(
+            '{"gameId":"hexa_fit","bestScore":10,"levelRecords":{}}',
+          ),
+          throwsA(isA<FormatException>()),
+        );
+        expect(
           () => mapper.decodeUpsertResponse('not-json'),
           throwsA(isA<FormatException>()),
         );
@@ -156,32 +224,36 @@ void main() {
         // Given / When / Then — 401 -> SessionExpiredException
         final expired = ProgressSyncErrorMapper.mapError(
           statusCode: 401,
-          body: '{"message":"Token expired"}',
+          body:
+              '{"statusCode":401,"code":"UNAUTHORIZED","message":"Token expired"}',
         );
         expect(expired, isA<SessionExpiredException>());
 
-        // 400 -> ApiValidationException with field errors (AC-016-2)
+        // 400 -> ApiValidationException combining ErrorEnvelopeDto details
         final validation = ProgressSyncErrorMapper.mapError(
           statusCode: 400,
           body:
-              '{"message":"Unknown gameId","fieldErrors":{"gameId":"unknown"}}',
+              '{"statusCode":400,"code":"VALIDATION_ERROR","message":"Unsupported gameId","details":["gameId must be valid"]}',
         );
         expect(
           validation,
-          isA<ApiValidationException>()
-              .having((e) => e.message, 'message', equals('Unknown gameId'))
-              .having(
-                (e) => e.fieldErrors['gameId'],
-                'gameId error',
-                equals('unknown'),
-              ),
+          isA<ApiValidationException>().having(
+            (e) => e.message,
+            'message',
+            contains('gameId must be valid'),
+          ),
         );
 
-        // 503 -> NetworkUnavailableException
+        // 429 & 503 -> NetworkUnavailableException
+        final rateLimited = ProgressSyncErrorMapper.mapError(
+          statusCode: 429,
+          body: '{"statusCode":429,"code":"RATE_LIMITED","message":"Slow down"}',
+        );
         final unavailable = ProgressSyncErrorMapper.mapError(
           statusCode: 503,
           body: 'Service unavailable',
         );
+        expect(rateLimited, isA<NetworkUnavailableException>());
         expect(unavailable, isA<NetworkUnavailableException>());
       },
     );

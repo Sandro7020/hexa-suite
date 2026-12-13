@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite Game (Flutter client)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-13
 
 ---
 
@@ -38,7 +38,11 @@
 | Antigravity             | Gemini 4 Neon (High) | Run `/grill-me` design interview and implement launch `TitleScreen` and `HomeEntryScreen` entry gate (animated radius-3 hex hero, light/dark theme and EN/ES persistence loading gate, dynamic variant strip, in-memory session dismissal, and widget tests). |
 | Antigravity             | Gemini 4 Neon (High) | Implement Issue #53 test-only refactor of pure-Dart suites (`ApplicationGameHarness`, `GameTestHarness` presets, aggregate/variant Object Mothers, `EngineScenario.staged`, ViewModel suite decomposition, containment event assertions, and two-axis code review fixes). |
 | Antigravity             | Gemini 4 Neon (High) | Implement Spec #54 (Tickets #55–#60) end-to-end: ADR-0012, SQLite v3 multi-Profile isolation, startup `AuthSession` restoration, REST + JWT auth and progress clients with JSON contract tests, `LoginScreen` and `RegisterScreen`, monotonic cloud `Progress` sync, library-free AOP `AuthenticatedUseCaseDecorator` and `PostResultSyncDecorator`, Sign Out with offline confirmation, `SyncCoordinator` automatic triggers, and two-axis code review fixes. |
+| Antigravity             | Gemini 4 Neon (High) | Align REST auth and progress sync adapters, HTTP clients, DI wiring, and JSON contract tests with the live NestJS OpenAPI specification (`/api/v1/auth/*`, `/api/v1/progress`, `/api/v1/progress/{gameId}`). |
 | Antigravity             | Gemini 4 Neon (High) | Plan and implement Hexa Lines 60° piece rotation (`LinesMove`, `RotatePiece`, `PieceRotated`, rotation-aware defeat evaluation), replace the 29 pre-rotated catalog entries with 13 canonical base shapes (+3-cell V-bend, +4-cell L-hook, +4-cell inverted L-hook), wire `pieceRotate` SFX, and extract a shared `PieceRotateBar` widget reused by Hexa Fit and Hexa Lines. |
+| Claude Code             | Claude Opus 5.5      | Design interview (glossary, ADR-0013), Spec #67 and tickets #68–#75, then TDD implementation of background Hexa Fit **Level Catalog** download, SQLite v4 offline cache, merge with the **Bundled Level**s, logging decorator, `connectivity_plus` reconnect detection, resume/reconnect triggers, documentation, and two-axis code review per ticket. |
+| Claude Code             | Claude Opus 5.5      | Design interview for the **Leaderboard** (glossary terms, UC-017 deviation for Guests), Spec #76 and tickets #77–#81, then TDD implementation of the Leaderboard screen per ticket with a two-axis code review. |
+| Antigravity             | Gemini 4 Neon (High) | Two-axis Standards + Spec code review of PR #82 (`feat/remote-levels-sync`) and PR #83 (`feature/leaderboard`), and remediation of all findings on `fix/levels-sync-and-leaderboard-review`. |
 
 ---
 
@@ -626,3 +630,137 @@
 **Team modifications:** Chose the 3-cell V-bend and 4-cell L-hook as the initial additions, selected Hexa Fit-matching UI controls (rotate bar + second tap on selected slot rotates 60° CW), and requested adding the chiral mirror inverted 4-cell L-hook to complete the L-hook pair.
 
 **Lessons learned:** When adding rotation to a placement game, updating defeat evaluation (`evaluate`) to test every topology orientation (`0..rotationSteps - 1`) is essential so players are never falsely declared defeated when a piece fits after rotating. Modeling rotation as a variant-local sealed move (`LinesMove`) automatically preserved streak, zero score delta, audio dispatch, and rotated-tray session persistence with zero changes to the generic engine or session codec.
+
+### Entry 030 — Align auth and progress sync HTTP adapters with live NestJS OpenAPI contract
+
+**Task:** Inspect the running NestJS backend's Swagger/OpenAPI specification (`http://localhost:3000/api/docs-json`) and align the Flutter client's authentication and progress-synchronization ports, DTOs, mappers, HTTP clients, DI wiring, and contract tests with the live `/api/v1/*` endpoints without touching `lib/domain/`.
+
+**Session Prompts (paraphrase):** Plan and implement the real auth and progress sync endpoints against the live NestJS backend running on `localhost:3000` (`/api/docs#/`), keeping `409 DUPLICATE_ACCOUNT` decoupled from server error message text, filtering `stars < 1` / `fewestMoves < 1` on `LevelRecordSyncDto`, and adding best-effort `POST /api/v1/auth/logout`.
+
+**Result obtained:**
+- **Application (`lib/application/ports/auth_api_client.dart`, `lib/application/use_cases/logout_use_case.dart`):** Added `logout({required String accessToken})` to `IAuthApiClient` and wired best-effort remote logout notification into `LogoutUseCase` (never blocking local sign-out when offline or already expired).
+- **Adapters (`lib/adapters/network/`):** Updated `AuthResponseDto` for `{ accessToken, expiresInSeconds, user }` with deterministic `toApplication({required DateTime now})`, extended `ApiErrorEnvelope` to parse `code` and `details` (`ErrorEnvelopeDto`), mapped HTTP `429` and authenticated `401` on `AuthApiErrorMapper` / `ProgressSyncErrorMapper` while keeping `409` decoupled from message text, and rewrote `ProgressSyncMapper` / `ProgressListResponseDto` for `SyncProgressRequestDto` (`levelRecords` array with `levelNumber`/`fewestMoves`/`shortestTimeMs`, omitted when empty for endless variants, skipping `stars < 1`, sending `fewestMoves: null` when `< 1`) and `PlayerProgressResponseDto` (`formatLevelId` `hexa_fit_01` ↔ `levelNumber: 1`).
+- **Infrastructure (`lib/infrastructure/network/`, `lib/infrastructure/di/providers.dart`):** Updated `HttpAuthApiClient` (`POST /api/v1/auth/login`, `POST /api/v1/auth/register`, `POST /api/v1/auth/logout`), `UnconfiguredAuthApiClient`, `HttpProgressSyncApiClient` (`GET /api/v1/progress`, `PUT /api/v1/progress/{gameId}`), and injected `authApiClientProvider` into `logoutUseCaseProvider`.
+- **Tests & Docs:** Updated `FakeAuthApiClient`, all JSON fixtures in `test/_support/fixtures/{auth,progress}/`, `auth_dtos_and_error_mapper_test.dart`, `progress_sync_mapper_test.dart`, `logout_use_case_test.dart`, `test/contracts/{auth_login,auth_register,progress_sync}_contract_test.dart`, and `README.md`. Verified `python3 tool/check_architecture.py`, `flutter analyze --fatal-infos`, `dart test` (612/612), and `flutter test` (268/268).
+
+**Team modifications:** During plan review, the team confirmed that `409` uses a single closed `DUPLICATE_ACCOUNT` code and requested zero coupling to server error message text, approved skipping `stars < 1` / nullifying `fewestMoves < 1`, and approved best-effort `POST /api/v1/auth/logout`.
+
+**Lessons learned:** Keeping local SQLite `ProgressDto` separate from network `ProgressSyncMapper` allowed switching the wire protocol from map-keyed `levelId` records to array-based `levelNumber` DTOs (`SyncProgressRequestDto` / `PlayerProgressResponseDto`) and moving `gameId` to the URL path (`PUT /api/v1/progress/{gameId}`) cleanly inside `adapters/network/` and `infrastructure/network/` with zero changes to `domain/` or local persistence.
+
+### Entry 031 — Download Hexa Fit levels from the backend with an offline cache (Spec #67, Tickets #68–#75)
+
+**Task:** Download the Hexa Fit levels published on the backend (`GET /api/v1/levels?gameId=hexa_fit`) in the background on app start and on reconnect, without blocking the UI, like the existing progress sync. Store it in SQLite for offline play, fall back to the 15 **Bundled Level**s when the backend has no levels or fails, map the backend format to the client model reusing the `levelId <-> levelNumber` translation, and read `../hexablock-backend` without modifying it.
+
+**Session Prompts (paraphrase):** Run a design interview on the feature against the glossary and ADRs, then write the spec and split it into tracer-bullet tickets. Implement each ticket in order with `/implement` (TDD at agreed seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, then one commit per ticket on `feat/remote-levels-sync`). Keep everything in English except documents already written in Spanish, and do not push.
+
+**Result obtained:**
+- **Design:** `ADR-0013` (merge by **Level Number**, contiguous run from 1, per-level skip with last-valid fallback, wire-format SQLite cache, fetch outcome table, guest-friendly single-flight sync, real connectivity regain), new glossary terms (**Bundled Level**, **Downloaded Level**, **Level Catalog**, **Level Number**), Spec #67 and Tickets #68–#75.
+- **Application (`lib/application/`):** ports `ILevelCatalogApiClient` (sealed `LevelCatalogFetch`: `LevelCatalogResponse` / `LevelCatalogNotModified`), `IDownloadedLevelStore`, `IDownloadedLevelMapper` and `ILogger`; `SyncLevelCatalogUseCase` (`ETag` / `304`, `200 []` clears, per-level validation with `SkippedLevel`s, `LevelCatalogSyncStatus`); `LevelCatalogSyncLoggingDecorator` (AOP); `LevelCatalogSyncCoordinator` (start, resume and connectivity-regain triggers; single-flight with at most one queued follow-up; never throws).
+- **Adapters (`lib/adapters/`):** `LevelIdCodec` extracted from `ProgressSyncMapper` and shared with level sync, `HexaFitDownloadedLevelMapper`, `LevelCatalogResponseMapper`, `DownloadedLevelRowMapper`, and `MergedLevelCatalogRepository` (Bundled Levels overlaid by Downloaded Levels, memo invalidated after a changed sync, Par of a started level pinned).
+- **Infrastructure (`lib/infrastructure/`):** `HttpLevelCatalogApiClient` and its offline stub, SQLite v4 migration (`downloaded_levels`, `level_catalog_sync`) with `SqliteDownloadedLevelStore` and an in-memory Web twin, `DeveloperLogger`, `ConnectivityPlusMonitor` (Android and Web), DI wiring, and the lifecycle observer triggering the level sync on start and resume.
+- **Tests:** JSON contract tests for `/api/v1/levels` (`If-None-Match`, `304`, `429`/`5xx`/timeout, `400`/`422`, `200 []`), sociable integration tests for every sync outcome and app restart, coordinator coalescing and subscription tests, `mocktail` interaction tests for the logging decorator, connectivity transition tests, DI wiring tests, and guest widget tests for level sync at start (UI not blocked), on resume and on reconnect. The suite grew to 990 passing tests in 116 suites; `flutter analyze` and `tool/check_architecture.py` stay clean.
+- **Docs:** README (level extension points, Design Patterns and AOP tables, `GET /api/v1/levels` contract row, SQLite v4, downloaded-levels section with the weak-`ETag` known risk, `connectivity_plus` and `mocktail` justification, test counts), `docs/EXTENSIBILITY.md` (a new level-based variant adds only a downloaded-level mapper and its registration), and the new `docs/diagrams/level-catalog-sync-diagram.puml`.
+
+**Team modifications:** During the design interview the team decided to skip only the invalid level and log it instead of rejecting the whole download, and to show only the contiguous run of levels from 1, so levels after a gap (including a skipped level with no fallback) stay hidden until it is filled. The team also asked to keep `../hexablock-backend` read-only and not to push until the feature is reviewed.
+
+**Lessons learned:** The backend's weak `ETag` (level count plus highest `version`) cannot see an edited `config` with an unchanged `version`, so the client must not store the `ETag` after a partial download, and publishers must bump `version`. A sync coordinator needs explicit coalescing (one queued follow-up) rather than sharing the in-flight pass, or a reconnect that arrives mid-download would be lost. Finally, `dart format` must run only on the files a change touches: formatting whole files or folders reformatted unrelated code several times and had to be reverted before committing.
+
+### Entry 032 — Leaderboard design and trophy button with per-variant ranking tabs (Spec #76, Ticket #77)
+
+**Task:** Implement the Leaderboard against the backend endpoint `GET /api/v1/leaderboard`, opened from a trophy icon button placed to the left of the settings button on the main menu only, reading `../hexablock-backend` without modifying it. This entry covers the design session and the first tracer-bullet ticket (#77).
+
+**Session Prompts (paraphrase):** Run a design interview on the Leaderboard against the glossary, use cases and backend code; decide guest access, variant tabs, Hexa Fit levels, paging, offline cache, session expiry and glossary terms. Choose a guest fallback that does not change the shared authentication decorator. Confirm the test seams follow the project testing rules, publish the spec and five chained sub-issue tickets, then implement ticket #77 with TDD and commit once on `feature/leaderboard`.
+
+**Result obtained:**
+- **Design:** glossary terms **Leaderboard**, **Leaderboard Entry** and **Player Standing**; Spec #76 with six agreed test seams; Tickets #77–#81 chained linearly as sub-issues.
+- **Application (`lib/application/`):** `Leaderboard`, `LeaderboardEntry` and `LeaderboardQuery` models; `ILeaderboardApiClient` port; generic `GetLeaderboardUseCase` (top 50, Bearer token only when an **AuthSession** exists).
+- **Adapters (`lib/adapters/`):** `LeaderboardMapper` (backend `GetLeaderboardResponseDto` JSON both ways) with `LeaderboardErrorMapper`; Flutter-free `LeaderboardViewModel` (one tab per registered variant from `GameVariantRegistry`, level-based variants query Level Number 1 until #78, loading/loaded/empty/error, retry, refresh, stale responses ignored).
+- **Infrastructure (`lib/infrastructure/`):** `HttpLeaderboardApiClient` and `UnconfiguredLeaderboardApiClient`, DI providers and the `LeaderboardNotifier`, `LeaderboardScreen` (variant chips, ranked list, empty and error states, pull-to-refresh), the trophy button on `HomeScreen`, and EN/ES strings.
+- **Tests:** use case tests with in-memory fakes, mapper decode and round-trip tests, JSON contract fixtures mirroring the backend DTOs (query string, optional Bearer, `400`/`401`/`503`/timeout/malformed body), provider wiring tests, ViewModel tests, and widget tests through a new `LeaderboardRobot`. The full suite passes (1026 tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** The team chose to let Guests view the ranking (with a "log in to appear in the ranking" call to action, to be added in #79) instead of blocking them as UC-017 E1 said, and to update UC-017 accordingly. The team rejected extracting the session-expiry handling out of `AuthenticatedUseCaseDecorator`, in favour of a new decorator around the unchanged one (#80). The team also asked for a linear ticket chain with one commit per ticket.
+
+**Lessons learned:** The backend's optional authentication conflicts with the client's always-authenticated decorator, so composing a new decorator around it keeps shared auth code untouched. The architecture check rejects test names built with string interpolation, so table-driven cases need literal names. Formatting whole folders again reformatted unrelated files and had to be reverted: format only the files the change touches.
+
+### Entry 033 — Leaderboard level selector for level-based variants (Ticket #78)
+
+**Task:** Add a **Level Number** selector to the Leaderboard tab of every variant whose play mode is `levels`, filled from the **Level Catalog**, defaulting to level 1 and reloading the ranking for the chosen level (BR-017-2, AC-017-2); endless variants show no selector, and an empty catalog hides it and shows the empty state.
+
+**Session Prompts (paraphrase):** Implement ticket #78 with `/implement`: TDD at the agreed ViewModel and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** `ListLevelNumbersUseCase` over the existing `ILevelCatalogRepository` port (an unreadable catalog yields no levels).
+- **Adapters:** `LeaderboardViewModel` now exposes `levelNumbers` and `selectedLevelNumber`, adds `selectLevel`, decides the selector from the variant's `GameMode` (never its identity), skips the backend when a level-based catalog is empty, and keeps the chosen level on Retry.
+- **Infrastructure:** `listLevelNumbersUseCaseProvider`, `LeaderboardNotifier.selectLevel`, and a level dropdown on `LeaderboardScreen` reusing the existing `levelNumberLabel` string.
+- **Tests:** ViewModel tests (catalog levels with level 1 default, level change, endless tabs, empty and unreadable catalog, Retry keeps the level) and widget tests through `LeaderboardRobot` (selector only on level-based tabs, picking a level, empty catalog). The full suite passes (1035 tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** The spec review caught that Retry reopened the tab and silently reset the chosen level to 1; a test now pins that Retry keeps the selection. Building the new use case inline inside the notifier broke the project's one-provider-per-use-case convention, which keeps use cases overridable in tests.
+
+### Entry 034 — Leaderboard Player Standing and guest call to action (Ticket #79)
+
+**Task:** Highlight the signed-in player's **Player Standing** when it is in the shown list, pin it below the list when it falls outside the top 50, show no row when there is no standing, and give Guests a "Log in to appear in the ranking" banner that opens the login screen and reloads the ranking after a successful login. Update UC-017 (precondition, E1, AC-017-3).
+
+**Session Prompts (paraphrase):** Implement ticket #79 with `/implement`: TDD at the agreed ViewModel and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** `Leaderboard.viewedAsGuest` (a Guest result can never carry a standing) set by `GetLeaderboardUseCase` when no **AuthSession** is stored, so the screen can tell a Guest apart from a signed-in player without a standing.
+- **Adapters:** `LeaderboardViewState` exposes `isPlayerStanding(entry)` (matched by `userId`), `pinnedStanding` and `showsGuestCallToAction`.
+- **Infrastructure:** `LeaderboardScreen` tints the own row and adds a "You" badge, pins the out-of-page standing under the list, shows the guest banner (also on an empty ranking), and refreshes after returning from login signed in. New EN/ES strings `leaderboardYouBadge` and `leaderboardGuestCallToAction`.
+- **Docs:** UC-017 drops the authenticated-session precondition and rewrites step 4, E1, AC-017-3 and the failure postcondition for guest viewing.
+- **Tests:** ViewModel tests (highlight, pin, no standing, guest call to action with no token), a use-case assertion of the guest flag, and widget tests through `LeaderboardRobot` (badge, pinned row below the list, no row/banner without standing, guest banner → login → reload with standing, Spanish banner on an empty ranking). The full suite passes; `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** A missing standing means two different things (Guest vs. signed in without a score), so the result needs an explicit guest flag rather than inferring it from a null standing. The review moved the highlight rule from a rank comparison in the View to a `userId` check in the ViewModel, keeping the View dumb (ADR-0003).
+
+### Entry 035 — Leaderboard falls back to the guest ranking on session expiry (Ticket #80)
+
+**Task:** When the stored **AuthSession** is locally expired or the server answers `401`, run the existing expiry flow (session cleared, Profile back to guest, "session expired" prompt) and still show the Leaderboard as the guest ranking fetched without a token; Guests never trigger the expiry flow. Add the decorator to the README Design Patterns table.
+
+**Session Prompts (paraphrase):** Implement ticket #80 with `/implement`: TDD at the agreed application-harness and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** generic `GuestFallbackUseCaseDecorator<TInput, TOutput>` (no session → anonymous path; otherwise the authenticated path, retrying the anonymous one exactly once on `SessionExpiredException`); `GetLeaderboardUseCase.anonymous` that never reads the session; `composeLeaderboardUseCase` composing guest fallback → the **unchanged** `AuthenticatedUseCaseDecorator` → `GetLeaderboardUseCase`.
+- **Infrastructure:** `getLeaderboardUseCaseProvider` uses the composed chain and reports expiry through `AuthController.clearSession(sessionExpired: true)`, like progress sync.
+- **Docs:** README Decorator row and a new "Guest Fallback" AOP row; `docs/EXTENSIBILITY.md` lists the new generic decorator.
+- **Tests:** `LeaderboardQueryHarness` over in-memory fakes with an expiry-notification counter (no session, locally expired session, `401` with one tokenless retry, valid session) and a widget test (server rejects the session → guest ranking still shown, session-expired prompt back on home). `AuthenticatedUseCaseDecorator` and its tests are unchanged. The full suite passes (1049 tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** The anonymous retry must not depend on the session having been cleared (clearing can fail silently), so the fallback path is a use case that never reads the session. Keeping the chain's composition in one application function lets the test harness exercise exactly what production wires; the review noted this places a composition root in `application/` rather than DI. Renamed it from `buildLeaderboardQuery` to avoid clashing with the `LeaderboardQuery` input type.
+
+### Entry 036 — Leaderboard offline fallback to the last ranking (Ticket #81)
+
+**Task:** Cache every successful Leaderboard fetch per (Profile, `gameId`, Level Number), one row per key with a fetched-at timestamp and no expiry; when offline or the server fails, show the cached ranking with a "Data not up to date" notice (UC-017 E2), and with nothing cached show the error with Retry. Add the cache port, an in-memory fake, the cache row mapper, and a SQLite table as database version 5.
+
+**Session Prompts (paraphrase):** Implement ticket #81 with `/implement`: TDD at the agreed application-harness, mapper round-trip, ViewModel, provider-wiring and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** `Leaderboard.fetchedAt` / `isStale`; `ILeaderboardCacheRepository` port; `GetLeaderboardUseCase` is network first, saves each fetch for the active Profile (`account.id` or Guest), and on `NetworkUnavailableException` returns the cached ranking marked stale or rethrows when nothing is cached. Cache read/write failures never hide a fresh ranking or the original outage.
+- **Adapters:** `LeaderboardCacheRowMapper` storing the ranking in the backend response shape plus `fetched_at_ms`; `LeaderboardViewState.showsStaleNotice`.
+- **Infrastructure:** SQLite `leaderboard_cache(profile_id, game_id, level_number, payload_json, fetched_at_ms)` created on fresh install and on upgrade from v4 (schema v5); `level_number = 0` for endless variants because SQLite treats `NULL`s in a primary key as distinct. `InMemoryLeaderboardCacheRepository` for Web, `leaderboardCacheRepositoryProvider`, and the "Data not up to date" / "Datos sin actualizar" notice on `LeaderboardScreen`.
+- **Docs:** README (schema v5, cache bullet, ports lists, Profile isolation) and the GLOSSARY **Profile** definition.
+- **Tests:** harness tests (overwrite on success, stale when offline, error without cache, Profile isolation on a shared device, per-level isolation) over a row-backed cache fake using the real mapper; mapper round-trips (account and Guest rows, fetched-at preserved, corrupt rows rejected, schema v5 pinned); ViewModel and widget tests (stale notice after a failed refresh, Spanish notice when reopened offline); provider wiring and in-memory cache tests. The full suite passes (1064+ tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** A nullable column in a SQLite composite primary key never collides, so "one row per key" needs a sentinel for "no Level Number". An existing test pinned the schema version to exactly 4; bumping the schema meant relaxing it to "at least 4", as its sibling tests already do, and pinning v5 in the new mapper test. The review narrowed the cache fallbacks from `on Object` to `on Exception` so programming errors are not silently swallowed.
+
+### Entry 037 — Two-axis code review and remediation of PR #82 (Level Catalog sync) and PR #83 (Leaderboard)
+
+**Task:** Run a two-axis (Standards + Spec) code review covering both merged PR #82 (`feat/remote-levels-sync`, issues #67–#75) and PR #83 (`feature/leaderboard`, issues #76–#81), then plan and fix the reported Spec bugs, Standards hard violations, and scoped judgement calls on a dedicated branch off `develop`.
+
+**Session Prompts (paraphrase):** Review the merged Level Catalog synchronization and Global Leaderboard PRs against repo standards and originating specs, draft an implementation plan for user approval (deferring the `providers.dart` notifier split to its own PR), and implement all approved fixes with regression tests, diagrams, and updated documentation.
+
+**Result obtained:**
+- **Application:** Fixed `SyncLevelCatalogUseCase._apply` so a non-empty `200` array containing only unidentifiable unreadable envelopes (`levelNumber: null`) preserves the existing offline cache while clearing `ETag` and reporting skipped entries (still clearing on authoritative `200 []`); added deep value equality (`==`/`hashCode`) to `DownloadedLevel` and removed `dart:convert` from `SyncLevelCatalogUseCase._sameLevels`; added `Leaderboard.requireFetchedAt()`; removed `composeLeaderboardUseCase` DI wiring from `get_leaderboard_use_case.dart`.
+- **Adapters:** Extracted shared `coerceJsonObject` helper (`lib/adapters/network/json_object_helper.dart`) and `AuthSyncErrorMapper.mapError` (`auth_api_error_mapper.dart`) reused by `LeaderboardMapper`, `LevelCatalogResponseMapper`, `ProgressSyncMapper`, `LeaderboardErrorMapper`, and `ProgressSyncErrorMapper`; updated `LeaderboardCacheRowMapper` to use `Leaderboard.requireFetchedAt()`.
+- **Infrastructure:** Wired `GuestFallbackUseCaseDecorator` → `AuthenticatedUseCaseDecorator` → `GetLeaderboardUseCase` directly in `providers.dart`, consolidated API client provider wiring via `_apiClientOrUnconfigured`, added a `false → true` `authControllerProvider.isAuthenticated` listener in `LeaderboardNotifier` so both sign-in and `LoginScreen -> pushReplacement(RegisterScreen)` reload the Leaderboard without double-fetching on session expiry, rendered `SessionExpiredBanner` directly on `LeaderboardScreen`, and simplified `InMemoryLeaderboardCacheRepository` with `requireFetchedAt()`.
+- **Tests:** Added `test/application/ports/downloaded_level_test.dart`, unreadable-envelope-only cache-preservation test in `test/integration/downloaded_level_catalog_test.dart`, direct `SessionExpiredBanner` assertion and guest registration reload test in `test/widget/leaderboard_screen_test.dart`, `// Given` AAA phases in `test/infrastructure/logging/developer_logger_test.dart`, and `leaderboardCacheRepositoryProvider` override parity in `GameRobot` and `title_screen_test.dart`.
+- **Docs & Diagrams:** Updated `docs/diagrams/level-catalog-sync-diagram.puml`/`.svg` (`RejectedLevelEntry` + `rejected`), added `docs/diagrams/leaderboard-diagram.puml`/`.svg`, and updated `README.md` inventory, badges, dependencies, and test counts (1,070 tests across 126 suites). `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and all 1,070 tests pass with zero edits to `lib/domain/` or `AuthenticatedUseCaseDecorator`.
+
+**Team modifications:** User confirmed deferring the `providers.dart` notifier split to its own dedicated refactor PR.
+
+**Lessons learned:** Listening to `authControllerProvider.select((a) => a.isAuthenticated)` strictly on `false → true` handles both `LoginScreen` sign-in and `pushReplacement(RegisterScreen)` registration without breaking the single-retry invariant when a session expires (`true → false`). Similarly, guarding `served.isEmpty && rejected.isNotEmpty && rejected.every((e) => e.levelNumber == null)` cleanly separates corrupt non-empty payloads from an authoritative `200 []` cache clear.

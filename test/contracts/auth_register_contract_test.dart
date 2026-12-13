@@ -12,7 +12,9 @@ String _loadFixture(String fileName) =>
     File('test/_support/fixtures/auth/$fileName').readAsStringSync();
 
 void main() {
-  group('POST /auth/register HTTP contract', () {
+  final fixedNow = DateTime.utc(2026, 12, 10, 17, 30, 0);
+
+  group('POST /api/v1/auth/register HTTP contract', () {
     test(
       'should_post_register_payload_and_parse_session_when_server_returns_201',
       () async {
@@ -29,8 +31,9 @@ void main() {
           );
         });
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
+          now: () => fixedNow,
         );
 
         // When
@@ -44,7 +47,7 @@ void main() {
         expect(capturedRequest.method, equals('POST'));
         expect(
           capturedRequest.url,
-          equals(Uri.parse('https://api.hexasuite.test/auth/register')),
+          equals(Uri.parse('http://localhost:3000/api/v1/auth/register')),
         );
         expect(
           capturedRequest.headers['content-type'],
@@ -89,8 +92,9 @@ void main() {
           return http.Response(_loadFixture('register_success_201.json'), 201);
         });
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test/api/v1/'),
+          baseUrl: Uri.parse('https://api.hexasuite.test/proxy/'),
           client: mockClient,
+          now: () => fixedNow,
         );
 
         // When
@@ -103,7 +107,9 @@ void main() {
         // Then
         expect(
           requestedUri,
-          equals(Uri.parse('https://api.hexasuite.test/api/v1/auth/register')),
+          equals(
+            Uri.parse('https://api.hexasuite.test/proxy/api/v1/auth/register'),
+          ),
         );
       },
     );
@@ -117,7 +123,7 @@ void main() {
               http.Response(_loadFixture('register_error_400.json'), 400),
         );
         final apiClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: mockClient,
         );
 
@@ -131,14 +137,14 @@ void main() {
           throwsA(
             isA<ApiValidationException>()
                 .having(
-                  (e) => e.fieldErrors['email'],
-                  'email field error',
-                  equals('invalidFormat'),
+                  (e) => e.message,
+                  'combined validation message',
+                  contains('email must be an email'),
                 )
                 .having(
-                  (e) => e.fieldErrors['password'],
-                  'password field error',
-                  equals('tooShort'),
+                  (e) => e.message,
+                  'password validation detail',
+                  contains('password must be longer than or equal to 8 characters'),
                 ),
           ),
         );
@@ -146,18 +152,18 @@ void main() {
     );
 
     test(
-      'should_throw_duplicate_account_preserving_conflicted_field_when_server_returns_409',
+      'should_throw_duplicate_account_without_coupling_to_error_messages_when_server_returns_409',
       () async {
         // Given
         final emailConflictClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: MockClient(
             (_) async =>
                 http.Response(_loadFixture('register_error_409.json'), 409),
           ),
         );
         final usernameConflictClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: MockClient(
             (_) async => http.Response(
               _loadFixture('register_error_409_username.json'),
@@ -166,7 +172,7 @@ void main() {
           ),
         );
         final genericConflictClient = HttpAuthApiClient(
-          baseUrl: Uri.parse('https://api.hexasuite.test'),
+          baseUrl: Uri.parse('http://localhost:3000'),
           client: MockClient(
             (_) async => http.Response(
               _loadFixture('register_error_409_generic.json'),
@@ -175,7 +181,7 @@ void main() {
           ),
         );
 
-        // When & Then
+        // When & Then — backend uses closed DUPLICATE_ACCOUNT code without `field`
         await expectLater(
           () => emailConflictClient.register(
             username: 'NovaHex',
@@ -186,7 +192,7 @@ void main() {
             isA<DuplicateAccountException>().having(
               (e) => e.field,
               'conflicted field',
-              equals('email'),
+              isNull,
             ),
           ),
         );
@@ -200,7 +206,7 @@ void main() {
             isA<DuplicateAccountException>().having(
               (e) => e.field,
               'conflicted field',
-              equals('username'),
+              isNull,
             ),
           ),
         );
