@@ -17,20 +17,24 @@ import '../logging/developer_logger.dart';
 import '../network/api_config.dart';
 import '../network/connectivity_plus_monitor.dart';
 import '../network/http_auth_api_client.dart';
+import '../network/http_leaderboard_api_client.dart';
 import '../network/http_level_catalog_api_client.dart';
 import '../network/http_progress_sync_api_client.dart';
 import '../network/manual_connectivity_monitor.dart';
 import '../network/unconfigured_auth_api_client.dart';
+import '../network/unconfigured_leaderboard_api_client.dart';
 import '../network/unconfigured_level_catalog_api_client.dart';
 import '../network/unconfigured_progress_sync_api_client.dart';
 import '../persistence/app_database.dart';
 import '../persistence/in_memory_auth_session_repository.dart';
 import '../persistence/in_memory_downloaded_level_store.dart';
+import '../persistence/in_memory_leaderboard_cache_repository.dart';
 import '../persistence/in_memory_preferences_repository.dart';
 import '../persistence/in_memory_progress_repository.dart';
 import '../persistence/in_memory_saved_session_repository.dart';
 import '../persistence/sqlite_auth_session_repository.dart';
 import '../persistence/sqlite_downloaded_level_store.dart';
+import '../persistence/sqlite_leaderboard_cache_repository.dart';
 import '../persistence/sqlite_preferences_repository.dart';
 import '../persistence/sqlite_progress_repository.dart';
 import '../persistence/sqlite_saved_session_repository.dart';
@@ -170,6 +174,58 @@ final progressSyncApiClientProvider = Provider<IProgressSyncApiClient>((ref) {
   final client = HttpProgressSyncApiClient(baseUrl: parsedBaseUrl);
   ref.onDispose(client.close);
   return client;
+});
+
+/// Outbound **Leaderboard** query API port (`UC-017`, `RF-012`).
+///
+/// Activates [HttpLeaderboardApiClient] when `API_BASE_URL` is a valid
+/// HTTP(S) URL; otherwise falls back to [UnconfiguredLeaderboardApiClient] so
+/// the Leaderboard screen shows its offline state (`BR-G1`).
+final leaderboardApiClientProvider = Provider<ILeaderboardApiClient>((ref) {
+  final parsedBaseUrl = parseApiBaseUrl(ref.watch(apiBaseUrlProvider));
+  if (parsedBaseUrl == null) {
+    return const UnconfiguredLeaderboardApiClient();
+  }
+  final client = HttpLeaderboardApiClient(baseUrl: parsedBaseUrl);
+  ref.onDispose(client.close);
+  return client;
+});
+
+/// Last **Leaderboard** fetched per **Profile**, `gameId` and **Level Number**,
+/// shown when offline (`UC-017 E2`). Uses SQLite on mobile/desktop and falls
+/// back to volatile memory on Flutter Web (`ADR-0001`, `ADR-0009`). Override
+/// in tests.
+final leaderboardCacheRepositoryProvider =
+    Provider<ILeaderboardCacheRepository>((ref) {
+      if (kIsWeb) {
+        return InMemoryLeaderboardCacheRepository();
+      }
+      return SqliteLeaderboardCacheRepository(
+        database: ref.watch(appDatabaseProvider),
+      );
+    });
+
+/// Generic **Leaderboard** query (`UC-017`): an expired session runs the usual
+/// expiry flow and still yields the Guest ranking (`UC-014 A2`, `ADR-0012`).
+final getLeaderboardUseCaseProvider =
+    Provider<IUseCase<LeaderboardQuery, Leaderboard>>((ref) {
+      return composeLeaderboardUseCase(
+        authSessionRepository: ref.watch(authSessionRepositoryProvider),
+        leaderboardApiClient: ref.watch(leaderboardApiClientProvider),
+        leaderboardCache: ref.watch(leaderboardCacheRepositoryProvider),
+        onSessionExpired: () {
+          ref
+              .read(authControllerProvider.notifier)
+              .clearSession(sessionExpired: true);
+        },
+      );
+    });
+
+/// **Level Number**s offered by a variant's **Level Catalog** (`UC-017`).
+final listLevelNumbersUseCaseProvider = Provider<ListLevelNumbersUseCase>((ref) {
+  return ListLevelNumbersUseCase(
+    catalog: ref.watch(levelCatalogRepositoryProvider),
+  );
 });
 
 /// Outbound public **Level Catalog** API port (`RF-013`, `ADR-0013`).
@@ -874,6 +930,54 @@ final class HomeNotifier extends Notifier<HomeViewState> {
   /// Resolves a variant selection without mutating stored [Progress] (`BR-001-2`).
   VariantSummaryView? selectVariant(String gameId) =>
       _viewModel.selectVariant(gameId);
+}
+
+/// Screen-scoped Riverpod adapter bridging the Flutter-free
+/// [LeaderboardViewModel] (`UC-017`, `ADR-0003`).
+final leaderboardControllerProvider =
+    NotifierProvider.autoDispose<LeaderboardNotifier, LeaderboardViewState>(
+      LeaderboardNotifier.new,
+    );
+
+final class LeaderboardNotifier extends Notifier<LeaderboardViewState> {
+  late LeaderboardViewModel _viewModel;
+
+  @override
+  LeaderboardViewState build() {
+    _viewModel = LeaderboardViewModel(
+      registry: ref.watch(gameVariantRegistryProvider),
+      getLeaderboard: ref.watch(getLeaderboardUseCaseProvider),
+      listLevelNumbers: ref.watch(listLevelNumbersUseCaseProvider),
+    );
+
+    void onStateChanged(LeaderboardViewState next) {
+      if (ref.mounted) {
+        state = next;
+      }
+    }
+
+    _viewModel.addListener(onStateChanged);
+    ref.onDispose(() {
+      _viewModel.removeListener(onStateChanged);
+      _viewModel.dispose();
+    });
+
+    unawaited(Future<void>.microtask(_viewModel.load));
+    return _viewModel.state;
+  }
+
+  /// Switches to the tab of [gameId] and loads its ranking.
+  Future<void> selectTab(String gameId) => _viewModel.selectTab(gameId);
+
+  /// Switches the selected level-based tab to [levelNumber] and reloads.
+  Future<void> selectLevel(int levelNumber) =>
+      _viewModel.selectLevel(levelNumber);
+
+  /// Retries after a failed fetch.
+  Future<void> retry() => _viewModel.retry();
+
+  /// Re-fetches the ranking for pull-to-refresh.
+  Future<void> refresh() => _viewModel.refresh();
 }
 
 /// Thin Riverpod 3.x adapter owning the Flutter-free [LevelListViewModel] of

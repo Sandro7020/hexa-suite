@@ -97,8 +97,20 @@ An active authenticated session binding an **Account** to the device until sign-
 _Avoid_: Session, LoginSession, Token
 
 **Profile**:
-A local storage scope isolating **Progress** and **SavedSession** records on the device — either Guest or a specific **Account** — so one **Account**'s data never leaks into another.
+A local storage scope isolating **Progress**, **SavedSession** and cached **Leaderboard** records on the device — either Guest or a specific **Account** — so one **Account**'s data never leaks into another.
 _Avoid_: Workspace, Tenant, Namespace
+
+**Leaderboard**:
+The server-wide ranking of **Account**s by best score for one **GameVariant** — and, for level-based variants, one **Level Number** — ordered by score descending, earlier achievement first on ties. Players with no positive score are not ranked.
+_Avoid_: Ranking, Clasificación, Scoreboard, High Scores
+
+**Leaderboard Entry**:
+One ranked row of a **Leaderboard**: rank, username, score and the moment the score was achieved.
+_Avoid_: Row, Rank (when meaning the whole row), Score Record
+
+**Player Standing**:
+The signed-in **Account**'s own **Leaderboard Entry**, known whether or not it falls inside the page being shown; Guests have none.
+_Avoid_: My Rank, Current Player, Own Position
 
 ### Level Catalog
 

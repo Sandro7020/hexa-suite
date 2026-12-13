@@ -1088,6 +1088,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out anyway'**
   String get signOutAnywayAction;
+
+  /// Title of the Leaderboard screen and tooltip of the trophy button on the Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaderboard'**
+  String get leaderboardTitle;
+
+  /// Empty state shown when a Leaderboard has no ranked players (UC-017 A1).
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is ranked yet. Be the first!'**
+  String get leaderboardEmptyMessage;
+
+  /// Error state shown when the Leaderboard cannot be fetched and nothing is cached (UC-017 E2).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the leaderboard. Check your connection.'**
+  String get leaderboardErrorMessage;
+
+  /// Rank position of a Leaderboard Entry.
+  ///
+  /// In en, this message translates to:
+  /// **'#{rank}'**
+  String leaderboardRank(int rank);
+
+  /// Badge on the signed-in player's own Leaderboard row (Player Standing).
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get leaderboardYouBadge;
+
+  /// Guest banner on the Leaderboard that opens the login screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to appear in the ranking'**
+  String get leaderboardGuestCallToAction;
+
+  /// Notice above a cached Leaderboard shown because the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Data not up to date'**
+  String get leaderboardStaleNotice;
 }
 
 class _AppLocalizationsDelegate

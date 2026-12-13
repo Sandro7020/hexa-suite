@@ -1,0 +1,7 @@
+{
+  "statusCode": 401,
+  "code": "UNAUTHORIZED",
+  "message": "Access token expired",
+  "timestamp": "2026-12-12T11:00:00.000Z",
+  "path": "/api/v1/leaderboard"
+}

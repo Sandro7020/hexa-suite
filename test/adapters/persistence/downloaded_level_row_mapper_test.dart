@@ -10,7 +10,7 @@ void main() {
 
     test('should_declare_schema_v4_tables_when_checked', () {
       // Given / When / Then — v4 adds the Downloaded Level cache (ADR-0013)
-      expect(PersistenceSchema.databaseVersion, equals(4));
+      expect(PersistenceSchema.databaseVersion, greaterThanOrEqualTo(4));
       expect(DownloadedLevelsTable.tableName, equals('downloaded_levels'));
       expect(LevelCatalogSyncTable.tableName, equals('level_catalog_sync'));
     });

@@ -1,0 +1,9 @@
+{
+  "gameId": "hexa_fit",
+  "levelNumber": 1,
+  "totalEntries": 1,
+  "entries": [
+    { "rank": 1, "userId": "550e8400-e29b-41d4-a716-446655440004", "username": "maria", "score": 450, "achievedAt": "2026-12-02T08:30:00.000Z" }
+  ],
+  "currentPlayer": null
+}
