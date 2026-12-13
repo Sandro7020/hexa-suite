@@ -4,7 +4,7 @@
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.14%2B-0175C2?logo=dart&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Architecture-Clean%20%2B%20MVVM-blueviolet)
-![Tests](https://img.shields.io/badge/Tests-1070%20across%20126%20suites-success)
+![Tests](https://img.shields.io/badge/Tests-1084%20across%20127%20suites-success)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 **HexaBlock Suite** is a multi-variant hexagonal puzzle game client built with **Flutter**, **Dart 3.14+**, **Riverpod 3**, and **SQLite**, designed around a single pure-Dart, variant-agnostic generic engine. Instead of shipping three duplicated apps, **Hexa Lines**, **Hexa Fit**, and **Hexa Merge** are three concrete instantiations of the exact same `GameEngine<TCell, TMove, TState>`, `HexBoard<TCell>`, use cases, `GameViewModel`, persistence pipeline, and shared Flutter screen shell.
@@ -17,11 +17,9 @@ Semester project for **Software Development (UCAB · NRC 15671 · 2026)**. This 
 
 ## Demo / Screenshots
 
-> *Placeholder: Gameplay and UI screenshots (Title & Home Screen, Hexa Lines, Hexa Fit Level List & Play, and Hexa Merge) will be added under `docs/screenshots/`.*
-
-| Home & Variant Selector | Hexa Lines | Hexa Fit (Levels & Play) | Hexa Merge |
-| :---: | :---: | :---: | :---: |
-| *Pending screenshot* | *Pending screenshot* | *Pending screenshot* | *Pending screenshot* |
+| Title Screen | Home & Variant Selector | Hexa Lines | Hexa Fit | Hexa Merge |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Title Screen](docs/screenshots/title-screen.png) | ![Home & Variant Selector](docs/screenshots/main-menu-screen.png) | ![Hexa Lines](docs/screenshots/hexa-lines-screen.png) | ![Hexa Fit](docs/screenshots/hexa-fit-screen.png) | ![Hexa Merge](docs/screenshots/hexa-merge-screen.png) |
 
 ---
 
@@ -63,6 +61,7 @@ Semester project for **Software Development (UCAB · NRC 15671 · 2026)**. This 
 | 💾 **Offline-First SQLite v5 & Session Resume** | Local WAL-mode SQLite persistence for monotonic `Progress`, per-level `LevelRecord`s, device `AppPreferences`, resumable endless `SavedSession`s, and the last fetched **Leaderboard** per Profile (with volatile in-memory fallback on Web). | [`AppDatabase`](lib/infrastructure/persistence/app_database.dart) · [`SessionStateCodecRegistry`](lib/adapters/persistence/session_state_codec_registry.dart) |
 | 👤 **JWT Auth, Guest Mode & Profile Isolation** | Full guest play without an account; optional register/login/logout (`POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`), startup session restoration, and strict SQLite `profile_id` isolation (`'guest'` vs `account.id`). | [`lib/application/auth/`](lib/application/auth/) · [`LoginScreen`](lib/infrastructure/ui/auth/login_screen.dart) |
 | ☁️ **Monotonic Cloud Progress Sync** | Reactive, coalesced cloud sync (`GET /api/v1/progress`, `PUT /api/v1/progress/{gameId}`) triggered non-blockingly on login, register, game end, startup, foreground resume, connectivity regain, and manual sync. | [`SyncCoordinator`](lib/application/sync/sync_coordinator.dart) · [`SyncProgressUseCase`](lib/application/use_cases/sync_progress_use_case.dart) |
+| 🏆 **Global Leaderboard & Offline Cache** | Per-variant (and per-level for level modes) top-50 rankings (`GET /api/v1/leaderboard`) with rank tiers, highlighted/pinned Player Standing, Guest CTA, expired-session guest fallback (`GuestFallbackUseCaseDecorator`), and SQLite v5 offline stale cache. | [`GetLeaderboardUseCase`](lib/application/use_cases/get_leaderboard_use_case.dart) · [`LeaderboardScreen`](lib/infrastructure/ui/leaderboard/leaderboard_screen.dart) |
 | 🔊 **Procedural Offline Audio (15 WAV SFX)** | Deterministically synthesized `.wav` sound effects with zero third-party audio assets, microtask-coalesced event playback via `AudioGameObserver`, and volume/mute persistence. | [`tool/generate_audio_assets.py`](tool/generate_audio_assets.py) · [`AudioplayersAudioService`](lib/infrastructure/audio/audioplayers_audio_service.dart) |
 | 🌐 **Live EN/ES i18n & Material 3 Themes** | English and Spanish ARB localizations plus Light, Dark, and System forest-green/mint themes, hot-switchable from Settings with zero hardcoded UI strings. | [`lib/l10n/`](lib/l10n/) · [`AppTheme`](lib/infrastructure/ui/theme/app_theme.dart) |
 
@@ -76,7 +75,7 @@ All three variants share the same pointy-top axial hexagonal coordinate system (
 |---|---|---|---|
 | **Cell type (`TCell`)** | `HexColor` | `PieceId` | `Tile` (`IMergeable<Tile>`) |
 | **Board shape** | Regular hexagon, radius 4 (61 cells) | Arbitrary `CustomShape` per level | Regular hexagon, radius 2 (19 cells) |
-| **Move (`TMove`)** | `PlacePiece` (drag from 3-slot tray) | `FitMove` (place / remove / rotate 60°) | `Slide` (6 axial directions) |
+| **Move (`TMove`)** | `LinesMove` (`PlacePiece` \| `RotatePiece`, 60° rotatable 3-slot tray) | `FitMove` (place / remove / rotate 60°) | `Slide` (6 axial directions) |
 | **Resolution rule** | Clear complete lines on all 3 axes (`q`, `r`, `s`) | None (exact full-board coverage check) | Slide & leading-edge-first single merge + random tile spawn (`2`/`4`) |
 | **Piece source** | `RandomPieceSource` (seeded, 3-slot tray) | Fixed `Piece Pool` per level JSON | Deterministic seeded spawn (`80%` `2`, `20%` `4`) |
 | **End condition** | Loss when no tray piece fits | Victory when 100% of shape is covered (no loss) | Victory on target tile (`2048`) / Loss when no slide changes the board |
@@ -168,14 +167,14 @@ HexaBlock Suite follows **4-layer Clean Architecture** with **Flutter-free MVVM*
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-> *Placeholder: Dedicated Clean Architecture concentric layers diagram (`docs/diagrams/clean-architecture-diagram.svg` + editable `.drawio` source) will be embedded here once finalized.*
+> See the full concentric 4-layer diagram with port/adapter boundaries and the Dependency Rule legend in [Clean Architecture Layers Diagram](#clean-architecture-layers-diagram) (editable source: [`docs/diagrams/clean-architecture/clean-architecture-diagram.drawio`](docs/diagrams/clean-architecture/clean-architecture-diagram.drawio) · architecture reference: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)).
 
 | Layer | Directory | Responsibilities | Forbidden Imports (CI-Enforced) |
 |---|---|---|---|
 | **Domain** | [`lib/domain/`](lib/domain/) | Generic hexagonal topology (`Coord`, `HexTopology`, `Board<TCell>`, `Piece<TCell>`), `GameEngine`, optional capability decorators (`UndoableEngine`, `TimedEngine`), `Progress`, and the 3 variant packages (`hexa_lines`, `hexa_fit`, `hexa_merge`). | Everything outside `dart:core`, `dart:collection`, `dart:math`, and `lib/domain/`. Zero `Random()` or `DateTime.now()` ([`ADR-0002`](docs/adr/0002-domain-purity.md)). |
 | **Application** | [`lib/application/`](lib/application/) | Variant-agnostic use cases (`StartGameUseCase`, `SubmitMoveUseCase`, `UndoMoveUseCase`, `RedoMoveUseCase`, `RecordGameResultUseCase`, `SyncProgressUseCase`, auth/preferences/levels), outbound ports (`I*`), `AudioGameObserver`, `SyncCoordinator`, and library-free AOP decorators. | `package:flutter`, `flutter_riverpod`, `adapters/`, `infrastructure/`, and third-party I/O packages (`sqflite`, `http`, `audioplayers`). |
-| **Adapters** | [`lib/adapters/`](lib/adapters/) | Pure-Dart ViewModels (`GameViewModel`, `HomeViewModel`, `LevelListViewModel`, `SettingsViewModel`, `AuthViewModel`, `LoginViewModel`, `RegisterViewModel`), variant `IVariantPresenter`s, SQLite row mappers, JSON session codecs, level mappers, network DTOs, and sound event mappers. | `package:flutter`, `flutter_riverpod`, `dart:ui`, `infrastructure/`, and external drivers ([`ADR-0003`](docs/adr/0003-presentation-mvvm.md)). |
-| **Infrastructure** | [`lib/infrastructure/`](lib/infrastructure/) | Flutter screens (`TitleScreen`, `HomeScreen`, `LevelListScreen`, `GameScreen`, `SettingsScreen`, `LoginScreen`, `RegisterScreen`), custom `HexBoardWidget`, variant UI adapters, `AppDatabase` (SQLite), `Http*ApiClient`, `AudioplayersAudioService`, and composition root [`providers.dart`](lib/infrastructure/di/providers.dart). | Business/game rules (all rules stay in `domain/` and `application/`). |
+| **Adapters** | [`lib/adapters/`](lib/adapters/) | Pure-Dart ViewModels (`GameViewModel`, `HomeViewModel`, `LevelListViewModel`, `LeaderboardViewModel`, `SettingsViewModel`, `AuthViewModel`, `LoginViewModel`, `RegisterViewModel`), variant `IVariantPresenter`s, SQLite row mappers, JSON session codecs, level mappers, network DTOs, and sound event mappers. | `package:flutter`, `flutter_riverpod`, `dart:ui`, `infrastructure/`, and external drivers ([`ADR-0003`](docs/adr/0003-presentation-mvvm.md)). |
+| **Infrastructure** | [`lib/infrastructure/`](lib/infrastructure/) | Flutter screens (`TitleScreen`, `HomeScreen`, `LevelListScreen`, `GameScreen`, `LeaderboardScreen`, `SettingsScreen`, `LoginScreen`, `RegisterScreen`), custom `HexBoardWidget`, variant UI adapters, `AppDatabase` (SQLite), `Http*ApiClient`, `AudioplayersAudioService`, and composition root [`providers.dart`](lib/infrastructure/di/providers.dart). | Business/game rules (all rules stay in `domain/` and `application/`). |
 
 **MVVM & Domain Events in Practice:** All ViewModels in `lib/adapters/presentation/` are pure Dart and expose immutable view states (`GameViewState`, `HomeViewState`, `AuthViewState`, `SettingsViewState`, …). Thin Riverpod `Notifier`s in [`lib/infrastructure/di/providers.dart`](lib/infrastructure/di/providers.dart) forward state changes to Flutter screens. During a turn, `GameEngine` publishes typed `IDomainEvent`s (`MovePlayed`, `LineCleared`, `TileMerged`, `Victory`, `GameOver`) to `IGameObserver`s such as `AudioGameObserver` without knowing Flutter exists.
 
@@ -225,7 +224,7 @@ Bounded type parameters are introduced **only** where an algorithm genuinely dep
 
 ```dart
 // Each variant instantiates the exact same generic engine via its Abstract Factory:
-HexaLinesFactory extends IGameVariantFactory<HexColor, PlacePiece, LinesState>
+HexaLinesFactory extends IGameVariantFactory<HexColor, LinesMove,  LinesState>
 HexaFitFactory   extends IGameVariantFactory<PieceId,  FitMove,    FitState>
 HexaMergeFactory extends IGameVariantFactory<Tile,     Slide,      MergeState<Tile>>
 ```
@@ -248,37 +247,43 @@ Board math lives once in [`HexTopology`](lib/domain/topology/hex_topology.dart) 
 
 Shows the generic domain engine, template parameters, variant instantiations, application use cases, adapters, and design pattern roles across layers:
 
-![HexaBlock Suite Class Diagram](docs/diagrams/class-diagram.svg)
+![HexaBlock Suite Class Diagram](docs/diagrams/class/class-diagram.svg)
 
-> Editable sources: [`docs/diagrams/class-diagram.drawio`](docs/diagrams/class-diagram.drawio) · Domain-engine PlantUML reference: [`docs/diagrams/domain-engine-class-diagram.puml`](docs/diagrams/domain-engine-class-diagram.puml).
+> Editable sources: [`docs/diagrams/class/class-diagram.drawio`](docs/diagrams/class/class-diagram.drawio) · Domain-engine PlantUML reference: [`docs/diagrams/class/domain-engine-class-diagram.puml`](docs/diagrams/class/domain-engine-class-diagram.puml).
 
 ### Extensibility Diagram
 
-Highlights the generic engine core in the center, the three concrete variants attached as extensions, and the exact extension seams (`IGameVariantFactory`, `IVariantPresenter`, `ISessionStateCodec`, `ILevelMapper`, `ISoundEventMapper`, `IVariantUiAdapter`) a future variant implements:
+Concise overview showing the closed generic engine core, the open extension seams & registries, and how the three implemented variants (plus any future 4th variant) plug in with zero core edits:
 
-![HexaBlock Suite Extensibility Architecture](docs/diagrams/extensibility-diagram.svg)
+![HexaBlock Suite Extensibility Overview](docs/diagrams/extensibility/extensibility-overview.svg)
 
-> Editable source: [`docs/diagrams/extensibility-diagram.drawio`](docs/diagrams/extensibility-diagram.drawio) · Companion guide: [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
+> Editable source: [`docs/diagrams/extensibility/extensibility-overview.drawio`](docs/diagrams/extensibility/extensibility-overview.drawio).
+>
+> **Detailed version:** A more detailed extensibility diagram (listing every concrete variant class, hook signature, optional capability, and DI registry) is available in [`docs/diagrams/extensibility/`](docs/diagrams/extensibility/) ([`extensibility-diagram.svg`](docs/diagrams/extensibility/extensibility-diagram.svg) / [`extensibility-diagram.drawio`](docs/diagrams/extensibility/extensibility-diagram.drawio)) and embedded in [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md).
 
 ### Level Catalog Sync Diagram
 
 Shows how **Downloaded Level**s flow from the backend into the offline cache and the merged **Level Catalog**: the coordinator and its triggers, the use case behind its logging decorator, the ports, and their adapters in each layer:
 
-![Level Catalog Sync Diagram](docs/diagrams/level-catalog-sync-diagram.svg)
+![Level Catalog Sync Diagram](docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.svg)
 
-> Editable source: [`docs/diagrams/level-catalog-sync-diagram.puml`](docs/diagrams/level-catalog-sync-diagram.puml) · Decision record: [`ADR-0013`](docs/adr/0013-downloaded-levels-merge-and-offline-cache.md).
+> Editable source: [`docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.puml`](docs/diagrams/level-catalog-sync/level-catalog-sync-diagram.puml) · Decision record: [`ADR-0013`](docs/adr/0013-downloaded-levels-merge-and-offline-cache.md).
 
 ### Leaderboard Architecture Diagram
 
 Shows how the generic **Leaderboard** flow spans `application/`, `adapters/`, and `infrastructure/`: the DI-composed AOP decorator stack (`GuestFallbackUseCaseDecorator` → `AuthenticatedUseCaseDecorator` → `GetLeaderboardUseCase`), the per-Profile SQLite v5 cache, `LeaderboardViewModel`, and `LeaderboardScreen`:
 
-![Leaderboard Architecture Diagram](docs/diagrams/leaderboard-diagram.svg)
+![Leaderboard Architecture Diagram](docs/diagrams/leaderboard/leaderboard-diagram.svg)
 
-> Editable source: [`docs/diagrams/leaderboard-diagram.puml`](docs/diagrams/leaderboard-diagram.puml) · Use case: [`UC-017`](docs/use-cases/UC-017-consultar-clasificacion-global.md).
+> Editable source: [`docs/diagrams/leaderboard/leaderboard-diagram.puml`](docs/diagrams/leaderboard/leaderboard-diagram.puml) · Use case: [`UC-017`](docs/use-cases/UC-017-consultar-clasificacion-global.md).
 
 ### Clean Architecture Layers Diagram
 
-> *Placeholder: Concentric 4-layer Clean Architecture diagram (`docs/diagrams/clean-architecture-diagram.svg` + editable `.drawio` source) will be embedded here alongside the dependency rule legend and port/adapter boundaries.*
+Visualizes the four concentric Clean Architecture layers (`domain/`, `application/`, `adapters/`, `infrastructure/`), their main app components, the outbound/inbound ports (interfaces) and adapters across boundaries, and the strict inward Dependency Rule enforced by `tool/check_architecture.py`:
+
+![HexaBlock Suite Clean Architecture Layers](docs/diagrams/clean-architecture/clean-architecture-diagram.svg)
+
+> Editable source: [`docs/diagrams/clean-architecture/clean-architecture-diagram.drawio`](docs/diagrams/clean-architecture/clean-architecture-diagram.drawio) · Full layer & call-flow guide: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ---
 
@@ -445,7 +450,7 @@ Level-based variants share one JSON schema in [`assets/levels/levels.json`](asse
 
 ## Running Tests
 
-The repository maintains **1,070 automated tests across 126 test suites**, following the mandatory hybrid layered strategy documented in [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) ([`ADR-0004`](docs/adr/0004-testing-strategy.md)):
+The repository maintains **1,084 automated tests across 127 test suites**, following the mandatory hybrid layered strategy documented in [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) ([`ADR-0004`](docs/adr/0004-testing-strategy.md)):
 
 | Suite Directory | Runner | Files | Tests | Focus & Doubles |
 |---|---|---:|---:|---|
@@ -455,7 +460,7 @@ The repository maintains **1,070 automated tests across 126 test suites**, follo
 | [`test/integration/`](test/integration/) | `dart test` | 7 | 78 | In-memory end-to-end persistence/profile isolation round-trips, full solution replay of all 15 bundled Hexa Fit JSON levels, and downloaded **Level Catalog** sync outcomes (merge, `304`, `200 []`, failures, skipped/unreadable levels, gaps, restart). |
 | [`test/contracts/`](test/contracts/) | `dart test` | 5 | 54 | Client–backend JSON/HTTP contract fixture tests for `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/logout`, `/api/v1/progress`, `/api/v1/progress/{gameId}`, `/api/v1/levels?gameId=`, and `/api/v1/leaderboard` (including `levelNumber` mapping, `ETag` / `304`, `currentPlayer`, and error envelopes). |
 | [`test/infrastructure/`](test/infrastructure/) | `flutter test` | 10 | 27 | DI provider wiring (`API_BASE_URL` switching, connectivity monitor per platform, in-memory profile/cache stores, sync logging), `ConnectivityPlusMonitor` transitions, and `DeveloperLogger`. |
-| [`test/widget/`](test/widget/) | `flutter test` | 35 | 283 | Screen rendering, drag/drop & slide interactions, audio cues, auth flows, progress and level sync triggers, downloaded levels, global **Leaderboard** (tabs, level selector, guest banner/registration, expired-session fallback, offline cache), and navigation using `ProviderScope` overrides + thin Widget Robots. |
+| [`test/widget/`](test/widget/) | `flutter test` | 36 | 297 | Screen rendering, drag/drop & slide interactions, streak animations, audio cues, auth flows, progress and level sync triggers, downloaded levels, global **Leaderboard** (tabs, rank tiers, level selector, guest banner/registration, expired-session fallback, offline cache), and navigation using `ProviderScope` overrides + thin Widget Robots. |
 
 ### Testing Conventions
 
@@ -514,12 +519,12 @@ Two GitHub Actions workflows automate quality enforcement and Android delivery:
   test-widget         (flutter test test/widget test/infrastructure)
           │
           ▼  (conditional on Flutter/Android/i18n changes on develop PRs; always on main)
-  build-android       (flutter build apk --split-per-abi + artifact upload)
+  build-android       (flutter build apk --split-per-abi [--dart-define=API_BASE_URL] + artifact upload)
           │
           ▼
   ci-gate             (single required status check aggregating all jobs)
   ```
-- **Release ([`.github/workflows/release.yml`](.github/workflows/release.yml))** — triggers on `main` pushes, `v*.*.*` tags, or manual dispatch: re-runs all verification checks, builds split-per-ABI release APKs, generates `SHA256SUMS.txt`, and publishes a GitHub Release automatically.
+- **Release ([`.github/workflows/release.yml`](.github/workflows/release.yml))** — triggers on `main` pushes, `v*.*.*` tags, or manual dispatch: re-runs all verification checks, builds split-per-ABI release APKs (injecting `--dart-define=API_BASE_URL` when configured as a repository variable), generates `SHA256SUMS.txt`, and publishes a GitHub Release automatically.
 
 ---
 
@@ -556,7 +561,7 @@ AI assistance is transparently documented in [`AI_USAGE.md`](AI_USAGE.md) in com
 
 - **Chronological audit trail:** **37 detailed entries** covering every significant architectural interview, specification, TDD implementation, performance diagnosis, UI redesign, test refactor, and code review — recording the task, paraphrased prompts, tangible outputs, team modifications, and lessons learned.
 - **Tools & models used:** **Antigravity** (Gemini), **Claude Code** (Claude), and **OpenCode** (DeepSeek), used for structured design interviews (`/grill-me`), ADR drafting, TDD implementation, and two-axis code reviews (standards + spec compliance).
-- **Human ownership & quality gates:** Architectural decisions (`ADR-0001`–`ADR-0013`), domain modeling (`GLOSSARY.md`), and bounded-generic boundaries are reviewed and owned by the team. Every AI-assisted change must pass `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and all **1,070 automated tests** before merging.
+- **Human ownership & quality gates:** Architectural decisions (`ADR-0001`–`ADR-0013`), domain modeling (`GLOSSARY.md`), and bounded-generic boundaries are reviewed and owned by the team. Every AI-assisted change must pass `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and all **1,084 automated tests** before merging.
 
 ---
 
@@ -604,7 +609,7 @@ lib/
 │   ├── engine/               #   GameEngine, IGameRules, IScoringPolicy, Phases, Events, Capabilities,
 │   │                         #   SeededRandom, Progress, IGameVariantFactory, GameEngineAssembler, Registry
 │   └── variants/             #   Self-contained variant packages:
-│       ├── hexa_lines/       #     HexColor, PlacePiece, LinesState, HexaLinesRules, HexaLinesFactory
+│       ├── hexa_lines/       #     HexColor, LinesMove (PlacePiece | RotatePiece), LinesState, HexaLinesRules, HexaLinesFactory
 │       ├── hexa_fit/         #     PieceId, FitMove, FitState, HexaFitRules, FitParStarRule, HexaFitFactory
 │       └── hexa_merge/       #     Tile (IMergeable), Slide, MergeState<TCell>, HexaMergeRules, HexaMergeFactory
 ├── application/              # Layer 2 — Generic Use Cases, Ports, AOP Decorators & Sync
@@ -649,7 +654,7 @@ test/
 ├── integration/              #  7 suites ( 78 tests) — in-memory persistence, 15 Fit JSON levels, level catalog sync
 ├── contracts/                #  5 suites ( 54 tests) — REST/JWT, levels, leaderboard & gameId JSON contract fixtures
 ├── infrastructure/           # 10 suites ( 27 tests) — DI wiring, connectivity monitor & logger
-└── widget/                   # 35 suites (283 tests) — Flutter screens, gestures, auth, leaderboard, sync & navigation
+└── widget/                   # 36 suites (297 tests) — Flutter screens, gestures, animations, auth, leaderboard, sync & navigation
 
 assets/
 ├── levels/levels.json        # Single per-gameId level catalog (15 validated Hexa Fit levels)
@@ -666,6 +671,7 @@ tool/                         # check_architecture.py · generate_audio_assets.p
 
 | Document | Contents |
 |---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Code-audited frontend architecture guide: 4-layer class inventory, backend HTTP/JWT & AOP contracts, end-to-end call flows, design patterns, and quick file index |
 | [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md) | Step-by-step guide and verification checklist for adding a 4th/5th variant without touching the engine |
 | [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) | Mandatory hybrid layered testing methodology, naming rules, doubles policy, and templates |
 | [`docs/adr/README.md`](docs/adr/README.md) | Index of Architecture Decision Records (`ADR-0001` through `ADR-0013`) |

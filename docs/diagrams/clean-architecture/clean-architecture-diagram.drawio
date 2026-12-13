@@ -1,0 +1,234 @@
+<mxfile host="app.diagrams.net" agent="HexaBlockSuite-CleanArchitectureDiagram-Generator">
+  <diagram id="hexablock-clean-architecture-diagram" name="HexaBlock Suite — Clean Architecture Layers">
+    <mxGraphModel dx="2600" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="2404" pageHeight="1466" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- ==================== HEADER: TITLE & LEGEND ==================== -->
+        <mxCell id="title_banner" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;spacingLeft=18;spacingTop=12;spacingRight=16;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:21px;font-weight:bold;color:#111827;&quot;&gt;HexaBlock Suite — Clean Architecture Layers (§4.2)&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:13px;color:#4B5563;&quot;&gt;4 Concentric Layers · Strict Inward Dependency Rule · Ports &amp;amp; Adapters (Dependency Inversion)&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:11px;color:#1F2937;&quot;&gt;&lt;b&gt;Dependency Rule:&lt;/b&gt; Every source-code arrow points strictly toward the &lt;b&gt;Domain&lt;/b&gt; center (CI-enforced by &lt;code&gt;tool/check_architecture.py&lt;/code&gt;).&lt;br&gt;&lt;b&gt;Scope:&lt;/b&gt; Highlights main application components, outbound/inbound ports (interfaces), adapters, and cross-layer interactions.&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="136" width="1180" x="40" y="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend_box" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=14;spacingTop=8;spacingRight=14;fillColor=#FFFFFF;strokeColor=#94A3B8;strokeWidth=1.5;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#111827;" value="Legend — Concentric Layers, Colors &amp; Dependency Inversion (DIP)" vertex="1">
+          <mxGeometry height="136" width="1120" x="1244" y="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_domain" parent="legend_box" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#FFF8DC;strokeColor=#D4A017;strokeWidth=2.2;spacingLeft=10;spacingRight=8;fontFamily=Helvetica;fontSize=10.5;fontColor=#111827;" value="&lt;b&gt;1. Domain&lt;/b&gt; (&lt;code&gt;lib/domain/&lt;/code&gt;) — Pure Dart" vertex="1">
+          <mxGeometry height="36" width="290" x="14" y="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_app" parent="legend_box" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#F3E8FF;strokeColor=#7B2CBF;strokeWidth=2.2;spacingLeft=10;spacingRight=8;fontFamily=Helvetica;fontSize=10.5;fontColor=#111827;" value="&lt;b&gt;2. Application&lt;/b&gt; (&lt;code&gt;lib/application/&lt;/code&gt;) — Pure Dart" vertex="1">
+          <mxGeometry height="36" width="290" x="14" y="84" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_adapters" parent="legend_box" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2.2;spacingLeft=10;spacingRight=8;fontFamily=Helvetica;fontSize=10.5;fontColor=#111827;" value="&lt;b&gt;3. Interface Adapters&lt;/b&gt; (&lt;code&gt;lib/adapters/&lt;/code&gt;) — Pure Dart" vertex="1">
+          <mxGeometry height="36" width="320" x="318" y="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_infra" parent="legend_box" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#E8F1FA;strokeColor=#1E6FB8;strokeWidth=2.2;spacingLeft=10;spacingRight=8;fontFamily=Helvetica;fontSize=10.5;fontColor=#111827;" value="&lt;b&gt;4. Infrastructure&lt;/b&gt; (&lt;code&gt;lib/infrastructure/&lt;/code&gt;) — Drivers &amp;amp; UI" vertex="1">
+          <mxGeometry height="36" width="320" x="318" y="84" as="geometry" />
+        </mxCell>
+
+        <mxCell id="leg_arrows" parent="legend_box" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.2;spacingLeft=12;spacingRight=10;fontFamily=Helvetica;fontSize=10.5;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.58;&quot;&gt;&lt;b&gt;━━▶&lt;/b&gt;&amp;nbsp; Direct inward dependency / calls (Dependency Rule)&lt;br&gt;&lt;b&gt;╌╌▷&lt;/b&gt;&amp;nbsp; &lt;i&gt;«implements»&lt;/i&gt; inner Port (Dependency Inversion — DIP)&lt;br&gt;&lt;span style=&quot;color:#475569;&quot;&gt;&lt;b&gt;DIP Boundary:&lt;/b&gt; Use Case ──▶ «port» ◁╌╌ Adapter / Driver&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="82" width="452" x="654" y="38" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RING 4: INFRASTRUCTURE (OUTERMOST) ==================== -->
+        <mxCell id="ring_infra" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=18;spacingTop=10;spacingRight=18;fillColor=#E8F1FA;strokeColor=#1E6FB8;strokeWidth=2.8;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#1E40AF;" value="4. INFRASTRUCTURE — Frameworks, Drivers, Flutter UI &amp; Composition Root (lib/infrastructure/)" vertex="1">
+          <mxGeometry height="1250" width="2324" x="40" y="180" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 4 Top: Flutter UI & Composition Root -->
+        <mxCell id="infra_ui" parent="ring_infra" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=14;spacingTop=9;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12.5px;font-weight:bold;color:#1E40AF;&quot;&gt;Flutter UI &amp;amp; Riverpod Notifiers&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#DBEAFE;color:#1E40AF;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;DRIVING FRAMEWORK&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• Thin screens: &lt;b&gt;TitleScreen&lt;/b&gt; · &lt;b&gt;HomeScreen&lt;/b&gt; · &lt;b&gt;LevelListScreen&lt;/b&gt; · &lt;b&gt;GameScreen&lt;/b&gt; · &lt;b&gt;LeaderboardScreen&lt;/b&gt; · &lt;b&gt;SettingsScreen&lt;/b&gt; · &lt;b&gt;Login / RegisterScreen&lt;/b&gt;&lt;br&gt;• Custom &lt;b&gt;HexBoardWidget&lt;/b&gt; · Variant adapters (&lt;b&gt;IVariantUiAdapter&lt;/b&gt; + &lt;b&gt;VariantUiRegistry&lt;/b&gt;) · EN/ES l10n (&lt;b&gt;AppLocalizations&lt;/b&gt;)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="1040" x="296" y="42" as="geometry" />
+        </mxCell>
+
+        <mxCell id="infra_di" parent="ring_infra" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=14;spacingTop=9;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12.5px;font-weight:bold;color:#1E40AF;&quot;&gt;Composition Root (Riverpod DI)&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#DBEAFE;color:#1E40AF;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;providers.dart&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• Binds concrete drivers to every port · Registers 5 Open/Closed registries&lt;br&gt;• Composes AOP decorator stacks · Binds &lt;b&gt;MainApp&lt;/b&gt; lifecycle triggers&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="664" x="1364" y="42" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 4 Left: Local Persistence & Asset Drivers -->
+        <mxCell id="infra_sqlite" parent="ring_infra" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=12;spacingTop=10;spacingRight=12;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.5;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;SQLite v5 Persistence&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/infrastructure/persistence/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;AppDatabase&lt;/b&gt; (SQLite v5 WAL)&lt;br&gt;• &lt;b&gt;SqliteProgressRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;SqliteSavedSessionRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;SqliteAuthSessionRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;SqlitePreferencesRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;SqliteDownloadedLevelStore&lt;/b&gt;&lt;br&gt;• &lt;b&gt;SqliteLeaderboardCacheRepo&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;i style=&quot;color:#475569;&quot;&gt;Web fallback: volatile InMemory* repositories&lt;/i&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="380" width="236" x="16" y="260" as="geometry" />
+        </mxCell>
+
+        <mxCell id="infra_assets" parent="ring_infra" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=12;spacingTop=10;spacingRight=12;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.48;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;Bundled Asset Driver&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/infrastructure/levels/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;BundledLevelDocumentSource&lt;/b&gt;&lt;br&gt;• Reads &lt;code&gt;assets/levels/levels.json&lt;/code&gt; (15+ validated Hexa Fit levels)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="236" x="16" y="676" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 4 Right: HTTP & Connectivity Drivers -->
+        <mxCell id="infra_http" parent="ring_infra" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=12;spacingTop=10;spacingRight=12;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.5;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;REST HTTP Drivers&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/infrastructure/network/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;HttpAuthApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;HttpProgressSyncApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;HttpLevelCatalogApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;HttpLeaderboardApiClient&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;color:#475569;&quot;&gt;Talks to &lt;b&gt;NestJS API&lt;/b&gt; (HTTPS / JWT / ETag).&lt;br&gt;&lt;i&gt;Offline fallback: Unconfigured*ApiClient stubs.&lt;/i&gt;&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="380" width="236" x="2072" y="260" as="geometry" />
+        </mxCell>
+
+        <mxCell id="infra_conn" parent="ring_infra" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=12;spacingTop=10;spacingRight=12;spacingBottom=10;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.48;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;Connectivity Driver&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/infrastructure/network/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;ConnectivityPlusMonitor&lt;/b&gt;&lt;br&gt;• Streams online/offline transitions (&lt;code&gt;connectivity_plus&lt;/code&gt;)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="236" x="2072" y="676" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 4 Bottom: Audio & System Drivers -->
+        <mxCell id="infra_audio" parent="ring_infra" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=14;spacingTop=9;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;Audio Platform Driver&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/infrastructure/audio/&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;AudioplayersAudioService&lt;/b&gt; (asset-keyed LRU SFX pool · &lt;b&gt;SoundAssetRegistry&lt;/b&gt; · bundled &lt;code&gt;.wav&lt;/code&gt; cues)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="660" x="620" y="1142" as="geometry" />
+        </mxCell>
+
+        <mxCell id="infra_sys" parent="ring_infra" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#1E6FB8;strokeWidth=2.0;spacingLeft=14;spacingTop=9;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#1E40AF;&quot;&gt;System &amp;amp; Logging Drivers&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/infrastructure/system/ &amp;amp; logging/&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;StopwatchClock&lt;/b&gt; (&lt;code&gt;IClock&lt;/code&gt;) · &lt;b&gt;SystemSeedGenerator&lt;/b&gt; (&lt;code&gt;ISeedGenerator&lt;/code&gt;) · &lt;b&gt;DeveloperLogger&lt;/b&gt; (&lt;code&gt;ILogger&lt;/code&gt;)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="660" x="1320" y="1142" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RING 3: INTERFACE ADAPTERS (PURE DART) ==================== -->
+        <mxCell id="ring_adapters" parent="ring_infra" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=18;spacingTop=10;spacingRight=18;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=2.8;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#065F46;" value="3. INTERFACE ADAPTERS — Pure-Dart ViewModels, Presenters, Mappers &amp; Codecs (lib/adapters/ — Zero Flutter/DB/HTTP)" vertex="1">
+          <mxGeometry height="914" width="1732" x="296" y="184" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 3 Top: ViewModels & Presenters -->
+        <mxCell id="ad_vm" parent="ring_adapters" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2.0;spacingLeft=14;spacingTop=9;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#065F46;&quot;&gt;Pure-Dart MVVM ViewModels &amp;amp; Variant Presenters&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;background-color:#D1FAE5;color:#065F46;font-size:9px;font-weight:bold;padding:1px 6px;border-radius:3px;&quot;&gt;INBOUND ADAPTERS&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;GameViewModel&lt;/b&gt; · &lt;b&gt;HomeViewModel&lt;/b&gt; · &lt;b&gt;LevelListViewModel&lt;/b&gt; · &lt;b&gt;LeaderboardViewModel&lt;/b&gt; · &lt;b&gt;Auth / Login / RegisterViewModel&lt;/b&gt; · &lt;b&gt;SettingsViewModel&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IVariantPresenter&amp;lt;TState, TBoardView&amp;gt;&lt;/b&gt; (&lt;b&gt;HexaLines&lt;/b&gt; / &lt;b&gt;HexaFit&lt;/b&gt; / &lt;b&gt;HexaMerge&lt;/b&gt; Presenters → immutable ViewStates)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="92" width="1000" x="366" y="38" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 3 Left: Persistence & Level Catalog Adapters -->
+        <mxCell id="ad_pers" parent="ring_adapters" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2.0;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#065F46;&quot;&gt;Persistence Adapters&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/adapters/persistence/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;ProfileScopedProgressRepo&lt;/b&gt;&lt;br&gt;• &lt;b&gt;PersistenceSchema&lt;/b&gt; (v5)&lt;br&gt;• Row Mappers (&lt;b&gt;Progress&lt;/b&gt;, &lt;b&gt;AuthSession&lt;/b&gt;, &lt;b&gt;DownloadedLevel&lt;/b&gt;, &lt;b&gt;LeaderboardCache&lt;/b&gt;, &lt;b&gt;Preferences&lt;/b&gt;)&lt;br&gt;• &lt;b&gt;SavedSessionMapper&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ISessionStateCodec&lt;/b&gt; (&lt;b&gt;Lines&lt;/b&gt; / &lt;b&gt;Merge&lt;/b&gt;)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="276" width="236" x="16" y="184" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ad_levels" parent="ring_adapters" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2.0;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#065F46;&quot;&gt;Level Catalog Adapters&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/adapters/levels/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;MergedLevelCatalogRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;CatalogLevelRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ILevelDocumentSource&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ILevelMapper&lt;/b&gt; (&lt;b&gt;HexaFitLevelMapper&lt;/b&gt;)&lt;br&gt;• &lt;b&gt;HexaFitDownloadedLevelMapper&lt;/b&gt;&lt;br&gt;• &lt;b&gt;LevelIdCodec&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="276" width="236" x="16" y="476" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 3 Right: Network DTO & Error Mappers (leaves clean horizontal channel below y=534 for ConnectivityPlusMonitor -> IConnectivityMonitor) -->
+        <mxCell id="ad_net" parent="ring_adapters" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2.0;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.48;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#065F46;&quot;&gt;Network DTO &amp;amp; Error Mappers&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/adapters/network/&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;AuthResponseDto&lt;/b&gt; · &lt;b&gt;Login / RegisterRequestDto&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ProgressSyncMapper&lt;/b&gt; · &lt;b&gt;ProgressListResponseDto&lt;/b&gt;&lt;br&gt;• &lt;b&gt;LevelCatalogResponseMapper&lt;/b&gt;&lt;br&gt;• &lt;b&gt;LeaderboardMapper&lt;/b&gt;&lt;br&gt;• &lt;b&gt;AuthApiErrorMapper&lt;/b&gt; · &lt;b&gt;ProgressSyncErrorMapper&lt;/b&gt; · &lt;b&gt;LeaderboardErrorMapper&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="330" width="236" x="1480" y="184" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 3 Bottom: Variant Sound Event Adapters (positioned left-center to leave clean vertical lanes on right for infra_audio & infra_sys) -->
+        <mxCell id="ad_audio" parent="ring_adapters" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#059669;strokeWidth=2.0;spacingLeft=14;spacingTop=9;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#065F46;&quot;&gt;Variant Sound Event Adapters&lt;/span&gt;&amp;nbsp;&amp;nbsp;&lt;span style=&quot;font-size:9.5px;color:#475569;&quot;&gt;lib/adapters/audio/&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;HexaLinesSoundMapper&lt;/b&gt; · &lt;b&gt;HexaFitSoundMapper&lt;/b&gt; · &lt;b&gt;HexaMergeSoundMapper&lt;/b&gt; (variant &lt;code&gt;IDomainEvent&lt;/code&gt; → &lt;code&gt;SoundCue&lt;/code&gt;)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="540" x="280" y="818" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RING 2: APPLICATION (USE CASES & PORTS) ==================== -->
+        <mxCell id="ring_application" parent="ring_adapters" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=18;spacingTop=10;spacingRight=18;fillColor=#F3E8FF;strokeColor=#7B2CBF;strokeWidth=2.8;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#6B21A8;" value="2. APPLICATION — Generic Use Cases, Outbound Ports &amp; AOP Decorators (lib/application/ — Pure Dart)" vertex="1">
+          <mxGeometry height="608" width="1144" x="294" y="170" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 2 Top: Generic Use Cases & AOP -->
+        <mxCell id="app_use_cases" parent="ring_application" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#7B2CBF;strokeWidth=2.0;spacingLeft=14;spacingTop=8;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#6B21A8;&quot;&gt;Generic Use Cases (&lt;code&gt;IUseCase&amp;lt;In, Out&amp;gt;&lt;/code&gt;), Sync Coordinators &amp;amp; AOP Decorators&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;Gameplay &amp;amp; Levels:&lt;/b&gt; StartGame · SubmitMove · Undo/Redo · PersistSession · RecordGameResult · LoadHome · Load/Find/Locate/ListLevels&lt;br&gt;• &lt;b&gt;Auth, Sync &amp;amp; Leaderboard:&lt;/b&gt; Register/Login/Logout/RestoreSession · SyncProgress · SyncLevelCatalog · GetLeaderboard · Preferences&lt;br&gt;• &lt;b&gt;AOP &amp;amp; Coordination:&lt;/b&gt; AuthenticatedUseCaseDecorator · GuestFallbackUseCaseDecorator · PostResultSyncDecorator · SyncCoordinator · LevelCatalogSyncCoordinator&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="844" x="150" y="38" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 2 Left: Storage & Level Catalog Ports -->
+        <mxCell id="app_ports_store" parent="ring_application" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FAF5FF;strokeColor=#7B2CBF;strokeWidth=2.0;dashed=1;dashPattern=6 4;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.48;&quot;&gt;&lt;span style=&quot;font-size:11.5px;font-weight:bold;color:#6B21A8;&quot;&gt;«ports» Storage &amp;amp; Catalog&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10px;color:#1F2937;&quot;&gt;• &lt;b&gt;IProgressRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IProfileProgressStore&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ISavedSessionRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IAuthSessionRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IPreferencesRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ILevelCatalogRepository&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IDownloadedLevelStore&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IDownloadedLevelMapper&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ILeaderboardCacheRepository&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="230" x="16" y="180" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 2 Right: Network & Connectivity Ports -->
+        <mxCell id="app_ports_net" parent="ring_application" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FAF5FF;strokeColor=#7B2CBF;strokeWidth=2.0;dashed=1;dashPattern=6 4;spacingLeft=12;spacingTop=9;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.52;&quot;&gt;&lt;span style=&quot;font-size:11.5px;font-weight:bold;color:#6B21A8;&quot;&gt;«ports» Network &amp;amp; Sync&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;IAuthApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IProgressSyncApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ILevelCatalogApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;ILeaderboardApiClient&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IConnectivityMonitor&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;span style=&quot;font-size:9.8px;color:#475569;&quot;&gt;Shared sealed error contract:&lt;br&gt;&lt;b&gt;AuthSyncException&lt;/b&gt;&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="290" width="230" x="898" y="180" as="geometry" />
+        </mxCell>
+
+        <!-- Ring 2 Bottom: Audio, Observer & Runtime Ports -->
+        <mxCell id="app_ports_sys" parent="ring_application" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FAF5FF;strokeColor=#7B2CBF;strokeWidth=2.0;dashed=1;dashPattern=6 4;spacingLeft=14;spacingTop=8;spacingRight=14;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.45;&quot;&gt;&lt;span style=&quot;font-size:11.5px;font-weight:bold;color:#6B21A8;&quot;&gt;«ports» Audio, Domain Observer &amp;amp; Runtime&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.5px;color:#1F2937;&quot;&gt;• &lt;b&gt;IAudioService&lt;/b&gt; · &lt;b&gt;AudioGameObserver&lt;/b&gt; (&lt;code&gt;IGameObserver&lt;/code&gt;) · &lt;b&gt;ISoundEventMapper&lt;/b&gt; (&lt;b&gt;SoundEventMapperRegistry&lt;/b&gt;) · &lt;b&gt;ISeedGenerator&lt;/b&gt; · &lt;b&gt;ILogger&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="84" width="760" x="192" y="508" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== RING 1: DOMAIN (INNERMOST CORE) ==================== -->
+        <mxCell id="ring_domain" parent="ring_application" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;container=1;collapsible=0;align=left;verticalAlign=top;spacingLeft=16;spacingTop=9;spacingRight=16;fillColor=#FFF8DC;strokeColor=#D4A017;strokeWidth=3.0;fontFamily=Helvetica;fontSize=13;fontStyle=1;fontColor=#92400E;" value="1. DOMAIN — Generic Engine, Hex Topology &amp; Variants (lib/domain/ — 100% Pure Dart)" vertex="1">
+          <mxGeometry height="290" width="580" x="282" y="180" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dom_engine" parent="ring_domain" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#D4A017;strokeWidth=2.0;spacingLeft=12;spacingTop=8;spacingRight=12;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:12px;font-weight:bold;color:#92400E;&quot;&gt;Generic Hexagonal Engine &amp;amp; Entities&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.3px;color:#1F2937;&quot;&gt;• &lt;b&gt;GameEngine&amp;lt;TCell, TMove, TState&amp;gt;&lt;/b&gt; · &lt;b&gt;HexBoard&amp;lt;TCell&amp;gt;&lt;/b&gt; · &lt;b&gt;HexTopology&lt;/b&gt; · &lt;b&gt;Piece&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IGamePhase&lt;/b&gt; (5 states) · &lt;b&gt;UndoableEngine&lt;/b&gt; (&lt;code&gt;IUndoable&lt;/code&gt;) · &lt;b&gt;TimedEngine&lt;/b&gt; (&lt;code&gt;ITimed&lt;/code&gt;)&lt;br&gt;• &lt;b&gt;SeededRandom&lt;/b&gt; · &lt;b&gt;EventPublisher&lt;/b&gt; (&lt;code&gt;IGameObserver&lt;/code&gt;) · &lt;b&gt;Progress&lt;/b&gt; · &lt;b&gt;GameVariantRegistry&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="106" width="548" x="16" y="38" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dom_contracts" parent="ring_domain" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFDF5;strokeColor=#D4A017;strokeWidth=2.0;dashed=1;dashPattern=6 4;spacingLeft=12;spacingTop=8;spacingRight=10;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:11.5px;font-weight:bold;color:#92400E;&quot;&gt;«ports» Domain Contracts&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.3px;color:#1F2937;&quot;&gt;• &lt;b&gt;IGameVariantFactory&lt;/b&gt; · &lt;b&gt;IGameRules&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IScoringPolicy&lt;/b&gt; · &lt;b&gt;IPieceSource&lt;/b&gt;&lt;br&gt;• &lt;b&gt;IProgressModel&lt;/b&gt; · &lt;b&gt;IMergeable&amp;lt;T&amp;gt;&lt;/b&gt; · &lt;b&gt;IClock&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="114" width="320" x="16" y="162" as="geometry" />
+        </mxCell>
+
+        <mxCell id="dom_variants" parent="ring_domain" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fillColor=#FFFFFF;strokeColor=#D4A017;strokeWidth=2.0;spacingLeft=12;spacingTop=8;spacingRight=10;spacingBottom=8;fontFamily=Helvetica;fontSize=11;fontColor=#1F2937;" value="&lt;div style=&quot;text-align:left;line-height:1.42;&quot;&gt;&lt;span style=&quot;font-size:11.5px;font-weight:bold;color:#92400E;&quot;&gt;3 Pluggable Variants&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:10.3px;color:#1F2937;&quot;&gt;• &lt;b&gt;Hexa Lines&lt;/b&gt; (Endless)&lt;br&gt;• &lt;b&gt;Hexa Fit&lt;/b&gt; (15+ Levels)&lt;br&gt;• &lt;b&gt;Hexa Merge&lt;/b&gt; (Endless)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="114" width="208" x="356" y="162" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== INWARD DEPENDENCY ARROWS (ALL POINTING TO CENTER) ==================== -->
+
+        <!-- TOP: Infrastructure -> Adapters -> Application -> Domain (North -> South) -->
+        <mxCell id="edge_ui_to_vm" edge="1" parent="1" source="infra_ui" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.2;endArrow=classic;endFill=1;endSize=9;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#E8F1FA;exitX=0.6;exitY=1;exitDx=0;exitDy=0;entryX=0.258;entryY=0;entryDx=0;entryDy=0;" target="ad_vm" value="observes &amp; dispatches">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_di_to_inner" edge="1" parent="1" source="infra_di" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=classic;endFill=1;endSize=9;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#E8F1FA;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.8083;entryY=0;entryDx=0;entryDy=0;" target="ring_adapters" value="wires DI, registries &amp; AOP">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_vm_to_uc" edge="1" parent="1" source="ad_vm" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.2;endArrow=classic;endFill=1;endSize=9;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#065F46;labelBackgroundColor=#ECFDF5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="app_use_cases" value="invokes IUseCase&lt;In, Out&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_uc_to_domain" edge="1" parent="1" source="app_use_cases" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B2CBF;strokeWidth=2.2;endArrow=classic;endFill=1;endSize=9;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#6B21A8;labelBackgroundColor=#F3E8FF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ring_domain" value="orchestrates GameEngine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- LEFT: Persistence & Assets -> Adapters -> Storage Ports -> Domain (West -> East) -->
+        <mxCell id="edge_sqlite_to_pers" edge="1" parent="1" source="infra_sqlite" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#E8F1FA;exitX=1;exitY=0.5789;exitDx=0;exitDy=0;entryX=0;entryY=0.4058;entryDx=0;entryDy=0;" target="ad_pers" value="row mappers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_assets_to_levels" edge="1" parent="1" source="infra_assets" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#E8F1FA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.4384;entryDx=0;entryDy=0;" target="ad_levels" value="«implements»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_pers_to_ports" edge="1" parent="1" source="ad_pers" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#065F46;labelBackgroundColor=#ECFDF5;exitX=1;exitY=0.8116;exitDx=0;exitDy=0;entryX=0;entryY=0.2;entryDx=0;entryDy=0;" target="app_ports_store" value="«implements»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_levels_to_ports" edge="1" parent="1" source="ad_levels" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#065F46;labelBackgroundColor=#ECFDF5;exitX=1;exitY=0.3623;exitDx=0;exitDy=0;entryX=0;entryY=0.7793;entryDx=0;entryDy=0;" target="app_ports_store" value="«implements»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_store_to_domain" edge="1" parent="1" source="app_ports_store" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B2CBF;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#6B21A8;labelBackgroundColor=#F3E8FF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="ring_domain" value="Progress / Levels">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- RIGHT: HTTP & Connectivity -> Network Adapters -> Network Ports -> Domain (East -> West) -->
+        <mxCell id="edge_http_to_net_ad" edge="1" parent="1" source="infra_http" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#E8F1FA;exitX=0;exitY=0.6211;exitDx=0;exitDy=0;entryX=1;entryY=0.3879;entryDx=0;entryDy=0;" target="ad_net" value="DTO mappers">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_net_ad_to_ports" edge="1" parent="1" source="ad_net" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#065F46;labelBackgroundColor=#ECFDF5;exitX=0;exitY=0.7333;exitDx=0;exitDy=0;entryX=1;entryY=0.2621;entryDx=0;entryDy=0;" target="app_ports_net" value="maps &amp; implements">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_conn_to_ports" edge="1" parent="1" source="infra_conn" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#ECFDF5;exitX=0;exitY=0.5263;exitDx=0;exitDy=0;entryX=1;entryY=0.8345;entryDx=0;entryDy=0;" target="app_ports_net" value="«implements» IConnectivityMonitor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_net_to_domain" edge="1" parent="1" source="app_ports_net" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B2CBF;strokeWidth=2.0;endArrow=classic;endFill=1;endSize=8;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#6B21A8;labelBackgroundColor=#F3E8FF;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="ring_domain" value="syncs Progress">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- BOTTOM: Audio & System Drivers -> Sound Adapters -> Runtime Ports -> Domain (South -> North) -->
+        <mxCell id="edge_ad_audio_to_ports" edge="1" parent="1" source="ad_audio" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#065F46;labelBackgroundColor=#ECFDF5;exitX=0.6926;exitY=0;exitDx=0;exitDy=0;entryX=0.2211;entryY=1;entryDx=0;entryDy=0;" target="app_ports_sys" value="«implements» ISoundEventMapper">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_infra_audio_to_ports" edge="1" parent="1" source="infra_audio" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#ECFDF5;exitX=0.8788;exitY=0;exitDx=0;exitDy=0;entryX=0.55;entryY=1;entryDx=0;entryDy=0;" target="app_ports_sys" value="«implements» IAudioService">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_infra_sys_to_ports" edge="1" parent="1" source="infra_sys" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1E6FB8;strokeWidth=2.0;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10;fontStyle=1;fontColor=#1E40AF;labelBackgroundColor=#ECFDF5;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=0.8816;entryY=1;entryDx=0;entryDy=0;" target="app_ports_sys" value="«implements» ISeed / ILogger / IClock">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_sys_to_domain" edge="1" parent="1" source="app_ports_sys" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B2CBF;strokeWidth=2.2;dashed=1;dashPattern=6 4;endArrow=block;endFill=0;endSize=9;fontFamily=Helvetica;fontSize=10.5;fontStyle=1;fontColor=#6B21A8;labelBackgroundColor=#F3E8FF;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="ring_domain" value="«implements» IGameObserver (AudioGameObserver)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- INSIDE DOMAIN: Engine & Variants -> Domain Contracts -->
+        <mxCell id="edge_engine_to_contracts" edge="1" parent="ring_domain" source="dom_engine" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9A7209;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=7;fontFamily=Helvetica;fontSize=9.5;fontStyle=1;fontColor=#92400E;labelBackgroundColor=#FFF8DC;exitX=0.292;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="dom_contracts" value="uses">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="edge_variants_to_contracts" edge="1" parent="ring_domain" source="dom_variants" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9A7209;strokeWidth=1.8;dashed=1;dashPattern=5 3;endArrow=block;endFill=0;endSize=8;fontFamily=Helvetica;fontSize=9;fontStyle=1;fontColor=#92400E;labelBackgroundColor=#FFF8DC;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="dom_contracts" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
