@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite Game (Flutter client)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-12
+**Last updated:** 2026-12-13
 
 ---
 
@@ -42,6 +42,7 @@
 | Antigravity             | Gemini 4 Neon (High) | Plan and implement Hexa Lines 60° piece rotation (`LinesMove`, `RotatePiece`, `PieceRotated`, rotation-aware defeat evaluation), replace the 29 pre-rotated catalog entries with 13 canonical base shapes (+3-cell V-bend, +4-cell L-hook, +4-cell inverted L-hook), wire `pieceRotate` SFX, and extract a shared `PieceRotateBar` widget reused by Hexa Fit and Hexa Lines. |
 | Claude Code             | Claude Opus 5.5      | Design interview (glossary, ADR-0013), Spec #67 and tickets #68–#75, then TDD implementation of background Hexa Fit **Level Catalog** download, SQLite v4 offline cache, merge with the **Bundled Level**s, logging decorator, `connectivity_plus` reconnect detection, resume/reconnect triggers, documentation, and two-axis code review per ticket. |
 | Claude Code             | Claude Opus 5.5      | Design interview for the **Leaderboard** (glossary terms, UC-017 deviation for Guests), Spec #76 and tickets #77–#81, then TDD implementation of the Leaderboard screen per ticket with a two-axis code review. |
+| Antigravity             | Gemini 4 Neon (High) | Two-axis Standards + Spec code review of PR #82 (`feat/remote-levels-sync`) and PR #83 (`feature/leaderboard`), and remediation of all findings on `fix/levels-sync-and-leaderboard-review`. |
 
 ---
 
@@ -746,3 +747,20 @@
 **Team modifications:** None beyond the ticket's agreed scope.
 
 **Lessons learned:** A nullable column in a SQLite composite primary key never collides, so "one row per key" needs a sentinel for "no Level Number". An existing test pinned the schema version to exactly 4; bumping the schema meant relaxing it to "at least 4", as its sibling tests already do, and pinning v5 in the new mapper test. The review narrowed the cache fallbacks from `on Object` to `on Exception` so programming errors are not silently swallowed.
+
+### Entry 037 — Two-axis code review and remediation of PR #82 (Level Catalog sync) and PR #83 (Leaderboard)
+
+**Task:** Run a two-axis (Standards + Spec) code review covering both merged PR #82 (`feat/remote-levels-sync`, issues #67–#75) and PR #83 (`feature/leaderboard`, issues #76–#81), then plan and fix the reported Spec bugs, Standards hard violations, and scoped judgement calls on a dedicated branch off `develop`.
+
+**Session Prompts (paraphrase):** Review the merged Level Catalog synchronization and Global Leaderboard PRs against repo standards and originating specs, draft an implementation plan for user approval (deferring the `providers.dart` notifier split to its own PR), and implement all approved fixes with regression tests, diagrams, and updated documentation.
+
+**Result obtained:**
+- **Application:** Fixed `SyncLevelCatalogUseCase._apply` so a non-empty `200` array containing only unidentifiable unreadable envelopes (`levelNumber: null`) preserves the existing offline cache while clearing `ETag` and reporting skipped entries (still clearing on authoritative `200 []`); added deep value equality (`==`/`hashCode`) to `DownloadedLevel` and removed `dart:convert` from `SyncLevelCatalogUseCase._sameLevels`; added `Leaderboard.requireFetchedAt()`; removed `composeLeaderboardUseCase` DI wiring from `get_leaderboard_use_case.dart`.
+- **Adapters:** Extracted shared `coerceJsonObject` helper (`lib/adapters/network/json_object_helper.dart`) and `AuthSyncErrorMapper.mapError` (`auth_api_error_mapper.dart`) reused by `LeaderboardMapper`, `LevelCatalogResponseMapper`, `ProgressSyncMapper`, `LeaderboardErrorMapper`, and `ProgressSyncErrorMapper`; updated `LeaderboardCacheRowMapper` to use `Leaderboard.requireFetchedAt()`.
+- **Infrastructure:** Wired `GuestFallbackUseCaseDecorator` → `AuthenticatedUseCaseDecorator` → `GetLeaderboardUseCase` directly in `providers.dart`, consolidated API client provider wiring via `_apiClientOrUnconfigured`, added a `false → true` `authControllerProvider.isAuthenticated` listener in `LeaderboardNotifier` so both sign-in and `LoginScreen -> pushReplacement(RegisterScreen)` reload the Leaderboard without double-fetching on session expiry, rendered `SessionExpiredBanner` directly on `LeaderboardScreen`, and simplified `InMemoryLeaderboardCacheRepository` with `requireFetchedAt()`.
+- **Tests:** Added `test/application/ports/downloaded_level_test.dart`, unreadable-envelope-only cache-preservation test in `test/integration/downloaded_level_catalog_test.dart`, direct `SessionExpiredBanner` assertion and guest registration reload test in `test/widget/leaderboard_screen_test.dart`, `// Given` AAA phases in `test/infrastructure/logging/developer_logger_test.dart`, and `leaderboardCacheRepositoryProvider` override parity in `GameRobot` and `title_screen_test.dart`.
+- **Docs & Diagrams:** Updated `docs/diagrams/level-catalog-sync-diagram.puml`/`.svg` (`RejectedLevelEntry` + `rejected`), added `docs/diagrams/leaderboard-diagram.puml`/`.svg`, and updated `README.md` inventory, badges, dependencies, and test counts (1,070 tests across 126 suites). `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and all 1,070 tests pass with zero edits to `lib/domain/` or `AuthenticatedUseCaseDecorator`.
+
+**Team modifications:** User confirmed deferring the `providers.dart` notifier split to its own dedicated refactor PR.
+
+**Lessons learned:** Listening to `authControllerProvider.select((a) => a.isAuthenticated)` strictly on `false → true` handles both `LoginScreen` sign-in and `pushReplacement(RegisterScreen)` registration without breaking the single-retry invariant when a session expires (`true → false`). Similarly, guarding `served.isEmpty && rejected.isNotEmpty && rejected.every((e) => e.levelNumber == null)` cleanly separates corrupt non-empty payloads from an authoritative `200 []` cache clear.
