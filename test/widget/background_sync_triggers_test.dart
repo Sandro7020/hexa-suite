@@ -100,7 +100,7 @@ void main() {
         expect(
           find.descendant(
             of: robot.home.connectionStatusPill,
-            matching: find.text('Online'),
+            matching: find.text('Synced'),
           ),
           findsOneWidget,
         );
@@ -219,7 +219,7 @@ void main() {
         expect(
           find.descendant(
             of: robot.home.connectionStatusPill,
-            matching: find.text('Online'),
+            matching: find.text('Synced'),
           ),
           findsOneWidget,
         );
@@ -318,7 +318,7 @@ void main() {
         expect(
           find.descendant(
             of: gameRobot.home.connectionStatusPill,
-            matching: find.text('Online'),
+            matching: find.text('Synced'),
           ),
           findsOneWidget,
         );
@@ -365,7 +365,7 @@ void main() {
         expect(
           find.descendant(
             of: robot.home.connectionStatusPill,
-            matching: find.text('Online'),
+            matching: find.text('Synced'),
           ),
           findsOneWidget,
         );

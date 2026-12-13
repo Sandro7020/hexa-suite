@@ -317,8 +317,95 @@ final class VariantAccentColors {
   int get hashCode => Object.hash(container, foreground, border);
 }
 
+/// Rank tier and highlighted-standing color tokens for the Leaderboard screen.
+@immutable
+final class LeaderboardRankColors {
+  final Color gold;
+  final Color silver;
+  final Color copper;
+  final Color neutral;
+  final Color standingBorder;
+  final Color standingSubtitle;
+  final Color standingBadgeBackground;
+  final Color standingBadgeForeground;
+
+  const LeaderboardRankColors({
+    required this.gold,
+    required this.silver,
+    required this.copper,
+    required this.neutral,
+    required this.standingBorder,
+    required this.standingSubtitle,
+    required this.standingBadgeBackground,
+    required this.standingBadgeForeground,
+  });
+
+  /// Returns gold for 1st, greyish/silver for 2nd, copper for 3rd, and neutral
+  /// for all remaining ranks.
+  Color colorForRank(int rank) => switch (rank) {
+    1 => gold,
+    2 => silver,
+    3 => copper,
+    _ => neutral,
+  };
+
+  LeaderboardRankColors lerp(LeaderboardRankColors other, double t) =>
+      LeaderboardRankColors(
+        gold: Color.lerp(gold, other.gold, t) ?? gold,
+        silver: Color.lerp(silver, other.silver, t) ?? silver,
+        copper: Color.lerp(copper, other.copper, t) ?? copper,
+        neutral: Color.lerp(neutral, other.neutral, t) ?? neutral,
+        standingBorder:
+            Color.lerp(standingBorder, other.standingBorder, t) ??
+            standingBorder,
+        standingSubtitle:
+            Color.lerp(standingSubtitle, other.standingSubtitle, t) ??
+            standingSubtitle,
+        standingBadgeBackground:
+            Color.lerp(
+              standingBadgeBackground,
+              other.standingBadgeBackground,
+              t,
+            ) ??
+            standingBadgeBackground,
+        standingBadgeForeground:
+            Color.lerp(
+              standingBadgeForeground,
+              other.standingBadgeForeground,
+              t,
+            ) ??
+            standingBadgeForeground,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LeaderboardRankColors &&
+          other.gold == gold &&
+          other.silver == silver &&
+          other.copper == copper &&
+          other.neutral == neutral &&
+          other.standingBorder == standingBorder &&
+          other.standingSubtitle == standingSubtitle &&
+          other.standingBadgeBackground == standingBadgeBackground &&
+          other.standingBadgeForeground == standingBadgeForeground;
+
+  @override
+  int get hashCode => Object.hash(
+    gold,
+    silver,
+    copper,
+    neutral,
+    standingBorder,
+    standingSubtitle,
+    standingBadgeBackground,
+    standingBadgeForeground,
+  );
+}
+
 /// Dedicated semantic UI tokens for connectivity badges, menu variant accents,
-/// Hexa Fit board silhouette contrast, live HUD stars, and endless HUD highlights.
+/// Hexa Fit board silhouette contrast, live HUD stars, endless HUD highlights,
+/// and Leaderboard rank tiers.
 @immutable
 final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
   final StatusBadgeColors offlineBadge;
@@ -332,6 +419,7 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
   final Color streakInactive;
   final Color targetHighlight;
   final Color scoreGainHighlight;
+  final LeaderboardRankColors leaderboardRankColors;
 
   const HexaUiTokens({
     required this.offlineBadge,
@@ -345,6 +433,7 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     required this.streakInactive,
     required this.targetHighlight,
     required this.scoreGainHighlight,
+    required this.leaderboardRankColors,
   });
 
   static const HexaUiTokens light = HexaUiTokens(
@@ -388,6 +477,16 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     streakInactive: Color(0xFF435B50),
     targetHighlight: Color(0xFF0F7659),
     scoreGainHighlight: Color(0xFF047857),
+    leaderboardRankColors: LeaderboardRankColors(
+      gold: Color(0xFFA16207),
+      silver: Color(0xFF4E615A),
+      copper: Color(0xFF9A4D22),
+      neutral: Color(0xFF6B7F75),
+      standingBorder: Color(0xFF2E9570),
+      standingSubtitle: Color(0xFF0F7659),
+      standingBadgeBackground: Color(0xFFA7E8CE),
+      standingBadgeForeground: Color(0xFF053829),
+    ),
   );
 
   static const HexaUiTokens dark = HexaUiTokens(
@@ -431,6 +530,16 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     streakInactive: Color(0xFF9BB4A7),
     targetHighlight: Color(0xFF86EFAC),
     scoreGainHighlight: Color(0xFF4ADE80),
+    leaderboardRankColors: LeaderboardRankColors(
+      gold: Color(0xFFE2B96F),
+      silver: Color(0xFFC4D1CB),
+      copper: Color(0xFFD48A5C),
+      neutral: Color(0xFF758E82),
+      standingBorder: Color(0xFF3A7358),
+      standingSubtitle: Color(0xFF81C7A3),
+      standingBadgeBackground: Color(0xFF285542),
+      standingBadgeForeground: Color(0xFFD1FAE5),
+    ),
   );
 
   static HexaUiTokens of(BuildContext context) {
@@ -455,6 +564,7 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     Color? streakInactive,
     Color? targetHighlight,
     Color? scoreGainHighlight,
+    LeaderboardRankColors? leaderboardRankColors,
   }) => HexaUiTokens(
     offlineBadge: offlineBadge ?? this.offlineBadge,
     onlineBadge: onlineBadge ?? this.onlineBadge,
@@ -467,6 +577,8 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
     streakInactive: streakInactive ?? this.streakInactive,
     targetHighlight: targetHighlight ?? this.targetHighlight,
     scoreGainHighlight: scoreGainHighlight ?? this.scoreGainHighlight,
+    leaderboardRankColors:
+        leaderboardRankColors ?? this.leaderboardRankColors,
   );
 
   @override
@@ -498,6 +610,10 @@ final class HexaUiTokens extends ThemeExtension<HexaUiTokens> {
       scoreGainHighlight:
           Color.lerp(scoreGainHighlight, other.scoreGainHighlight, t) ??
           scoreGainHighlight,
+      leaderboardRankColors: leaderboardRankColors.lerp(
+        other.leaderboardRankColors,
+        t,
+      ),
     );
   }
 }

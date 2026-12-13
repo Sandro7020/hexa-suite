@@ -16,9 +16,9 @@
   "@statusOffline": {
     "description": "Connectivity status pill label when the app is offline."
   },
-  "statusOnline": "Online",
+  "statusOnline": "Synced",
   "@statusOnline": {
-    "description": "Connectivity status pill label when the app is online."
+    "description": "Connectivity status pill label when the app is online and synced."
   },
   "homeFooterTagline": "Three ways to play.",
   "@homeFooterTagline": {
@@ -761,5 +761,54 @@
   "leaderboardStaleNotice": "Data not up to date",
   "@leaderboardStaleNotice": {
     "description": "Notice above a cached Leaderboard shown because the server could not be reached."
+  },
+  "leaderboardHeading": "The standings.",
+  "@leaderboardHeading": {
+    "description": "Primary editorial headline at the top of the Leaderboard screen."
+  },
+  "leaderboardSubtitle": "See how you compare across games.",
+  "@leaderboardSubtitle": {
+    "description": "Subtitle beneath the Leaderboard screen headline."
+  },
+  "leaderboardGameVariantLabel": "Game variant",
+  "@leaderboardGameVariantLabel": {
+    "description": "Section caption above the game variant selector on the Leaderboard screen."
+  },
+  "leaderboardRankingsHeading": "Rankings",
+  "@leaderboardRankingsHeading": {
+    "description": "Section title above the ranked entries list on the Leaderboard screen."
+  },
+  "leaderboardScoreColumn": "Score",
+  "@leaderboardScoreColumn": {
+    "description": "Right-aligned column label for scores on the Leaderboard screen."
+  },
+  "leaderboardLeaderTag": "Leader",
+  "@leaderboardLeaderTag": {
+    "description": "Caption below the #1 player's username on the Leaderboard screen."
+  },
+  "leaderboardYourPositionTag": "Your position",
+  "@leaderboardYourPositionTag": {
+    "description": "Caption below the signed-in player's own username on the Leaderboard screen."
+  },
+  "leaderboardYourStandingTitle": "Your standing",
+  "@leaderboardYourStandingTitle": {
+    "description": "Title of the standing comparison summary below the Leaderboard list."
+  },
+  "leaderboardPointsBehindLeader": "{points, plural, =1{1 point behind the leader} other{{points} points behind the leader}}",
+  "@leaderboardPointsBehindLeader": {
+    "description": "Comparison message showing how many points the signed-in player trails the #1 player.",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "leaderboardTiedWithLeader": "Tied with the leader",
+  "@leaderboardTiedWithLeader": {
+    "description": "Comparison message shown when a non-#1 player has the same score as the #1 player."
+  },
+  "leaderboardLeadingStandings": "You're leading the standings!",
+  "@leaderboardLeadingStandings": {
+    "description": "Custom standing message shown when the signed-in player holds 1st place."
   }
 }

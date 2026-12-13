@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hexa/application/application.dart';
 import 'package:hexa/infrastructure/di/providers.dart';
+import 'package:hexa/infrastructure/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../_support/fakes/fake_auth_api_client.dart';
@@ -42,6 +43,7 @@ void main() {
     Future<(HomeRobot, LeaderboardRobot)> pumpHome(
       WidgetTester tester, {
       Locale locale = const Locale('en'),
+      ThemeMode? themeMode,
       FakeLevelCatalogRepository? levelCatalog,
       FakeAuthSessionRepository? authSessionRepository,
       FakeAuthApiClient? authApiClient,
@@ -49,6 +51,7 @@ void main() {
       final home = HomeRobot(tester);
       await home.pumpApp(
         locale: locale,
+        themeMode: themeMode,
         authSessionRepository: authSessionRepository,
         authApiClient: authApiClient,
         extraOverrides: [
@@ -404,13 +407,28 @@ void main() {
         expect(
           find.descendant(
             of: leaderboard.pinnedStanding,
-            matching: find.text('#87'),
+            matching: find.text('87'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: leaderboard.pinnedStanding,
+            matching: find.bySemanticsLabel('#87'),
           ),
           findsOneWidget,
         );
         expect(
           tester.getTopLeft(leaderboard.pinnedStanding).dy,
           greaterThan(tester.getBottomLeft(leaderboard.entry(1)).dy),
+        );
+        expect(leaderboard.standingSummary, findsOneWidget);
+        expect(
+          find.descendant(
+            of: leaderboard.standingSummary,
+            matching: find.text('1200 points behind the leader'),
+          ),
+          findsOneWidget,
         );
         expect(leaderboard.guestBanner, findsNothing);
       },
@@ -440,6 +458,7 @@ void main() {
         // Then
         expect(leaderboard.entry(1), findsOneWidget);
         expect(leaderboard.pinnedStanding, findsNothing);
+        expect(leaderboard.standingSummary, findsNothing);
         expect(leaderboard.guestBanner, findsNothing);
       },
     );
@@ -640,6 +659,246 @@ void main() {
         // Then
         expect(leaderboard.entry(1), findsOneWidget);
         expect(find.text('Datos sin actualizar'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'should_apply_gold_silver_copper_and_neutral_rank_colors_and_keep_user_highlight_when_entries_are_rendered',
+      (tester) async {
+        // Given — 5 ranked players with the signed-in user in 2nd place
+        final alice = _entry(2, 'alice', 91);
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 5,
+            entries: [
+              _entry(1, 'PlayerOne', 109),
+              alice,
+              _entry(3, 'bruno', 80),
+              _entry(4, 'diana', 65),
+              _entry(5, 'elena', 50),
+            ],
+            playerStanding: alice,
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          themeMode: ThemeMode.dark,
+          authSessionRepository: FakeAuthSessionRepository(
+            initial: _aliceSession,
+          ),
+        );
+
+        // When
+        await leaderboard.openFromHome();
+
+        // Then — 1st gold, 2nd silver, 3rd copper, 4th & 5th neutral
+        final rankColors = HexaUiTokens.dark.leaderboardRankColors;
+        Color rankTextColor(String text) =>
+            tester.widget<Text>(find.text(text)).style!.color!;
+
+        BoxDecoration cardDecoration(int rank) {
+          final container = tester.widget<Container>(
+            find
+                .descendant(
+                  of: leaderboard.entry(rank),
+                  matching: find.byType(Container),
+                )
+                .first,
+          );
+          return container.decoration! as BoxDecoration;
+        }
+
+        final darkScheme = AppTheme.dark().colorScheme;
+        expect(rankTextColor('01'), rankColors.gold);
+        expect(rankTextColor('02'), rankColors.silver);
+        expect(cardDecoration(1).color, darkScheme.surfaceContainerLow);
+        expect(cardDecoration(2).color, darkScheme.primaryContainer);
+        expect(
+          (cardDecoration(2).border! as Border).top.color,
+          rankColors.standingBorder,
+        );
+
+        await tester.dragUntilVisible(
+          leaderboard.entry(3),
+          leaderboard.list,
+          const Offset(0, -100),
+        );
+        expect(rankTextColor('03'), rankColors.copper);
+
+        await tester.dragUntilVisible(
+          leaderboard.entry(4),
+          leaderboard.list,
+          const Offset(0, -100),
+        );
+        expect(rankTextColor('04'), rankColors.neutral);
+        expect(cardDecoration(4).color, darkScheme.surfaceContainerLow);
+
+        await tester.dragUntilVisible(
+          leaderboard.entry(5),
+          leaderboard.list,
+          const Offset(0, -100),
+        );
+        expect(rankTextColor('05'), rankColors.neutral);
+      },
+    );
+
+    testWidgets(
+      'should_keep_gold_rank_and_user_highlight_with_leader_message_when_player_is_first',
+      (tester) async {
+        // Given — signed-in player holds 1st place ahead of 2nd
+        final alice = _entry(1, 'alice', 250);
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 2,
+            entries: [alice, _entry(2, 'carlos', 180)],
+            playerStanding: alice,
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          themeMode: ThemeMode.dark,
+          authSessionRepository: FakeAuthSessionRepository(
+            initial: _aliceSession,
+          ),
+        );
+
+        // When
+        await leaderboard.openFromHome();
+
+        // Then — gold rank number, green user highlight, and custom 1st-place message
+        final rankColors = HexaUiTokens.dark.leaderboardRankColors;
+        expect(tester.widget<Text>(find.text('01')).style?.color, rankColors.gold);
+        expect(leaderboard.youBadgeOn(1), findsOneWidget);
+        expect(leaderboard.standingSummary, findsOneWidget);
+        expect(
+          find.descendant(
+            of: leaderboard.standingSummary,
+            matching: find.text("You're leading the standings!"),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'should_show_spanish_standing_messages_when_trailing_by_one_point_or_leading',
+      (tester) async {
+        // Given — signed-in player trails the leader by 1 point in Hexa Lines
+        // and leads Hexa Merge in Spanish
+        final aliceLines = _entry(2, 'alice', 108);
+        final aliceMerge = _entry(1, 'alice', 512);
+        apiClient
+          ..seed(
+            Leaderboard(
+              gameId: 'hexa_lines',
+              totalEntries: 2,
+              entries: [_entry(1, 'carlos', 109), aliceLines],
+              playerStanding: aliceLines,
+            ),
+          )
+          ..seed(
+            Leaderboard(
+              gameId: 'hexa_merge',
+              totalEntries: 2,
+              entries: [aliceMerge, _entry(2, 'carlos', 256)],
+              playerStanding: aliceMerge,
+            ),
+          );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          locale: const Locale('es'),
+          authSessionRepository: FakeAuthSessionRepository(
+            initial: _aliceSession,
+          ),
+        );
+
+        // When
+        await leaderboard.openFromHome();
+
+        // Then — singular Spanish behind-leader copy
+        expect(find.text('A 1 punto del líder'), findsOneWidget);
+
+        // When — switching to Hexa Merge where player is 1st
+        await leaderboard.tapTab('hexa_merge');
+
+        // Then — Spanish custom 1st-place message
+        expect(find.text('¡Lideras la clasificación!'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'should_show_tied_with_leader_message_when_non_first_player_matches_leader_score',
+      (tester) async {
+        // Given — player is ranked 2nd with the same score as 1st
+        final alice = _entry(2, 'alice', 109);
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 2,
+            entries: [_entry(1, 'carlos', 109), alice],
+            playerStanding: alice,
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          authSessionRepository: FakeAuthSessionRepository(
+            initial: _aliceSession,
+          ),
+        );
+
+        // When
+        await leaderboard.openFromHome();
+
+        // Then
+        expect(find.text('Tied with the leader'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'should_scroll_only_rankings_container_without_moving_header_or_standing_when_list_is_long',
+      (tester) async {
+        // Given — 20 ranked entries with signed-in player at rank 2
+        final entries = [
+          for (var rank = 1; rank <= 20; rank++)
+            _entry(
+              rank,
+              rank == 2 ? 'alice' : 'player_$rank',
+              2000 - rank * 50,
+            ),
+        ];
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_lines',
+            totalEntries: 20,
+            entries: entries,
+            playerStanding: entries[1],
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          authSessionRepository: FakeAuthSessionRepository(
+            initial: _aliceSession,
+          ),
+        );
+        await leaderboard.openFromHome();
+        final headerBefore = tester.getTopLeft(find.text('The standings.'));
+        final standingBefore = tester.getTopLeft(leaderboard.standingSummary);
+        final entry1Before = tester.getTopLeft(leaderboard.entry(1));
+
+        // When — scrolling inside the dedicated rankings container
+        await tester.drag(leaderboard.rankingsContainer, const Offset(0, -300));
+        await tester.pumpAndSettle();
+
+        // Then — header and standing footer stayed fixed while the list scrolled
+        expect(tester.getTopLeft(find.text('The standings.')), headerBefore);
+        expect(tester.getTopLeft(leaderboard.standingSummary), standingBefore);
+        expect(
+          find.text('player_1').evaluate().isEmpty ||
+              tester.getTopLeft(leaderboard.entry(1)).dy < entry1Before.dy,
+          isTrue,
+        );
       },
     );
   });

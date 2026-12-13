@@ -81,6 +81,25 @@ void main() {
           greaterThan(darkTheme.colorScheme.surface.computeLuminance()),
         );
 
+        // Leaderboard rank tiers assign distinct colors for 1st, 2nd, 3rd, and 4th+
+        for (final rankColors in [
+          lightTokens.leaderboardRankColors,
+          darkTokens.leaderboardRankColors,
+        ]) {
+          final tiers = <Color>{
+            rankColors.colorForRank(1),
+            rankColors.colorForRank(2),
+            rankColors.colorForRank(3),
+            rankColors.colorForRank(4),
+          };
+          expect(tiers, hasLength(4));
+          expect(rankColors.colorForRank(5), rankColors.colorForRank(4));
+          expect(rankColors.colorForRank(1), rankColors.gold);
+          expect(rankColors.colorForRank(2), rankColors.silver);
+          expect(rankColors.colorForRank(3), rankColors.copper);
+          expect(rankColors.colorForRank(4), rankColors.neutral);
+        }
+
         // Active streak is warm yellow-orange (r > b) and distinct from inactive streak
         expect(lightTokens.streakActive.r, greaterThan(lightTokens.streakActive.b));
         expect(darkTokens.streakActive.r, greaterThan(darkTokens.streakActive.b));
@@ -198,8 +217,8 @@ void main() {
           await tester.pumpAndSettle();
 
           // Then
-          expect(find.text('Online'), findsOneWidget);
-          final text = tester.widget<Text>(find.text('Online'));
+          expect(find.text('Synced'), findsOneWidget);
+          final text = tester.widget<Text>(find.text('Synced'));
           expect(text.style?.color, tokens.onlineBadge.foreground);
           final container = tester.widget<Container>(
             find.descendant(
@@ -240,7 +259,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Then
-        expect(find.text('En línea'), findsOneWidget);
+        expect(find.text('Sincronizado'), findsOneWidget);
       },
     );
   });
