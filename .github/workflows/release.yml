@@ -128,7 +128,15 @@ jobs:
         # NOTE: Release builds currently use the debug signing config in
         # android/app/build.gradle.kts. Wire keystore secrets here before
         # distributing via Google Play.
-        run: flutter build apk --release --split-per-abi
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          if [ -n "$API_BASE_URL" ]; then
+            flutter build apk --release --split-per-abi --dart-define=API_BASE_URL="$API_BASE_URL"
+          else
+            echo "::notice::vars.API_BASE_URL is not set; building with offline API stubs."
+            flutter build apk --release --split-per-abi
+          fi
 
       - name: Package versioned APKs and SHA-256 checksums
         env:

@@ -367,7 +367,7 @@ void main() {
         // When — Place (0, 2) on consecutive turn to complete r=2 and reach streak 2
         await robot.placePieceByTap(2, const Coord(0, 2));
 
-        // Then — Streak ×2 highlights in warm color with flame icon in shared HUD (not tray)
+        // Then — Streak ×2 lives in shared HUD (not tray) and cleared line highlights
         expect(robot.streakBadge, findsOneWidget);
         expect(
           find.descendant(
@@ -383,15 +383,6 @@ void main() {
           ),
           findsNothing,
         );
-        final hotStreakLabel = tester.widget<Text>(
-          find.descendant(of: robot.streakBadge, matching: find.text('STREAK')),
-        );
-        final hotStreakValue = tester.widget<Text>(
-          find.descendant(of: robot.streakBadge, matching: find.text('×2')),
-        );
-        expect(hotStreakLabel.style?.color, uiTokens.streakActive);
-        expect(hotStreakValue.style?.color, uiTokens.streakActive);
-        expect(flameIcon, findsOneWidget);
         expect(
           find.descendant(of: robot.scoreValue, matching: find.text('36')),
           findsOneWidget,
@@ -405,13 +396,22 @@ void main() {
           },
         );
 
-        // Cleanly flush pending highlight timer, then make a non-clearing move
-        await tester.pump(const Duration(milliseconds: 350));
-        await tester.pump();
+        // Flush highlight window + streak animation, then verify settled warm ×2 with flame
+        await tester.pumpAndSettle();
         expect(robot.readHexBoard().highlightedCoords, isEmpty);
+        final hotStreakLabel = tester.widget<Text>(
+          find.descendant(of: robot.streakBadge, matching: find.text('STREAK')),
+        );
+        final hotStreakValue = tester.widget<Text>(
+          find.descendant(of: robot.streakBadge, matching: find.text('×2')),
+        );
+        expect(hotStreakLabel.style?.color, uiTokens.streakActive);
+        expect(hotStreakValue.style?.color, uiTokens.streakActive);
+        expect(flameIcon, findsOneWidget);
 
-        // When — Place (0, 0) without completing any line
+        // When — Place (0, 0) without completing any line and let reverse roll settle
         await robot.placePieceByTap(0, const Coord(0, 0));
+        await tester.pumpAndSettle();
 
         // Then — Streak resets back to muted ×1 without flame icon
         final resetStreakValue = tester.widget<Text>(

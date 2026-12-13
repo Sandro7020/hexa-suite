@@ -346,9 +346,10 @@ final class _AnimatedScoreMetricState extends State<AnimatedScoreMetric>
   }
 }
 
-/// Paints each per-digit upward-rolling reel of [ScoreCarouselFrame] clipped to
-/// the score line height, using the exact [TextStyle] and [TextScaler] of the
-/// static HUD score text.
+/// Paints each per-digit rolling reel of [ScoreCarouselFrame] clipped to the
+/// metric line height, using the exact [TextStyle] and [TextScaler] of the
+/// static HUD text. Supports both upward (increasing) and downward (reverse)
+/// rolls via [ScoreCarouselFrame.isReverse].
 final class ScoreCarouselPainter extends CustomPainter {
   final ScoreCarouselFrame frame;
   final TextStyle style;
@@ -393,6 +394,7 @@ final class ScoreCarouselPainter extends CustomPainter {
       }
 
       final f = reel.fraction;
+      final direction = frame.isReverse ? -1.0 : 1.0;
       final outgoingChar = reel.outgoingChar;
       if (outgoingChar != null) {
         final outAlpha = (1.0 - f * 0.7).clamp(0.0, 1.0);
@@ -400,7 +402,7 @@ final class ScoreCarouselPainter extends CustomPainter {
           canvas: canvas,
           char: outgoingChar,
           x: x,
-          y: -f * size.height,
+          y: -direction * f * size.height,
           columnWidth: columnWidth,
           lineHeight: size.height,
           color: baseColor.withValues(alpha: baseColor.a * outAlpha),
@@ -414,7 +416,7 @@ final class ScoreCarouselPainter extends CustomPainter {
           canvas: canvas,
           char: incomingChar,
           x: x,
-          y: (1.0 - f) * size.height,
+          y: direction * (1.0 - f) * size.height,
           columnWidth: columnWidth,
           lineHeight: size.height,
           color: baseColor.withValues(alpha: baseColor.a * inAlpha),
