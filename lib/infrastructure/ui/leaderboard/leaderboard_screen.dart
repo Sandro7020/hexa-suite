@@ -7,6 +7,7 @@ import 'package:hexa/infrastructure/di/providers.dart';
 import 'package:hexa/infrastructure/ui/auth/login_screen.dart';
 import 'package:hexa/infrastructure/ui/l10n/variant_l10n.dart';
 import 'package:hexa/infrastructure/ui/widgets/hexa_app_bar.dart';
+import 'package:hexa/infrastructure/ui/widgets/session_expired_banner.dart';
 import 'package:hexa/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +25,9 @@ final class LeaderboardScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final state = ref.watch(leaderboardControllerProvider);
     final controller = ref.read(leaderboardControllerProvider.notifier);
+    final sessionExpired = ref.watch(
+      authControllerProvider.select((auth) => auth.sessionExpired),
+    );
     final uiRegistry = ref.watch(variantUiRegistryProvider);
 
     return Scaffold(
@@ -68,6 +72,33 @@ final class LeaderboardScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (sessionExpired)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: SessionExpiredBanner(
+                  key: const Key('leaderboard_session_expired_banner'),
+                  signInButtonKey: const Key(
+                    'leaderboard_session_expired_sign_in_button',
+                  ),
+                  dismissButtonKey: const Key(
+                    'leaderboard_session_expired_dismiss_button',
+                  ),
+                  onSignIn: () {
+                    ref
+                        .read(authControllerProvider.notifier)
+                        .acknowledgeSessionExpired();
+                    unawaited(_openLogin(context, ref));
+                  },
+                  onDismiss: () {
+                    unawaited(
+                      ref.read(audioServiceProvider).playSafely(SoundCue.uiTap),
+                    );
+                    ref
+                        .read(authControllerProvider.notifier)
+                        .acknowledgeSessionExpired();
+                  },
+                ),
+              ),
             if (state.levelNumbers.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -155,16 +186,15 @@ final class LeaderboardScreen extends ConsumerWidget {
     );
   }
 
-  /// Opens the login screen and, once the Guest is signed in, reloads the
-  /// ranking so their **Player Standing** appears (`UC-017 E1`, `UC-013`).
+  /// Opens the login screen (`UC-017 E1`, `UC-013`). Reloading after sign-in
+  /// or account registration is driven by [LeaderboardNotifier]'s auth
+  /// listener so both `LoginScreen` and `LoginScreen -> RegisterScreen`
+  /// refresh the ranking once.
   Future<void> _openLogin(BuildContext context, WidgetRef ref) async {
     unawaited(ref.read(audioServiceProvider).playSafely(SoundCue.uiTap));
     await Navigator.of(
       context,
     ).push<void>(MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
-    if (context.mounted && ref.read(authControllerProvider).isAuthenticated) {
-      await ref.read(leaderboardControllerProvider.notifier).refresh();
-    }
   }
 }
 

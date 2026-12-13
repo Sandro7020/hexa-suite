@@ -63,7 +63,12 @@ package "application (pure Dart)" {
   abstract class LevelCatalogFetch <<sealed>>
   class LevelCatalogResponse {
     +levels : List<DownloadedLevel>
+    +rejected : List<RejectedLevelEntry>
     +etag : String?
+  }
+  class RejectedLevelEntry {
+    +levelNumber : int?
+    +reason : String
   }
   class LevelCatalogNotModified
 }
@@ -106,6 +111,7 @@ SyncLevelCatalogUseCase ..> LevelCatalogSyncResult
 LevelCatalogSyncResult --> LevelCatalogSyncStatus
 LevelCatalogFetch <|-- LevelCatalogResponse
 LevelCatalogFetch <|-- LevelCatalogNotModified
+LevelCatalogResponse --> "*" RejectedLevelEntry : skipped envelopes
 ILevelCatalogApiClient ..> LevelCatalogFetch
 
 ILevelCatalogRepository <|.. MergedLevelCatalogRepository

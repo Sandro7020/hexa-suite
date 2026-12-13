@@ -4,8 +4,6 @@ import '../leaderboard/leaderboard.dart';
 import '../ports/auth_session_repository.dart';
 import '../ports/leaderboard_api_client.dart';
 import '../ports/leaderboard_cache_repository.dart';
-import 'authenticated_use_case_decorator.dart';
-import 'guest_fallback_use_case_decorator.dart';
 import 'use_case.dart';
 
 /// Generic use case querying the **Leaderboard** of any registered variant
@@ -95,34 +93,3 @@ final class GetLeaderboardUseCase
     }
   }
 }
-
-/// Composes the **Leaderboard** query: a [GuestFallbackUseCaseDecorator]
-/// around the unchanged [AuthenticatedUseCaseDecorator] over
-/// [GetLeaderboardUseCase], so an expired session runs the usual expiry flow
-/// ([onSessionExpired] fires once) and still yields the Guest ranking
-/// (`UC-017 E1`, `UC-014 A2`).
-IUseCase<LeaderboardQuery, Leaderboard> composeLeaderboardUseCase({
-  required IAuthSessionRepository authSessionRepository,
-  required ILeaderboardApiClient leaderboardApiClient,
-  required ILeaderboardCacheRepository leaderboardCache,
-  void Function()? onSessionExpired,
-  DateTime Function()? nowUtc,
-}) => GuestFallbackUseCaseDecorator<LeaderboardQuery, Leaderboard>(
-  authenticated: AuthenticatedUseCaseDecorator<LeaderboardQuery, Leaderboard>(
-    inner: GetLeaderboardUseCase(
-      authSessionRepository: authSessionRepository,
-      leaderboardApiClient: leaderboardApiClient,
-      leaderboardCache: leaderboardCache,
-      nowUtc: nowUtc,
-    ),
-    authSessionRepository: authSessionRepository,
-    onSessionExpired: onSessionExpired,
-    nowUtc: nowUtc,
-  ),
-  anonymous: GetLeaderboardUseCase.anonymous(
-    leaderboardApiClient: leaderboardApiClient,
-    leaderboardCache: leaderboardCache,
-    nowUtc: nowUtc,
-  ),
-  authSessionRepository: authSessionRepository,
-);

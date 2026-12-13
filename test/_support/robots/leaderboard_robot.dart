@@ -43,6 +43,15 @@ final class LeaderboardRobot {
 
   Finder get guestBanner => find.byKey(const Key('leaderboard_guest_banner'));
 
+  Finder get sessionExpiredBanner =>
+      find.byKey(const Key('leaderboard_session_expired_banner'));
+
+  Finder get sessionExpiredSignInButton =>
+      find.byKey(const Key('leaderboard_session_expired_sign_in_button'));
+
+  Finder get sessionExpiredDismissButton =>
+      find.byKey(const Key('leaderboard_session_expired_dismiss_button'));
+
   Future<void> openFromHome() async {
     await tester.tap(trophyButton);
     await tester.pumpAndSettle();

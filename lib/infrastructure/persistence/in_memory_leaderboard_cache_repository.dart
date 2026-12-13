@@ -17,13 +17,7 @@ final class InMemoryLeaderboardCacheRepository
   /// Like the SQLite store, rejects a ranking not stamped with `fetchedAt`.
   @override
   Future<void> save(String profileId, Leaderboard leaderboard) async {
-    if (leaderboard.fetchedAt == null) {
-      throw ArgumentError.value(
-        leaderboard,
-        'leaderboard',
-        'must be stamped with fetchedAt before caching',
-      );
-    }
+    leaderboard.requireFetchedAt();
     _byKey[(profileId, leaderboard.gameId, leaderboard.levelNumber)] =
         leaderboard;
   }

@@ -5,6 +5,7 @@ import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 
 import 'auth_api_error_mapper.dart';
+import 'json_object_helper.dart';
 import 'progress_list_response_dto.dart';
 
 /// Pure-Dart JSON codec/mapper for `GET /api/v1/progress` and
@@ -179,16 +180,8 @@ final class ProgressSyncMapper {
     );
   }
 
-  static Map<String, Object?> _decodeJsonObject(String body) {
-    final decoded = jsonDecode(body);
-    if (decoded is! Map<Object?, Object?>) {
-      throw const FormatException('Expected JSON object');
-    }
-    return <String, Object?>{
-      for (final entry in decoded.entries)
-        if (entry.key is String) entry.key as String: entry.value,
-    };
-  }
+  static Map<String, Object?> _decodeJsonObject(String body) =>
+      coerceJsonObject(jsonDecode(body));
 }
 
 /// Maps HTTP error status codes and bodies on authenticated progress endpoints
@@ -198,25 +191,10 @@ abstract final class ProgressSyncErrorMapper {
   static AuthSyncException mapError({
     required int statusCode,
     required String body,
-  }) {
-    final envelope = ApiErrorEnvelope.parse(statusCode: statusCode, body: body);
-
-    return switch (statusCode) {
-      401 => SessionExpiredException(
-        envelope.message.isEmpty ? 'Session expired' : envelope.message,
-      ),
-      400 || 422 => ApiValidationException(
-        message: envelope.combinedMessage.isEmpty
-            ? 'Validation failed'
-            : envelope.combinedMessage,
-        fieldErrors: envelope.fieldErrors,
-      ),
-      429 => const NetworkUnavailableException(
-        'Too many progress sync requests (HTTP 429)',
-      ),
-      _ => NetworkUnavailableException(
-        'Backend progress sync request failed (HTTP $statusCode)',
-      ),
-    };
-  }
+  }) => AuthSyncErrorMapper.mapError(
+    statusCode: statusCode,
+    body: body,
+    requestLabel: 'progress sync',
+    rateLimitMessage: 'Too many progress sync requests (HTTP 429)',
+  );
 }

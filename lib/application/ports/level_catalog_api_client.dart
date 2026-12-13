@@ -15,7 +15,53 @@ final class DownloadedLevel {
   }) : config = Map<String, Object?>.unmodifiable(config);
 
   @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DownloadedLevel &&
+          other.levelNumber == levelNumber &&
+          other.version == version &&
+          _deepEquals(other.config, config);
+
+  @override
+  int get hashCode => Object.hash(levelNumber, version, _deepHash(config));
+
+  @override
   String toString() => 'DownloadedLevel($levelNumber, version: $version)';
+}
+
+bool _deepEquals(Object? a, Object? b) {
+  if (identical(a, b)) return true;
+  if (a is Map && b is Map) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (!b.containsKey(entry.key) || !_deepEquals(entry.value, b[entry.key])) {
+        return false;
+      }
+    }
+    return true;
+  }
+  if (a is List && b is List) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!_deepEquals(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  return a == b;
+}
+
+int _deepHash(Object? value) {
+  if (value is Map) {
+    final entries = value.entries
+        .map((entry) => Object.hash(entry.key, _deepHash(entry.value)))
+        .toList()
+      ..sort();
+    return Object.hashAll(entries);
+  }
+  if (value is List) {
+    return Object.hashAll(value.map(_deepHash));
+  }
+  return value.hashCode;
 }
 
 /// A served entry whose envelope (`gameId`, `levelNumber`, `version`,

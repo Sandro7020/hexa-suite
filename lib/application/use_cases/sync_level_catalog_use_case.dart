@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import '../auth/auth_exceptions.dart';
 import '../ports/downloaded_level_mapper.dart';
 import '../ports/downloaded_level_store.dart';
@@ -187,7 +185,13 @@ final class SyncLevelCatalogUseCase implements ISyncLevelCatalog {
     skipped.sort(
       (a, b) => (a.levelNumber ?? 1 << 30).compareTo(b.levelNumber ?? 1 << 30),
     );
-    final keptLevels = kept.values.toList();
+    final allEntriesUnidentifiable =
+        served.isEmpty &&
+        rejected.isNotEmpty &&
+        rejected.every((entry) => entry.levelNumber == null);
+    final keptLevels = allEntriesUnidentifiable
+        ? cachedLevels
+        : kept.values.toList();
     await _store.replace(
       gameId,
       keptLevels,
@@ -195,17 +199,16 @@ final class SyncLevelCatalogUseCase implements ISyncLevelCatalog {
     );
     return (
       skipped: List<SkippedLevel>.unmodifiable(skipped),
-      changed: !_sameLevels(cachedLevels, keptLevels),
+      changed:
+          !allEntriesUnidentifiable && !_sameLevels(cachedLevels, keptLevels),
     );
   }
 
   /// Whether [a] and [b] hold the same levels, regardless of order.
   static bool _sameLevels(List<DownloadedLevel> a, List<DownloadedLevel> b) {
     if (a.length != b.length) return false;
-    String key(DownloadedLevel level) =>
-        '${level.levelNumber}:${level.version}:${jsonEncode(level.config)}';
-    final keys = {for (final level in a) key(level)};
-    return b.every((level) => keys.contains(key(level)));
+    final setA = a.toSet();
+    return setA.length == a.length && b.every(setA.contains);
   }
 
   /// Why [mapper] rejects [level], or `null` when it maps.

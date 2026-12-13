@@ -735,5 +735,55 @@ void main() {
         );
       },
     );
+
+    test(
+      'should_preserve_cached_levels_and_clear_etag_when_non_empty_response_has_only_unreadable_envelopes',
+      () async {
+        // Given — level 4 (Par 7) was cached with an ETag; the next 200
+        // response is a non-empty array whose entries all lack a readable
+        // envelope and levelNumber
+        final harness = httpSync(
+          bundledCount: 3,
+          bodies: [
+            [
+              {...wireLevel(4), 'config': downloadedFitConfig(parMoves: 7)},
+            ],
+            [
+              {'unexpected': true},
+            ],
+            [
+              {...wireLevel(4), 'config': downloadedFitConfig(parMoves: 7)},
+            ],
+          ],
+        );
+        await harness.sync(_fit);
+
+        // When — syncing against the all-unreadable non-empty response
+        final result = await harness.sync(_fit);
+
+        // Then — cached level 4 stays intact, the entry is reported skipped,
+        // and the ETag is cleared so the following sync runs a full GET
+        expect(result.status, LevelCatalogSyncStatus.unchanged);
+        expect(result.catalogChanged, isFalse);
+        expect(result.skipped, hasLength(1));
+        expect(result.skipped.single.levelNumber, isNull);
+        expect(result.skipped.single.reason, isNotEmpty);
+        expect(
+          (await harness.catalog.listLevels(_fit)).map((level) => level.levelId),
+          [_id(1), _id(2), _id(3), _id(4)],
+        );
+        await harness.catalog.findLevel(_fit, _id(4));
+        expect(
+          (harness.catalog.cachedGoals(_fit, _id(4))! as FitLevelGoals).parMoves,
+          7,
+        );
+
+        // When — the next sync runs
+        await harness.sync(_fit);
+
+        // Then — no ETag was kept after the unreadable response
+        expect(harness.sentEtags, [null, _etag, null]);
+      },
+    );
   });
 }
