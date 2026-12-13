@@ -18,19 +18,25 @@ void main() {
     });
 
     test('should_write_warning_level_entry_when_logging_a_warning', () {
+      // Given
+      const message = 'skipped level 4';
+
       // When
-      logger.warning('skipped level 4');
+      logger.warning(message);
 
       // Then
-      expect(entries, [(message: 'skipped level 4', level: 900, name: 'hexa')]);
+      expect(entries, [(message: message, level: 900, name: 'hexa')]);
     });
 
     test('should_write_severe_level_entry_when_logging_an_error', () {
+      // Given
+      const message = 'sync failed';
+
       // When
-      logger.error('sync failed');
+      logger.error(message);
 
       // Then
-      expect(entries, [(message: 'sync failed', level: 1000, name: 'hexa')]);
+      expect(entries, [(message: message, level: 1000, name: 'hexa')]);
     });
   });
 }
