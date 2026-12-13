@@ -6,6 +6,7 @@ import 'package:hexa/infrastructure/di/providers.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../_support/fakes/fake_leaderboard_api_client.dart';
+import '../_support/fakes/fake_level_catalog_repository.dart';
 import '../_support/robots/home_robot.dart';
 import '../_support/robots/leaderboard_robot.dart';
 
@@ -29,12 +30,15 @@ void main() {
     Future<(HomeRobot, LeaderboardRobot)> pumpHome(
       WidgetTester tester, {
       Locale locale = const Locale('en'),
+      FakeLevelCatalogRepository? levelCatalog,
     }) async {
       final home = HomeRobot(tester);
       await home.pumpApp(
         locale: locale,
         extraOverrides: [
           leaderboardApiClientProvider.overrideWithValue(apiClient),
+          if (levelCatalog != null)
+            levelCatalogRepositoryProvider.overrideWithValue(levelCatalog),
         ],
       );
       return (home, LeaderboardRobot(tester));
@@ -164,6 +168,89 @@ void main() {
         // Then
         expect(find.text('sofia'), findsOneWidget);
         expect(apiClient.lastRequest?.gameId, 'hexa_merge');
+      },
+    );
+
+    testWidgets(
+      'should_show_level_selector_defaulting_to_level_one_only_when_level_based_tab_is_selected',
+      (tester) async {
+        // Given
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_fit',
+            levelNumber: 1,
+            totalEntries: 1,
+            entries: [_entry(1, 'maria', 450)],
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          levelCatalog: FakeLevelCatalogRepository.numbered('hexa_fit', 3),
+        );
+        await leaderboard.openFromHome();
+        expect(leaderboard.levelSelector, findsNothing);
+
+        // When
+        await leaderboard.tapTab('hexa_fit');
+
+        // Then
+        expect(leaderboard.levelSelector, findsOneWidget);
+        expect(
+          find.descendant(
+            of: leaderboard.levelSelector,
+            matching: find.text('Level 1'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('maria'), findsOneWidget);
+        expect(apiClient.lastRequest?.levelNumber, 1);
+      },
+    );
+
+    testWidgets(
+      'should_show_chosen_level_ranking_when_another_level_is_picked',
+      (tester) async {
+        // Given
+        apiClient.seed(
+          Leaderboard(
+            gameId: 'hexa_fit',
+            levelNumber: 3,
+            totalEntries: 1,
+            entries: [_entry(1, 'pablo', 820)],
+          ),
+        );
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          levelCatalog: FakeLevelCatalogRepository.numbered('hexa_fit', 3),
+        );
+        await leaderboard.openFromHome();
+        await leaderboard.tapTab('hexa_fit');
+
+        // When
+        await leaderboard.pickLevel(3);
+
+        // Then
+        expect(find.text('pablo'), findsOneWidget);
+        expect(apiClient.lastRequest?.levelNumber, 3);
+      },
+    );
+
+    testWidgets(
+      'should_hide_level_selector_and_show_empty_state_when_level_catalog_is_empty',
+      (tester) async {
+        // Given
+        final (_, leaderboard) = await pumpHome(
+          tester,
+          levelCatalog: FakeLevelCatalogRepository(),
+        );
+        await leaderboard.openFromHome();
+
+        // When
+        await leaderboard.tapTab('hexa_fit');
+
+        // Then
+        expect(leaderboard.levelSelector, findsNothing);
+        expect(leaderboard.emptyState, findsOneWidget);
       },
     );
 

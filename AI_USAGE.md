@@ -680,3 +680,19 @@
 **Team modifications:** The team chose to let Guests view the ranking (with a "log in to appear in the ranking" call to action, to be added in #79) instead of blocking them as UC-017 E1 said, and to update UC-017 accordingly. The team rejected extracting the session-expiry handling out of `AuthenticatedUseCaseDecorator`, in favour of a new decorator around the unchanged one (#80). The team also asked for a linear ticket chain with one commit per ticket.
 
 **Lessons learned:** The backend's optional authentication conflicts with the client's always-authenticated decorator, so composing a new decorator around it keeps shared auth code untouched. The architecture check rejects test names built with string interpolation, so table-driven cases need literal names. Formatting whole folders again reformatted unrelated files and had to be reverted: format only the files the change touches.
+
+### Entry 033 — Leaderboard level selector for level-based variants (Ticket #78)
+
+**Task:** Add a **Level Number** selector to the Leaderboard tab of every variant whose play mode is `levels`, filled from the **Level Catalog**, defaulting to level 1 and reloading the ranking for the chosen level (BR-017-2, AC-017-2); endless variants show no selector, and an empty catalog hides it and shows the empty state.
+
+**Session Prompts (paraphrase):** Implement ticket #78 with `/implement`: TDD at the agreed ViewModel and widget seams, regular typechecks, the full suite once, a two-axis Standards + Spec code review, and one commit on `feature/leaderboard`.
+
+**Result obtained:**
+- **Application:** `ListLevelNumbersUseCase` over the existing `ILevelCatalogRepository` port (an unreadable catalog yields no levels).
+- **Adapters:** `LeaderboardViewModel` now exposes `levelNumbers` and `selectedLevelNumber`, adds `selectLevel`, decides the selector from the variant's `GameMode` (never its identity), skips the backend when a level-based catalog is empty, and keeps the chosen level on Retry.
+- **Infrastructure:** `listLevelNumbersUseCaseProvider`, `LeaderboardNotifier.selectLevel`, and a level dropdown on `LeaderboardScreen` reusing the existing `levelNumberLabel` string.
+- **Tests:** ViewModel tests (catalog levels with level 1 default, level change, endless tabs, empty and unreadable catalog, Retry keeps the level) and widget tests through `LeaderboardRobot` (selector only on level-based tabs, picking a level, empty catalog). The full suite passes (1035 tests); `flutter analyze` and `tool/check_architecture.py` are clean.
+
+**Team modifications:** None beyond the ticket's agreed scope.
+
+**Lessons learned:** The spec review caught that Retry reopened the tab and silently reset the chosen level to 1; a test now pins that Retry keeps the selection. Building the new use case inline inside the notifier broke the project's one-provider-per-use-case convention, which keeps use cases overridable in tests.

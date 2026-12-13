@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 
 import '../../_support/fakes/fake_auth_session_repository.dart';
 import '../../_support/fakes/fake_leaderboard_api_client.dart';
+import '../../_support/fakes/fake_level_catalog_repository.dart';
 
 final class _StubVariant implements IGameVariant {
   @override
@@ -32,17 +33,24 @@ void main() {
     late FakeLeaderboardApiClient apiClient;
     late LeaderboardViewModel viewModel;
 
-    setUp(() {
-      apiClient = FakeLeaderboardApiClient();
+    LeaderboardViewModel buildViewModel(FakeLevelCatalogRepository catalog) {
       final registry = GameVariantRegistry()
         ..register(const _StubVariant('hexa_lines', GameMode.endless))
         ..register(const _StubVariant('hexa_fit', GameMode.levels));
-      viewModel = LeaderboardViewModel(
+      return LeaderboardViewModel(
         registry: registry,
         getLeaderboard: GetLeaderboardUseCase(
           authSessionRepository: FakeAuthSessionRepository(),
           leaderboardApiClient: apiClient,
         ),
+        listLevelNumbers: ListLevelNumbersUseCase(catalog: catalog),
+      );
+    }
+
+    setUp(() {
+      apiClient = FakeLeaderboardApiClient();
+      viewModel = buildViewModel(
+        FakeLevelCatalogRepository.numbered('hexa_fit', 3),
       );
     });
 
@@ -88,30 +96,126 @@ void main() {
       },
     );
 
+    test('should_expose_catalog_level_numbers_and_query_level_one_when_level_based_tab_is_selected', () async {
+      // Given
+      apiClient.seed(
+        Leaderboard(
+          gameId: 'hexa_fit',
+          levelNumber: 1,
+          totalEntries: 1,
+          entries: [_entry(1, 'maria', 450)],
+        ),
+      );
+      await viewModel.load();
+
+      // When
+      final state = await viewModel.selectTab('hexa_fit');
+
+      // Then
+      expect(state.selectedGameId, 'hexa_fit');
+      expect(state.levelNumbers, [1, 2, 3]);
+      expect(state.selectedLevelNumber, 1);
+      expect(apiClient.lastRequest?.gameId, 'hexa_fit');
+      expect(apiClient.lastRequest?.levelNumber, 1);
+      expect(state.entries.single.username, 'maria');
+    });
+
     test(
-      'should_request_level_one_when_level_based_variant_tab_is_selected',
+      'should_reload_ranking_of_chosen_level_when_another_level_is_selected',
       () async {
         // Given
         apiClient.seed(
           Leaderboard(
             gameId: 'hexa_fit',
-            levelNumber: 1,
+            levelNumber: 2,
             totalEntries: 1,
-            entries: [_entry(1, 'maria', 450)],
+            entries: [_entry(1, 'pablo', 820)],
           ),
         );
-        await viewModel.load();
+        await viewModel.selectTab('hexa_fit');
 
         // When
-        final state = await viewModel.selectTab('hexa_fit');
+        final state = await viewModel.selectLevel(2);
 
         // Then
-        expect(state.selectedGameId, 'hexa_fit');
-        expect(apiClient.lastRequest?.gameId, 'hexa_fit');
-        expect(apiClient.lastRequest?.levelNumber, 1);
-        expect(state.entries.single.username, 'maria');
+        expect(state.selectedLevelNumber, 2);
+        expect(apiClient.lastRequest?.levelNumber, 2);
+        expect(state.entries.single.username, 'pablo');
       },
     );
+
+    test(
+      'should_keep_chosen_level_when_retrying_after_a_failed_fetch',
+      () async {
+        // Given
+        await viewModel.selectTab('hexa_fit');
+        apiClient.fetchError = const NetworkUnavailableException();
+        final failed = await viewModel.selectLevel(3);
+        apiClient
+          ..fetchError = null
+          ..seed(
+            Leaderboard(
+              gameId: 'hexa_fit',
+              levelNumber: 3,
+              totalEntries: 1,
+              entries: [_entry(1, 'pablo', 820)],
+            ),
+          );
+
+        // When
+        final recovered = await viewModel.retry();
+
+        // Then
+        expect(failed.status, LeaderboardStatus.error);
+        expect(recovered.selectedLevelNumber, 3);
+        expect(apiClient.lastRequest?.levelNumber, 3);
+        expect(recovered.entries.single.username, 'pablo');
+      },
+    );
+
+    test('should_expose_no_level_numbers_and_never_send_level_when_endless_tab_is_selected', () async {
+      // Given
+      await viewModel.selectTab('hexa_fit');
+
+      // When
+      final state = await viewModel.selectTab('hexa_lines');
+
+      // Then
+      expect(state.levelNumbers, isEmpty);
+      expect(state.selectedLevelNumber, isNull);
+      expect(apiClient.lastRequest?.gameId, 'hexa_lines');
+      expect(apiClient.lastRequest?.levelNumber, isNull);
+    });
+
+    test('should_show_empty_state_without_querying_backend_when_level_catalog_is_empty', () async {
+      // Given
+      viewModel = buildViewModel(FakeLevelCatalogRepository());
+      await viewModel.load();
+      final requestsBefore = apiClient.requests.length;
+
+      // When
+      final state = await viewModel.selectTab('hexa_fit');
+
+      // Then
+      expect(state.levelNumbers, isEmpty);
+      expect(state.selectedLevelNumber, isNull);
+      expect(state.status, LeaderboardStatus.empty);
+      expect(apiClient.requests.length, requestsBefore);
+    });
+
+    test('should_offer_no_level_numbers_and_show_empty_state_when_level_catalog_cannot_be_read', () async {
+      // Given
+      viewModel = buildViewModel(
+        FakeLevelCatalogRepository(readError: const FormatException('bad')),
+      );
+
+      // When
+      final state = await viewModel.selectTab('hexa_fit');
+
+      // Then
+      expect(state.levelNumbers, isEmpty);
+      expect(state.status, LeaderboardStatus.empty);
+    });
 
     test('should_expose_empty_status_when_nobody_is_ranked_yet', () async {
       // Given — the fake server holds no ranking for hexa_lines

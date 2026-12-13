@@ -34,6 +34,7 @@ export 'sync/sync_coordinator.dart';
 export 'use_cases/authenticated_use_case_decorator.dart';
 export 'use_cases/find_level_use_case.dart';
 export 'use_cases/get_leaderboard_use_case.dart';
+export 'use_cases/list_level_numbers_use_case.dart';
 export 'use_cases/load_home_use_case.dart';
 export 'use_cases/load_level_list_use_case.dart';
 export 'use_cases/load_preferences_use_case.dart';

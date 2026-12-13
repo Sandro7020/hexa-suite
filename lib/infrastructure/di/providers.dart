@@ -197,6 +197,13 @@ final getLeaderboardUseCaseProvider = Provider<GetLeaderboardUseCase>((ref) {
   );
 });
 
+/// **Level Number**s offered by a variant's **Level Catalog** (`UC-017`).
+final listLevelNumbersUseCaseProvider = Provider<ListLevelNumbersUseCase>((ref) {
+  return ListLevelNumbersUseCase(
+    catalog: ref.watch(levelCatalogRepositoryProvider),
+  );
+});
+
 /// Outbound public **Level Catalog** API port (`RF-013`, `ADR-0013`).
 ///
 /// Activates [HttpLevelCatalogApiClient] when `API_BASE_URL` is a valid
@@ -916,6 +923,7 @@ final class LeaderboardNotifier extends Notifier<LeaderboardViewState> {
     _viewModel = LeaderboardViewModel(
       registry: ref.watch(gameVariantRegistryProvider),
       getLeaderboard: ref.watch(getLeaderboardUseCaseProvider),
+      listLevelNumbers: ref.watch(listLevelNumbersUseCaseProvider),
     );
 
     void onStateChanged(LeaderboardViewState next) {
@@ -936,6 +944,10 @@ final class LeaderboardNotifier extends Notifier<LeaderboardViewState> {
 
   /// Switches to the tab of [gameId] and loads its ranking.
   Future<void> selectTab(String gameId) => _viewModel.selectTab(gameId);
+
+  /// Switches the selected level-based tab to [levelNumber] and reloads.
+  Future<void> selectLevel(int levelNumber) =>
+      _viewModel.selectLevel(levelNumber);
 
   /// Retries after a failed fetch.
   Future<void> retry() => _viewModel.retry();

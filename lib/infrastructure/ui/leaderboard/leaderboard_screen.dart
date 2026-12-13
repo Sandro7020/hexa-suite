@@ -65,6 +65,34 @@ final class LeaderboardScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            if (state.levelNumbers.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: DropdownButton<int>(
+                    key: const Key('leaderboard_level_selector'),
+                    value: state.selectedLevelNumber,
+                    items: [
+                      for (final levelNumber in state.levelNumbers)
+                        DropdownMenuItem<int>(
+                          key: Key('leaderboard_level_option_$levelNumber'),
+                          value: levelNumber,
+                          child: Text(l10n.levelNumberLabel(levelNumber)),
+                        ),
+                    ],
+                    onChanged: (levelNumber) {
+                      if (levelNumber == null) return;
+                      unawaited(
+                        ref
+                            .read(audioServiceProvider)
+                            .playSafely(SoundCue.uiTap),
+                      );
+                      unawaited(controller.selectLevel(levelNumber));
+                    },
+                  ),
+                ),
+              ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: controller.refresh,

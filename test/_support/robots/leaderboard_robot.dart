@@ -24,6 +24,12 @@ final class LeaderboardRobot {
 
   Finder get list => find.byKey(const Key('leaderboard_list'));
 
+  Finder get levelSelector =>
+      find.byKey(const Key('leaderboard_level_selector'));
+
+  Finder levelOption(int levelNumber) =>
+      find.byKey(Key('leaderboard_level_option_$levelNumber'));
+
   Future<void> openFromHome() async {
     await tester.tap(trophyButton);
     await tester.pumpAndSettle();
@@ -31,6 +37,13 @@ final class LeaderboardRobot {
 
   Future<void> tapTab(String gameId) async {
     await tester.tap(tab(gameId));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pickLevel(int levelNumber) async {
+    await tester.tap(levelSelector);
+    await tester.pumpAndSettle();
+    await tester.tap(levelOption(levelNumber).last);
     await tester.pumpAndSettle();
   }
 
