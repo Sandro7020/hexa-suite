@@ -168,8 +168,19 @@ void main() {
         await robot.placePieceByTap(2, const Coord(0, 2));
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Then — Upward odometer active, color strictly between muted & orange, flame fading in
+        // Then — Upward odometer active with real paintable viewport, color
+        // strictly between muted & orange, flame fading in
         expect(streakCarouselFinder, findsOneWidget);
+        final carouselSize = tester.getSize(streakCarouselFinder);
+        final hiddenValueSize = tester.getSize(
+          find.descendant(of: robot.streakBadge, matching: find.text('×2')),
+        );
+        expect(carouselSize.width, greaterThan(0.0));
+        expect(carouselSize.height, greaterThan(0.0));
+        expect(
+          (carouselSize.height - hiddenValueSize.height).abs(),
+          lessThanOrEqualTo(0.5),
+        );
         final painter =
             tester.widget<CustomPaint>(streakCarouselFinder).painter!
                 as ScoreCarouselPainter;
@@ -256,8 +267,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 120));
 
-        // Then — Upward roll active while staying solid orange with steady flame
+        // Then — Upward roll active with non-zero viewport while staying solid orange
         expect(streakCarouselFinder, findsOneWidget);
+        final midSize = tester.getSize(streakCarouselFinder);
+        expect(midSize.width, greaterThan(0.0));
+        expect(midSize.height, greaterThan(0.0));
         final painter =
             tester.widget<CustomPaint>(streakCarouselFinder).painter!
                 as ScoreCarouselPainter;
@@ -283,8 +297,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Then — 2 reels roll upward (null->1, 9->0) while staying solid orange
+        // Then — 2 reels roll upward with non-zero viewport (null->1, 9->0) while staying solid orange
         expect(streakCarouselFinder, findsOneWidget);
+        final carrySize = tester.getSize(streakCarouselFinder);
+        expect(carrySize.width, greaterThan(0.0));
+        expect(carrySize.height, greaterThan(0.0));
         final carryPainter =
             tester.widget<CustomPaint>(streakCarouselFinder).painter!
                 as ScoreCarouselPainter;
@@ -326,8 +343,18 @@ void main() {
         await robot.placePieceByTap(0, const Coord(0, 0));
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Then — Reverse downward odometer plays while cooling back toward muted & fading flame
+        // Then — Reverse downward odometer plays with full line-height viewport while cooling back
         expect(streakCarouselFinder, findsOneWidget);
+        final reverseSize = tester.getSize(streakCarouselFinder);
+        final reverseHiddenSize = tester.getSize(
+          find.descendant(of: robot.streakBadge, matching: find.text('×1')),
+        );
+        expect(reverseSize.width, greaterThan(0.0));
+        expect(reverseSize.height, greaterThan(0.0));
+        expect(
+          (reverseSize.height - reverseHiddenSize.height).abs(),
+          lessThanOrEqualTo(0.5),
+        );
         final painter =
             tester.widget<CustomPaint>(streakCarouselFinder).painter!
                 as ScoreCarouselPainter;
@@ -388,9 +415,17 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Then — Two reverse reels roll cleanly without layout overflow
+        // Then — Two reverse reels roll cleanly with full viewport and without layout overflow
         expect(tester.takeException(), isNull);
         expect(streakCarouselFinder, findsOneWidget);
+        final shrinkSize = tester.getSize(streakCarouselFinder);
+        final shrinkHiddenSize = tester.getSize(find.text('×1'));
+        expect(shrinkSize.width, greaterThan(0.0));
+        expect(shrinkSize.height, greaterThan(0.0));
+        expect(
+          (shrinkSize.height - shrinkHiddenSize.height).abs(),
+          lessThanOrEqualTo(0.5),
+        );
         final painter =
             tester.widget<CustomPaint>(streakCarouselFinder).painter!
                 as ScoreCarouselPainter;

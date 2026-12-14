@@ -322,18 +322,20 @@ final class _AnimatedStreakMetricState extends State<AnimatedStreakMetric>
                         ),
                       Expanded(
                         child: ClipRect(
-                          child: CustomPaint(
-                            key: widget.carouselKey,
-                            painter: ScoreCarouselPainter(
-                              frame: ScoreCarouselFrame.compute(
-                                fromScore: _fromStreak,
-                                toScore: _toStreak,
-                                progress: _controller.value,
-                                allowReverse: true,
+                          child: SizedBox.expand(
+                            child: CustomPaint(
+                              key: widget.carouselKey,
+                              painter: ScoreCarouselPainter(
+                                frame: ScoreCarouselFrame.compute(
+                                  fromScore: _fromStreak,
+                                  toScore: _toStreak,
+                                  progress: _controller.value,
+                                  allowReverse: true,
+                                ),
+                                style: valueStyle,
+                                textDirection: textDirection,
+                                textScaler: textScaler,
                               ),
-                              style: valueStyle,
-                              textDirection: textDirection,
-                              textScaler: textScaler,
                             ),
                           ),
                         ),
