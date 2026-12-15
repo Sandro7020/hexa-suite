@@ -152,15 +152,15 @@ jobs:
             base="$(basename "$apk")"
             abi="${base#app-}"
             abi="${abi%-release.apk}"
-            cp "$apk" "dist/hexablock-${TAG}-${abi}.apk"
+            cp "$apk" "dist/hexasuite-${TAG}-${abi}.apk"
           done
-          (cd dist && sha256sum hexablock-*.apk > SHA256SUMS.txt)
+          (cd dist && sha256sum hexasuite-*.apk > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 
       - name: Upload release APK workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: hexablock-release-${{ steps.meta.outputs.tag }}
+          name: hexasuite-release-${{ steps.meta.outputs.tag }}
           path: dist/*
           retention-days: 14
           if-no-files-found: error
@@ -174,8 +174,8 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          ASSETS=(dist/hexablock-*.apk dist/SHA256SUMS.txt)
-          FLAGS=(--generate-notes --title "HexaBlock ${TAG}" --target "${TARGET_SHA}")
+          ASSETS=(dist/hexasuite-*.apk dist/SHA256SUMS.txt)
+          FLAGS=(--generate-notes --title "HexaSuite ${TAG}" --target "${TARGET_SHA}")
           if [ "$IS_PRERELEASE" = "true" ]; then
             FLAGS+=(--prerelease)
           fi
