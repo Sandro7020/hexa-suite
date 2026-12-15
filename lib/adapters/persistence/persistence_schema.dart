@@ -7,7 +7,7 @@ import 'package:hexa/application/auth/profile_ids.dart';
 /// thin `sqflite` infrastructure layer in `lib/infrastructure/persistence/`.
 abstract final class PersistenceSchema {
   /// Relational SQLite schema version passed to `openDatabase`.
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   /// Default SQLite database filename under the platform databases directory.
   static const String databaseFileName = 'hexablock.db';
@@ -39,6 +39,17 @@ abstract final class LevelRecordsTable {
   static const String colBestScore = 'best_score';
   static const String colBestMoves = 'best_moves';
   static const String colBestElapsedMs = 'best_elapsed_ms';
+}
+
+/// Table and column constants for the Profile-scoped `progress_metrics`
+/// SQLite table storing variant-agnostic monotonic metrics, added in
+/// schema v6 (`ADR-0014`).
+abstract final class ProgressMetricsTable {
+  static const String tableName = 'progress_metrics';
+  static const String colProfileId = 'profile_id';
+  static const String colGameId = 'game_id';
+  static const String colMetricKey = 'metric_key';
+  static const String colMetricValue = 'metric_value';
 }
 
 /// Table and column constants for the `saved_sessions` SQLite table.

@@ -25,6 +25,8 @@ final class _RowBackedProgressRepository implements IProgressRepository {
       <String, Map<String, Object?>>{};
   final Map<String, List<Map<String, Object?>>> _levelRows =
       <String, List<Map<String, Object?>>>{};
+  final Map<String, List<Map<String, Object?>>> _metricRows =
+      <String, List<Map<String, Object?>>>{};
   int _clockMs = 1764500000000;
 
   @override
@@ -32,7 +34,8 @@ final class _RowBackedProgressRepository implements IProgressRepository {
     final row = _progressRows[gameId];
     if (row == null) return null;
     final levels = _levelRows[gameId] ?? const <Map<String, Object?>>[];
-    return _mapper.fromRows(row, levels);
+    final metrics = _metricRows[gameId] ?? const <Map<String, Object?>>[];
+    return _mapper.fromRows(row, levels, metricRows: metrics);
   }
 
   @override
@@ -41,9 +44,13 @@ final class _RowBackedProgressRepository implements IProgressRepository {
     final allLevelRows = <Map<String, Object?>>[
       for (final rows in _levelRows.values) ...rows,
     ];
+    final allMetricRows = <Map<String, Object?>>[
+      for (final rows in _metricRows.values) ...rows,
+    ];
     return _mapper.fromAllRows(
       allProgressRows,
       allLevelRows,
+      metricRows: allMetricRows,
       profileId: _profileId,
     );
   }
@@ -57,6 +64,10 @@ final class _RowBackedProgressRepository implements IProgressRepository {
       updatedAtMs: _clockMs,
     );
     _levelRows[progress.gameId] = _mapper.toLevelRecordRows(
+      progress,
+      profileId: _profileId,
+    );
+    _metricRows[progress.gameId] = _mapper.toMetricRows(
       progress,
       profileId: _profileId,
     );
@@ -803,6 +814,58 @@ void main() {
             ),
           ),
         );
+      },
+    );
+
+    test(
+      'should_persist_highest_tile_metric_through_row_mapper_and_raise_next_session_target_when_restarted',
+      () async {
+        // Given — Record hexa_merge win with highest_tile: 2048 into row-backed persistence
+        await recordResult(
+          const RecordGameResultInput(
+            gameId: HexaMergeFactory.defaultGameId,
+            progressModel: HighScoreProgress(),
+            score: Score(12000),
+            status: GameStatus.won,
+            moveCount: 80,
+            metrics: <String, int>{
+              HexaMergeFactory.highestTileMetricKey: 2048,
+            },
+          ),
+        );
+        // Subsequent lower-tile loss must not downgrade highest_tile
+        await recordResult(
+          const RecordGameResultInput(
+            gameId: HexaMergeFactory.defaultGameId,
+            progressModel: HighScoreProgress(),
+            score: Score(2000),
+            status: GameStatus.lost,
+            moveCount: 18,
+            metrics: <String, int>{
+              HexaMergeFactory.highestTileMetricKey: 512,
+            },
+          ),
+        );
+
+        final startUseCase = StartGameUseCase<Tile, Slide, MergeState<Tile>>(
+          progressRepository: progressRepo,
+          seedGenerator: FakeSeedGenerator(const <int>[909]),
+        );
+
+        // When — Start a fresh Hexa Merge session backed by row-mapped SQLite v6 persistence
+        final fresh = await startUseCase(
+          StartGameInput(factory: HexaMergeFactory()),
+        );
+
+        // Then — Persisted highest_tile stayed 2048 and raised the new Target Tile to 4096
+        final stored = await progressRepo.get(HexaMergeFactory.defaultGameId);
+        expect(
+          stored?.metrics,
+          equals(const <String, int>{
+            HexaMergeFactory.highestTileMetricKey: 2048,
+          }),
+        );
+        expect(fresh.runningGame.session.state.target, equals(Tile(4096)));
       },
     );
   });

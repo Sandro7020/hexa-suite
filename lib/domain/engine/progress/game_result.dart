@@ -1,3 +1,4 @@
+import '../../internal/value_equality.dart';
 import '../core/game_status.dart';
 import '../core/score.dart';
 
@@ -8,6 +9,7 @@ final class GameResult {
   final int moveCount;
   final Duration elapsed;
   final String? levelId;
+  final Map<String, int> metrics;
 
   const GameResult({
     required this.score,
@@ -15,6 +17,7 @@ final class GameResult {
     required this.moveCount,
     required this.elapsed,
     this.levelId,
+    this.metrics = const <String, int>{},
   });
 
   @override
@@ -25,8 +28,16 @@ final class GameResult {
           other.status == status &&
           other.moveCount == moveCount &&
           other.elapsed == elapsed &&
-          other.levelId == levelId;
+          other.levelId == levelId &&
+          mapContentEquals(metrics, other.metrics);
 
   @override
-  int get hashCode => Object.hash(score, status, moveCount, elapsed, levelId);
+  int get hashCode => Object.hash(
+    score,
+    status,
+    moveCount,
+    elapsed,
+    levelId,
+    mapContentHash(metrics),
+  );
 }

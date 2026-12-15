@@ -15,6 +15,7 @@ final class ProgressMapper {
         for (final entry in progress.levelRecords.entries)
           entry.key: _levelRecordToDto(entry.value),
       },
+      metrics: progress.metrics,
     );
   }
 
@@ -26,6 +27,7 @@ final class ProgressMapper {
         for (final entry in dto.levelRecords.entries)
           entry.key: _levelRecordToDomain(entry.value),
       },
+      metrics: dto.metrics,
     );
   }
 

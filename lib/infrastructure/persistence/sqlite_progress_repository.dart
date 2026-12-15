@@ -67,7 +67,17 @@ final class SqliteProgressRepository
       where: '${LevelRecordsTable.colProfileId} = ?',
       whereArgs: <Object?>[profileId],
     );
-    return _mapper.fromAllRows(progressRows, levelRows, profileId: profileId);
+    final metricRows = await db.query(
+      ProgressMetricsTable.tableName,
+      where: '${ProgressMetricsTable.colProfileId} = ?',
+      whereArgs: <Object?>[profileId],
+    );
+    return _mapper.fromAllRows(
+      progressRows,
+      levelRows,
+      metricRows: metricRows,
+      profileId: profileId,
+    );
   }
 
   @override
@@ -85,6 +95,7 @@ final class SqliteProgressRepository
       pendingSync: pendingSync,
     );
     final levelRows = _mapper.toLevelRecordRows(progress, profileId: profileId);
+    final metricRows = _mapper.toMetricRows(progress, profileId: profileId);
 
     await db.transaction((txn) async {
       // Update-then-insert works on every Android SQLite version (including
@@ -122,6 +133,22 @@ final class SqliteProgressRepository
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
+
+      await txn.delete(
+        ProgressMetricsTable.tableName,
+        where:
+            '${ProgressMetricsTable.colProfileId} = ? AND '
+            '${ProgressMetricsTable.colGameId} = ?',
+        whereArgs: <Object?>[profileId, progress.gameId],
+      );
+
+      for (final metricRow in metricRows) {
+        await txn.insert(
+          ProgressMetricsTable.tableName,
+          metricRow,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
     });
   }
 
@@ -129,6 +156,11 @@ final class SqliteProgressRepository
   Future<void> clearProfile(String profileId) async {
     final db = await _database.open();
     await db.transaction((txn) async {
+      await txn.delete(
+        ProgressMetricsTable.tableName,
+        where: '${ProgressMetricsTable.colProfileId} = ?',
+        whereArgs: <Object?>[profileId],
+      );
       await txn.delete(
         LevelRecordsTable.tableName,
         where: '${LevelRecordsTable.colProfileId} = ?',
@@ -161,7 +193,17 @@ final class SqliteProgressRepository
       where: '${LevelRecordsTable.colProfileId} = ?',
       whereArgs: <Object?>[profileId],
     );
-    return _mapper.fromAllRows(progressRows, levelRows, profileId: profileId);
+    final metricRows = await db.query(
+      ProgressMetricsTable.tableName,
+      where: '${ProgressMetricsTable.colProfileId} = ?',
+      whereArgs: <Object?>[profileId],
+    );
+    return _mapper.fromAllRows(
+      progressRows,
+      levelRows,
+      metricRows: metricRows,
+      profileId: profileId,
+    );
   }
 
   @override
@@ -197,6 +239,17 @@ final class SqliteProgressRepository
           '${LevelRecordsTable.colGameId} = ?',
       whereArgs: <Object?>[profileId, gameId],
     );
-    return _mapper.fromRows(progressRows.first, levelRows);
+    final metricRows = await db.query(
+      ProgressMetricsTable.tableName,
+      where:
+          '${ProgressMetricsTable.colProfileId} = ? AND '
+          '${ProgressMetricsTable.colGameId} = ?',
+      whereArgs: <Object?>[profileId, gameId],
+    );
+    return _mapper.fromRows(
+      progressRows.first,
+      levelRows,
+      metricRows: metricRows,
+    );
   }
 }

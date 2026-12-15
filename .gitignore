@@ -30,3 +30,6 @@ doc/api/
 
 coverage/
 node_modules/
+
+# Ignored local developer notes (e.g. backend follow-up backlog)
+docs/local/

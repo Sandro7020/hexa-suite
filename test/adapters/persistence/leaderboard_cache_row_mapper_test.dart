@@ -18,7 +18,7 @@ void main() {
   group('LeaderboardCacheRowMapper', () {
     test('should_declare_schema_v5_leaderboard_cache_table_when_checked', () {
       // Given / When / Then — v5 adds the Leaderboard cache (UC-017 E2)
-      expect(PersistenceSchema.databaseVersion, equals(5));
+      expect(PersistenceSchema.databaseVersion, greaterThanOrEqualTo(5));
       expect(LeaderboardCacheTable.tableName, equals('leaderboard_cache'));
     });
 

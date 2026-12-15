@@ -2,6 +2,7 @@ import '../../engine/capabilities/undo_history.dart';
 import '../../engine/factory/game_config.dart';
 import '../../engine/factory/game_variant.dart';
 import '../../engine/progress/high_score_progress.dart';
+import '../../engine/progress/progress.dart';
 import '../../engine/progress/progress_model.dart';
 import '../../engine/random/piece_source.dart';
 import '../../engine/random/random_piece_source.dart';
@@ -97,6 +98,7 @@ final class HexaLinesFactory
     IGameConfig cfg, {
     IRandomSource? rng,
     IPieceSource<Piece<HexColor>>? pieceSource,
+    Progress? progress,
   }) {
     if (cfg is! EndlessConfig) {
       throw ArgumentError.value(

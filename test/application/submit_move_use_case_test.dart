@@ -2,12 +2,15 @@ import 'package:hexa/application/application.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:test/test.dart';
 
+import '../_support/builders/board_builder.dart';
 import '../_support/fakes/fake_cell.dart';
 import '../_support/fakes/fake_move.dart';
 import '../_support/fakes/fake_progress_repository.dart';
 import '../_support/fakes/fake_saved_session_repository.dart';
 import '../_support/fakes/fake_state.dart';
+import '../_support/fakes/stub_rules.dart';
 import '../_support/harnesses/application_game_harness.dart';
+import '../_support/scenarios/engine_scenario.dart';
 
 void main() {
   group('SubmitMoveUseCase', () {
@@ -354,6 +357,66 @@ void main() {
         expect(winOutput.sessionSaveFailed, isFalse);
         expect(winOutput.progressSaveFailed, isFalse);
         expect(winOutput.updatedBestScore, 80);
+      },
+    );
+
+    test(
+      'should_forward_extracted_metrics_on_victory_and_game_over_when_submitting_terminal_moves',
+      () async {
+        // Given — Variant factory extracting board occupiedCount as a monotonic metric
+        final factory = StubVariantFactory<FakeCell, FakeMove, FakeState>(
+          gameId: 'metrics_variant',
+          rulesBuilder: (rng) => ContinuableStubRules(rng: rng),
+          scoring: const FixedScoringPolicy(10),
+          initialStateBuilder: (_) => FakeState(
+            board: BoardBuilder.hex<FakeCell>(radius: 1).build(),
+          ),
+          metricsExtractor: (state) => <String, int>{
+            'peak_cells': state.board.occupiedCount,
+          },
+        );
+        final harness = ApplicationGameHarness<FakeCell, FakeMove, FakeState>(
+          factory: factory,
+          seeds: const [1],
+        );
+        final started = await harness.startRunningGame();
+
+        // Place 1 cell, then win -> records peak_cells: 1
+        await harness.submitMoveTo(
+          started.runningGame,
+          const FakeMove.place(Coord(0, 0), 'A'),
+        );
+        final won = await harness.submitMoveTo(
+          started.runningGame,
+          const FakeMove.win(),
+        );
+        expect(won.turnResult.session.status, GameStatus.won);
+        expect(
+          harness.progressRepo.snapshot['metrics_variant']?.metrics,
+          equals(const <String, int>{'peak_cells': 1}),
+        );
+
+        // When — Continue play, place 2 more cells (3 total), then lose -> records peak_cells: 3
+        await harness.continuePlayOn(started.runningGame);
+        await harness.submitMoveTo(
+          started.runningGame,
+          const FakeMove.place(Coord(1, 0), 'B'),
+        );
+        await harness.submitMoveTo(
+          started.runningGame,
+          const FakeMove.place(Coord(-1, 0), 'C'),
+        );
+        final lost = await harness.submitMoveTo(
+          started.runningGame,
+          const FakeMove.lose(),
+        );
+
+        // Then
+        expect(lost.turnResult.session.status, GameStatus.lost);
+        expect(
+          harness.progressRepo.snapshot['metrics_variant']?.metrics,
+          equals(const <String, int>{'peak_cells': 3}),
+        );
       },
     );
 

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import '../core/game_status.dart';
 import 'game_result.dart';
 import 'level_record.dart';
@@ -8,8 +6,8 @@ import 'progress_model.dart';
 import 'star_rule.dart';
 
 /// Progress model for level-based variants updating per-level records only on
-/// victory while preserving best stars, highest score, fewest moves, and
-/// shortest elapsed time.
+/// victory while preserving best stars, highest score, fewest moves, shortest
+/// elapsed time, and any monotonic [Progress.metrics].
 final class LevelStarsProgress implements IProgressModel {
   final IStarRule starRule;
 
@@ -34,15 +32,13 @@ final class LevelStarsProgress implements IProgressModel {
       bestElapsed: result.elapsed,
     );
 
-    final updatedRecords = Map<String, LevelRecord>.of(current.levelRecords);
-    final existing = updatedRecords[levelId];
-    updatedRecords[levelId] =
-        existing == null ? candidate : existing.merge(candidate);
-
-    return Progress(
-      gameId: current.gameId,
-      bestScore: math.max(current.bestScore, result.score.value),
-      levelRecords: updatedRecords,
+    return current.merge(
+      Progress(
+        gameId: current.gameId,
+        bestScore: result.score.value,
+        levelRecords: <String, LevelRecord>{levelId: candidate},
+        metrics: result.metrics,
+      ),
     );
   }
 }

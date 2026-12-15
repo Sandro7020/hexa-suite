@@ -17,6 +17,8 @@ final class _RowBackedProfileProgressStore implements IProfileProgressStore {
       <(String, String), Map<String, Object?>>{};
   final Map<(String, String), List<Map<String, Object?>>> _levelRows =
       <(String, String), List<Map<String, Object?>>>{};
+  final Map<(String, String), List<Map<String, Object?>>> _metricRows =
+      <(String, String), List<Map<String, Object?>>>{};
   int _clockMs = 1764500000000;
 
   @override
@@ -25,6 +27,9 @@ final class _RowBackedProfileProgressStore implements IProfileProgressStore {
       _progressRows.values.toList(),
       <Map<String, Object?>>[
         for (final rows in _levelRows.values) ...rows,
+      ],
+      metricRows: <Map<String, Object?>>[
+        for (final rows in _metricRows.values) ...rows,
       ],
       profileId: profileId,
     );
@@ -48,12 +53,17 @@ final class _RowBackedProfileProgressStore implements IProfileProgressStore {
       progress,
       profileId: profileId,
     );
+    _metricRows[key] = _mapper.toMetricRows(
+      progress,
+      profileId: profileId,
+    );
   }
 
   @override
   Future<void> clearProfile(String profileId) async {
     _progressRows.removeWhere((key, _) => key.$1 == profileId);
     _levelRows.removeWhere((key, _) => key.$1 == profileId);
+    _metricRows.removeWhere((key, _) => key.$1 == profileId);
   }
 
   @override
@@ -69,6 +79,9 @@ final class _RowBackedProfileProgressStore implements IProfileProgressStore {
       pendingRows,
       <Map<String, Object?>>[
         for (final rows in _levelRows.values) ...rows,
+      ],
+      metricRows: <Map<String, Object?>>[
+        for (final rows in _metricRows.values) ...rows,
       ],
       profileId: profileId,
     );
@@ -409,6 +422,59 @@ void main() {
         expect(healedResult.session, isNull);
         expect(healedResult.loadFailed, isFalse);
         expect(authRepo.hasRawRow, isFalse);
+      },
+    );
+
+    test(
+      'should_migrate_guest_highest_tile_monotonically_to_account_without_leaking_across_profiles_when_migrating',
+      () async {
+        // Given — Guest achieved 8192 (score 12000), Account A already has 2048 (score 20000), Account B has none
+        await progressStore.saveForProfile(
+          ProfileIds.guest,
+          Progress(
+            gameId: HexaMergeFactory.defaultGameId,
+            bestScore: 12000,
+            metrics: const <String, int>{
+              HexaMergeFactory.highestTileMetricKey: 8192,
+            },
+          ),
+          pendingSync: false,
+        );
+        await progressStore.saveForProfile(
+          'acc_a',
+          Progress(
+            gameId: HexaMergeFactory.defaultGameId,
+            bestScore: 20000,
+            metrics: const <String, int>{
+              HexaMergeFactory.highestTileMetricKey: 2048,
+            },
+          ),
+          pendingSync: false,
+        );
+        final migrator = GuestProgressMigrator(
+          profileProgressStore: progressStore,
+        );
+
+        // When — Guest signs into Account A
+        final migratedCount = await migrator.migrateToAccount('acc_a');
+        final accountA = await progressStore.getAllForProfile('acc_a');
+        final accountB = await progressStore.getAllForProfile('acc_b');
+        final guestAfter = await progressStore.getAllForProfile(
+          ProfileIds.guest,
+        );
+
+        // Then — Account A retains higher bestScore (20000) AND gains higher highest_tile (8192),
+        // Guest profile is cleared, and Account B has zero leaked metrics
+        expect(migratedCount, equals(1));
+        expect(accountA[HexaMergeFactory.defaultGameId]?.bestScore, equals(20000));
+        expect(
+          accountA[HexaMergeFactory.defaultGameId]?.metrics,
+          equals(const <String, int>{
+            HexaMergeFactory.highestTileMetricKey: 8192,
+          }),
+        );
+        expect(accountB, isEmpty);
+        expect(guestAfter, isEmpty);
       },
     );
   });

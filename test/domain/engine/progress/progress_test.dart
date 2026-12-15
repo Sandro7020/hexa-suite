@@ -3,6 +3,7 @@ import 'package:hexa/domain/engine/core/score.dart';
 import 'package:hexa/domain/engine/progress/game_result.dart';
 import 'package:hexa/domain/engine/progress/high_score_progress.dart';
 import 'package:hexa/domain/engine/progress/level_stars_progress.dart';
+import 'package:hexa/domain/engine/progress/progress.dart';
 import 'package:hexa/domain/engine/progress/star_rule.dart';
 import 'package:test/test.dart';
 
@@ -90,6 +91,60 @@ void main() {
       // When / Then
       expect(() => a.merge(b), throwsArgumentError);
     });
+
+    test(
+      'should_store_unmodifiable_metrics_and_merge_monotonically_with_max_when_merging_progress',
+      () {
+        // Given
+        final sourceMetrics = <String, int>{'highest_tile': 4096, 'streak': 3};
+        final local = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 5000,
+          metrics: sourceMetrics,
+        );
+        sourceMetrics['highest_tile'] = 999999;
+
+        final remote = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 4200,
+          metrics: const <String, int>{'highest_tile': 8192, 'streak': 1, 'bonus': 7},
+        );
+
+        // When
+        final merged = local.merge(remote);
+
+        // Then
+        expect(local.metrics, equals(const <String, int>{'highest_tile': 4096, 'streak': 3}));
+        expect(() => local.metrics['highest_tile'] = 2, throwsUnsupportedError);
+        expect(
+          merged.metrics,
+          equals(const <String, int>{'highest_tile': 8192, 'streak': 3, 'bonus': 7}),
+        );
+        expect(() => merged.metrics['bonus'] = 0, throwsUnsupportedError);
+        expect(
+          merged,
+          equals(
+            Progress(
+              gameId: 'hexa_merge',
+              bestScore: 5000,
+              metrics: const <String, int>{'highest_tile': 8192, 'streak': 3, 'bonus': 7},
+            ),
+          ),
+        );
+        expect(
+          merged,
+          isNot(
+            equals(
+              Progress(
+                gameId: 'hexa_merge',
+                bestScore: 5000,
+                metrics: const <String, int>{'highest_tile': 4096, 'streak': 3, 'bonus': 7},
+              ),
+            ),
+          ),
+        );
+      },
+    );
   });
 
   group('HighScoreProgress', () {
@@ -125,6 +180,55 @@ void main() {
       expect(afterLower.bestScore, equals(1000));
       expect(afterHigher.bestScore, equals(1500));
     });
+
+    test(
+      'should_update_metrics_monotonically_alongside_best_score_when_updating_high_score_progress',
+      () {
+        // Given
+        const model = HighScoreProgress();
+        final initial = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 2000,
+          metrics: const <String, int>{'highest_tile': 2048},
+        );
+
+        // When — Higher score with lower tile must not downgrade highest_tile
+        final afterLowerTile = model.update(
+          initial,
+          const GameResult(
+            score: Score(3500),
+            status: GameStatus.lost,
+            moveCount: 40,
+            elapsed: Duration.zero,
+            metrics: <String, int>{'highest_tile': 1024, 'merges': 12},
+          ),
+        );
+
+        // When — Lower score with higher tile raises highest_tile without lowering bestScore
+        final afterHigherTile = model.update(
+          afterLowerTile,
+          const GameResult(
+            score: Score(1800),
+            status: GameStatus.won,
+            moveCount: 30,
+            elapsed: Duration.zero,
+            metrics: <String, int>{'highest_tile': 4096},
+          ),
+        );
+
+        // Then
+        expect(afterLowerTile.bestScore, equals(3500));
+        expect(
+          afterLowerTile.metrics,
+          equals(const <String, int>{'highest_tile': 2048, 'merges': 12}),
+        );
+        expect(afterHigherTile.bestScore, equals(3500));
+        expect(
+          afterHigherTile.metrics,
+          equals(const <String, int>{'highest_tile': 4096, 'merges': 12}),
+        );
+      },
+    );
   });
 
   group('LevelStarsProgress', () {
@@ -193,5 +297,37 @@ void main() {
       );
       expect(afterSecondWin.bestScore, equals(300));
     });
+
+    test(
+      'should_preserve_and_merge_metrics_monotonically_when_updating_level_stars_progress',
+      () {
+        // Given
+        const model = LevelStarsProgress(starRule: _MovesStarRule());
+        final initial = Progress(
+          gameId: 'hexa_fit',
+          bestScore: 200,
+          metrics: const <String, int>{'perfect_clears': 2},
+        );
+
+        // When
+        final updated = model.update(
+          initial,
+          const GameResult(
+            score: Score(400),
+            status: GameStatus.won,
+            moveCount: 4,
+            elapsed: Duration(seconds: 20),
+            levelId: 'lvl_1',
+            metrics: <String, int>{'perfect_clears': 1, 'max_combo': 5},
+          ),
+        );
+
+        // Then
+        expect(
+          updated.metrics,
+          equals(const <String, int>{'perfect_clears': 2, 'max_combo': 5}),
+        );
+      },
+    );
   });
 }

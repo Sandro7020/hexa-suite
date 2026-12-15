@@ -46,30 +46,57 @@ final class ProgressRowMapper {
     ];
   }
 
-  /// Reconstructs a single [Progress] from its `progress` row and its
-  /// associated `level_records` rows.
+  /// Encodes all [Progress.metrics] entries of [progress] into
+  /// `progress_metrics` row maps sorted deterministically by `metric_key`.
+  List<Map<String, Object?>> toMetricRows(
+    Progress progress, {
+    String profileId = PersistenceSchema.defaultProfileId,
+  }) {
+    final sortedKeys = progress.metrics.keys.toList()..sort();
+    return <Map<String, Object?>>[
+      for (final key in sortedKeys)
+        <String, Object?>{
+          ProgressMetricsTable.colProfileId: profileId,
+          ProgressMetricsTable.colGameId: progress.gameId,
+          ProgressMetricsTable.colMetricKey: key,
+          ProgressMetricsTable.colMetricValue: progress.metrics[key]!,
+        },
+    ];
+  }
+
+  /// Reconstructs a single [Progress] from its `progress` row, its associated
+  /// `level_records` rows, and optional `progress_metrics` rows.
   Progress fromRows(
     Map<String, Object?> progressRow,
-    List<Map<String, Object?>> levelRows,
-  ) {
+    List<Map<String, Object?>> levelRows, {
+    List<Map<String, Object?>> metricRows = const <Map<String, Object?>>[],
+  }) {
     final gameId = progressRow[ProgressTable.colGameId] as String;
     final bestScore = (progressRow[ProgressTable.colBestScore] as num).toInt();
     final levelRecords = <String, LevelRecord>{
       for (final row in levelRows)
         row[LevelRecordsTable.colLevelId] as String: _levelRecordFromRow(row),
     };
+    final metrics = <String, int>{
+      for (final row in metricRows)
+        row[ProgressMetricsTable.colMetricKey] as String:
+            (row[ProgressMetricsTable.colMetricValue] as num).toInt(),
+    };
     return Progress(
       gameId: gameId,
       bestScore: bestScore,
       levelRecords: levelRecords,
+      metrics: metrics,
     );
   }
 
-  /// Groups `progress` and `level_records` rows by `game_id` (optionally
-  /// filtered to [profileId]) and returns an unmodifiable map of [Progress].
+  /// Groups `progress`, `level_records`, and optional `progress_metrics` rows
+  /// by `game_id` (optionally filtered to [profileId]) and returns an
+  /// unmodifiable map of [Progress].
   Map<String, Progress> fromAllRows(
     List<Map<String, Object?>> progressRows,
     List<Map<String, Object?>> levelRows, {
+    List<Map<String, Object?>> metricRows = const <Map<String, Object?>>[],
     String? profileId,
   }) {
     final levelsByKey = <(String, String), List<Map<String, Object?>>>{};
@@ -86,6 +113,20 @@ final class ProgressRowMapper {
           .add(row);
     }
 
+    final metricsByKey = <(String, String), List<Map<String, Object?>>>{};
+    for (final row in metricRows) {
+      final rowProfile =
+          (row[ProgressMetricsTable.colProfileId] as String?) ??
+          PersistenceSchema.defaultProfileId;
+      if (profileId != null && rowProfile != profileId) {
+        continue;
+      }
+      final gameId = row[ProgressMetricsTable.colGameId] as String;
+      metricsByKey
+          .putIfAbsent((rowProfile, gameId), () => <Map<String, Object?>>[])
+          .add(row);
+    }
+
     final result = <String, Progress>{};
     for (final row in progressRows) {
       final rowProfile =
@@ -97,7 +138,13 @@ final class ProgressRowMapper {
       final gameId = row[ProgressTable.colGameId] as String;
       final associatedLevels =
           levelsByKey[(rowProfile, gameId)] ?? const <Map<String, Object?>>[];
-      result[gameId] = fromRows(row, associatedLevels);
+      final associatedMetrics =
+          metricsByKey[(rowProfile, gameId)] ?? const <Map<String, Object?>>[];
+      result[gameId] = fromRows(
+        row,
+        associatedLevels,
+        metricRows: associatedMetrics,
+      );
     }
     return Map<String, Progress>.unmodifiable(result);
   }

@@ -126,6 +126,7 @@ final class AppDatabase {
     await _createAuthSessionTable(db);
     await _createDownloadedLevelTables(db);
     await _createLeaderboardCacheTable(db);
+    await _createProgressMetricsTable(db);
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -141,6 +142,9 @@ final class AppDatabase {
     }
     if (oldVersion < 5) {
       await _createLeaderboardCacheTable(db);
+    }
+    if (oldVersion < 6) {
+      await _createProgressMetricsTable(db);
     }
   }
 
@@ -220,6 +224,31 @@ final class AppDatabase {
           ${LeaderboardCacheTable.colGameId},
           ${LeaderboardCacheTable.colLevelNumber}
         )
+      )
+    ''');
+  }
+
+  /// Profile-scoped normalized monotonic progress metrics (`ADR-0014`), added
+  /// in schema v6.
+  Future<void> _createProgressMetricsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ${ProgressMetricsTable.tableName} (
+        ${ProgressMetricsTable.colProfileId} TEXT NOT NULL DEFAULT '${PersistenceSchema.defaultProfileId}',
+        ${ProgressMetricsTable.colGameId} TEXT NOT NULL,
+        ${ProgressMetricsTable.colMetricKey} TEXT NOT NULL,
+        ${ProgressMetricsTable.colMetricValue} INTEGER NOT NULL,
+        PRIMARY KEY (
+          ${ProgressMetricsTable.colProfileId},
+          ${ProgressMetricsTable.colGameId},
+          ${ProgressMetricsTable.colMetricKey}
+        ),
+        FOREIGN KEY (
+          ${ProgressMetricsTable.colProfileId},
+          ${ProgressMetricsTable.colGameId}
+        ) REFERENCES ${ProgressTable.tableName} (
+          ${ProgressTable.colProfileId},
+          ${ProgressTable.colGameId}
+        ) ON DELETE CASCADE
       )
     ''');
   }

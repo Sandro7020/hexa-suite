@@ -15,6 +15,7 @@ final class RunningGame<
   final SeededRandom rng;
   final IProgressModel progressModel;
   final String? levelId;
+  final Map<String, int> Function(TState state)? _metricsExtractor;
   final List<void Function()> _disposers;
   bool _disposed = false;
 
@@ -25,6 +26,7 @@ final class RunningGame<
     required this.rng,
     this.progressModel = const HighScoreProgress(),
     this.levelId,
+    this._metricsExtractor,
     List<void Function()> onDispose = const <void Function()>[],
   }) : _disposers = List<void Function()>.of(onDispose);
 
@@ -39,6 +41,11 @@ final class RunningGame<
   IContinuable? get continuable => assembled.continuable;
 
   GameSession<TState> get session => assembled.engine.session;
+
+  /// Extracts variant-specific monotonic metrics from the current session state
+  /// without requiring callers to know the concrete variant (`ADR-0014`).
+  Map<String, int> extractProgressMetrics() =>
+      _metricsExtractor?.call(session.state) ?? const <String, int>{};
 
   bool get isDisposed => _disposed;
 

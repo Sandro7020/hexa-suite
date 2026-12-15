@@ -112,6 +112,15 @@ final class StartGameUseCase<
       }
     }
 
+    var progressLoadFailed = false;
+    Progress? stored;
+    try {
+      stored = await _progressRepository.get(input.factory.gameId);
+    } catch (_) {
+      progressLoadFailed = true;
+    }
+    final progress = stored ?? Progress.empty(input.factory.gameId);
+
     final IGameConfig effectiveConfig;
     final int seed;
     final SeededRandom rng;
@@ -149,19 +158,11 @@ final class StartGameUseCase<
         effectiveConfig,
         rng: rng,
         clock: input.clock,
+        progress: progress,
       );
       resumed = false;
     }
 
-    var progressLoadFailed = false;
-    Progress? stored;
-    try {
-      stored = await _progressRepository.get(input.factory.gameId);
-    } catch (_) {
-      progressLoadFailed = true;
-    }
-
-    final progress = stored ?? Progress.empty(input.factory.gameId);
     final observer = _observerFactory?.call(input.factory.gameId);
     if (observer != null) {
       assembled.engine.subscribe(observer);
@@ -174,6 +175,7 @@ final class StartGameUseCase<
       rng: rng,
       progressModel: input.factory.createProgressModel(),
       levelId: effectiveConfig is LevelConfig ? effectiveConfig.levelId : null,
+      metricsExtractor: input.factory.extractMetrics,
       onDispose: observer == null
           ? const <void Function()>[ ]
           : <void Function()>[

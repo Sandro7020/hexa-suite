@@ -12,6 +12,7 @@ final class RecordGameResultInput {
   final int moveCount;
   final Duration elapsed;
   final String? levelId;
+  final Map<String, int> metrics;
 
   const RecordGameResultInput({
     required this.gameId,
@@ -21,6 +22,7 @@ final class RecordGameResultInput {
     required this.moveCount,
     this.elapsed = Duration.zero,
     this.levelId,
+    this.metrics = const <String, int>{},
   });
 }
 
@@ -68,6 +70,7 @@ final class RecordGameResultUseCase
       moveCount: input.moveCount,
       elapsed: input.elapsed,
       levelId: input.levelId,
+      metrics: input.metrics,
     );
 
     final modelUpdated = input.progressModel.update(existing, result);
