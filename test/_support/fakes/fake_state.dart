@@ -14,6 +14,7 @@ final class FakeState implements IGameState<FakeCell> {
   final int? lastSpawnedRoll;
   final bool won;
   final bool lost;
+  final bool continued;
 
   const FakeState({
     required this.board,
@@ -22,6 +23,7 @@ final class FakeState implements IGameState<FakeCell> {
     this.lastSpawnedRoll,
     this.won = false,
     this.lost = false,
+    this.continued = false,
   });
 
   FakeState copyWith({
@@ -31,6 +33,7 @@ final class FakeState implements IGameState<FakeCell> {
     int? lastSpawnedRoll,
     bool? won,
     bool? lost,
+    bool? continued,
   }) => FakeState(
     board: board ?? this.board,
     pendingResolutions: pendingResolutions ?? this.pendingResolutions,
@@ -38,6 +41,7 @@ final class FakeState implements IGameState<FakeCell> {
     lastSpawnedRoll: lastSpawnedRoll ?? this.lastSpawnedRoll,
     won: won ?? this.won,
     lost: lost ?? this.lost,
+    continued: continued ?? this.continued,
   );
 
   @override
@@ -49,7 +53,8 @@ final class FakeState implements IGameState<FakeCell> {
           other.resolvedCount == resolvedCount &&
           other.lastSpawnedRoll == lastSpawnedRoll &&
           other.won == won &&
-          other.lost == lost;
+          other.lost == lost &&
+          other.continued == continued;
 
   @override
   int get hashCode => Object.hash(
@@ -59,6 +64,7 @@ final class FakeState implements IGameState<FakeCell> {
     lastSpawnedRoll,
     won,
     lost,
+    continued,
   );
 }
 

@@ -1,7 +1,9 @@
+import '../capabilities/continuable.dart';
 import '../events/engine_events.dart';
 import '../events/event_publisher.dart';
 import '../events/game_observer.dart';
 import '../phases/game_phase.dart';
+import '../rules/continuable_rules.dart';
 import '../rules/game_rules.dart';
 import '../rules/scoring_policy.dart';
 import 'domain_event.dart';
@@ -23,7 +25,7 @@ class GameEngine<
   TMove extends IMove,
   TState extends IGameState<TCell>
 >
-    implements IGameEngine<TCell, TMove, TState> {
+    implements IGameEngine<TCell, TMove, TState>, IContinuable {
   static const int maxResolutionSteps = 100;
 
   final IGameRules<TCell, TMove, TState> rules;
@@ -93,6 +95,15 @@ class GameEngine<
 
   @override
   void unsubscribe(IGameObserver observer) => _publisher.unsubscribe(observer);
+
+  @override
+  bool get canContinue => _session != null && _phase.canContinue(this);
+
+  @override
+  bool continuePlay() {
+    _requireStarted();
+    return _phase.continuePlay(this);
+  }
 
   /// Executes the full Template Method turn pipeline when invoked by [PlayingPhase].
   TurnResult<TState> runTurn(TMove move) {
@@ -185,6 +196,38 @@ class GameEngine<
   /// Cancels a deferred pause request during [ResolvingPhase].
   void cancelDeferredPause() {
     _pauseDeferred = false;
+  }
+
+  /// Reports whether the current [VictoryPhase] session can enter continued
+  /// play according to [IContinuableRules].
+  bool canContinueFromVictory() {
+    final current = _session;
+    final currentRules = rules;
+    if (current == null || currentRules is! IContinuableRules<TState>) {
+      return false;
+    }
+    return (currentRules as IContinuableRules<TState>).canContinue(
+      current.state,
+    );
+  }
+
+  /// Transitions from [VictoryPhase] back to [PlayingPhase] using
+  /// [IContinuableRules.continueAfterVictory], preserving score and move count.
+  bool enterContinuedPlay() {
+    final current = _session;
+    final currentRules = rules;
+    if (current == null || currentRules is! IContinuableRules<TState>) {
+      return false;
+    }
+    final continuableRules = currentRules as IContinuableRules<TState>;
+    if (!continuableRules.canContinue(current.state)) {
+      return false;
+    }
+    final nextState = continuableRules.continueAfterVictory(current.state);
+    _session = current.copyWith(state: nextState, status: GameStatus.playing);
+    _phase = const PlayingPhase();
+    _pauseDeferred = false;
+    return true;
   }
 
   void _requireStarted() {

@@ -6,6 +6,7 @@ import '../core/turn_result.dart';
 import '../events/game_observer.dart';
 import '../phases/game_phase.dart';
 import 'clock.dart';
+import 'continuable.dart';
 import 'timed.dart';
 
 /// Decorator tracking pause-aware elapsed play time via an injected [IClock]
@@ -18,7 +19,7 @@ class TimedEngine<
   TMove extends IMove,
   TState extends IGameState<TCell>
 >
-    implements IGameEngine<TCell, TMove, TState>, ITimed {
+    implements IGameEngine<TCell, TMove, TState>, ITimed, IContinuable {
   final IGameEngine<TCell, TMove, TState> inner;
   final IClock clock;
 
@@ -81,6 +82,24 @@ class TimedEngine<
 
   @override
   void unsubscribe(IGameObserver observer) => inner.unsubscribe(observer);
+
+  @override
+  bool get canContinue {
+    final target = inner;
+    return target is IContinuable && (target as IContinuable).canContinue;
+  }
+
+  @override
+  bool continuePlay() {
+    final target = inner;
+    if (target is! IContinuable || !(target as IContinuable).continuePlay()) {
+      return false;
+    }
+    if (inner.phase.isActivePlay) {
+      _resumeTick();
+    }
+    return true;
+  }
 
   @override
   Duration elapsed() {

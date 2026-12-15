@@ -1,4 +1,5 @@
 import 'package:hexa/domain/engine/capabilities/clock.dart';
+import 'package:hexa/domain/engine/capabilities/continuable.dart';
 import 'package:hexa/domain/engine/capabilities/random_seeded.dart';
 import 'package:hexa/domain/engine/capabilities/timed.dart';
 import 'package:hexa/domain/engine/capabilities/undo_history.dart';
@@ -103,6 +104,7 @@ class EngineScenario<
   IUndoable? get undoable => assembled.undoable;
   ITimed? get timed => assembled.timed;
   IRandomSeeded? get seeded => assembled.seeded;
+  IContinuable? get continuable => assembled.continuable;
   GameSession<TState> get session => engine.session;
   List<IDomainEvent> get events => observer.events;
 
@@ -115,6 +117,8 @@ class EngineScenario<
   bool undo() => undoable!.undo();
 
   bool redo() => undoable!.redo();
+
+  bool continuePlay() => continuable!.continuePlay();
 
   void pause() => engine.pause();
 

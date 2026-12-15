@@ -10,6 +10,7 @@ import '../events/event_publisher.dart';
 import '../events/game_observer.dart';
 import '../phases/game_phase.dart';
 import '../random/random_source.dart';
+import 'continuable.dart';
 import 'move_command.dart';
 import 'undo_history.dart';
 import 'undoable.dart';
@@ -24,7 +25,7 @@ class UndoableEngine<
   TMove extends IMove,
   TState extends IGameState<TCell>
 >
-    implements IGameEngine<TCell, TMove, TState>, IUndoable {
+    implements IGameEngine<TCell, TMove, TState>, IUndoable, IContinuable {
   final IGameEngine<TCell, TMove, TState> inner;
   final IUndoHistory<TState> history;
   final IRandomSource? rng;
@@ -122,6 +123,22 @@ class UndoableEngine<
     }
     _applySnapshot(command.after);
     _publish(const MoveRedone());
+    return true;
+  }
+
+  @override
+  bool get canContinue {
+    final target = inner;
+    return target is IContinuable && (target as IContinuable).canContinue;
+  }
+
+  @override
+  bool continuePlay() {
+    final target = inner;
+    if (target is! IContinuable || !(target as IContinuable).continuePlay()) {
+      return false;
+    }
+    history.clear();
     return true;
   }
 
