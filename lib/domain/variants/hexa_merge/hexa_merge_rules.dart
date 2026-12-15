@@ -5,6 +5,7 @@ import '../../engine/core/rejection.dart';
 import '../../engine/core/transition.dart';
 import '../../engine/core/validation_result.dart';
 import '../../engine/random/random_source.dart';
+import '../../engine/rules/continuable_rules.dart';
 import '../../engine/rules/game_rules.dart';
 import '../../topology/coord.dart';
 import '../../topology/hex_board.dart';
@@ -18,7 +19,9 @@ import 'slide.dart';
 /// leading-edge-first single-merge-per-turn rules, deterministic post-slide
 /// spawning, and victory/defeat evaluation over any [IMergeable] cell type.
 final class HexaMergeRules<TCell extends IMergeable<TCell>>
-    implements IGameRules<TCell, Slide, MergeState<TCell>> {
+    implements
+        IGameRules<TCell, Slide, MergeState<TCell>>,
+        IContinuableRules<MergeState<TCell>> {
   final IRandomSource rng;
   final TCell Function(IRandomSource rng) spawnCell;
   final bool Function(TCell cell, TCell target) _isTargetReached;
@@ -48,7 +51,9 @@ final class HexaMergeRules<TCell extends IMergeable<TCell>>
     ];
 
     var nextBoard = slid.board;
-    if (!_hasReachedTarget(nextBoard, state.target)) {
+    final triggeredVictory =
+        !state.isContinued && _hasReachedTarget(nextBoard, state.target);
+    if (!triggeredVictory) {
       final emptyCoords = <Coord>[
         for (final coord in nextBoard.shape.cells())
           if (nextBoard.isEmpty(coord)) coord,
@@ -62,7 +67,11 @@ final class HexaMergeRules<TCell extends IMergeable<TCell>>
     }
 
     return Transition<MergeState<TCell>>(
-      state: MergeState<TCell>(board: nextBoard, target: state.target),
+      state: MergeState<TCell>(
+        board: nextBoard,
+        target: state.target,
+        isContinued: state.isContinued,
+      ),
       events: events,
     );
   }
@@ -72,7 +81,7 @@ final class HexaMergeRules<TCell extends IMergeable<TCell>>
 
   @override
   GameStatus evaluate(MergeState<TCell> state) {
-    if (_hasReachedTarget(state.board, state.target)) {
+    if (!state.isContinued && _hasReachedTarget(state.board, state.target)) {
       return GameStatus.won;
     }
     for (final direction in HexDirection.values) {
@@ -82,6 +91,23 @@ final class HexaMergeRules<TCell extends IMergeable<TCell>>
     }
     return GameStatus.lost;
   }
+
+  @override
+  bool canContinue(MergeState<TCell> state) {
+    if (state.isContinued) {
+      return false;
+    }
+    for (final direction in HexDirection.values) {
+      if (_canSlide(state.board, direction)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  MergeState<TCell> continueAfterVictory(MergeState<TCell> state) =>
+      state.copyWith(isContinued: true);
 
   bool _hasReachedTarget(HexBoard<TCell> board, TCell target) =>
       board.cells.values.any((cell) => _isTargetReached(cell, target));
