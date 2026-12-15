@@ -444,5 +444,64 @@ void main() {
         );
       },
     );
+
+    test(
+      'should_enter_continued_play_clear_undo_expose_live_highest_tile_and_run_until_game_over_when_continue_play_invoked',
+      () async {
+        // Given — Pre-seeded near-victory board with target 8
+        final harness = GameTestHarness.hexaMerge(
+          boardRadius: 1,
+          targetTile: Tile(8),
+          fourSpawnPercent: 0,
+          seeds: const [15],
+        )
+          ..givenSavedSession(
+            SessionMother.hexaMerge(
+              board: HexaMergeMother.mergeablePairBoard(radius: 1, value: 4),
+              target: Tile(8),
+              score: 4,
+              moveCount: 2,
+            ),
+          );
+        await harness.start(resume: true);
+
+        // When — Reach target 8 -> Victory
+        final won = await harness.submitMove(const Slide(HexDirection.e));
+        expect(won.status, GameStatus.won);
+        expect(won.canContinue, isTrue);
+        expect(won.canUndo, isFalse);
+        expect(won.boardView!.isContinued, isFalse);
+        expect(won.boardView!.highestTile, 8);
+        expect(won.boardView!.tiles, hasLength(1));
+
+        // Finish resolution window, then choose Keep going
+        harness.completeResolution();
+        final continued = await harness.continuePlay();
+
+        // Then — Playing again in Continued Play with identical board (no extra spawn),
+        // cleared undo history, and live highest tile projected
+        expect(continued.status, GameStatus.playing);
+        expect(continued.canContinue, isFalse);
+        expect(continued.canUndo, isFalse);
+        expect(continued.canRedo, isFalse);
+        expect(continued.score, 12);
+        expect(continued.moveCount, 3);
+        expect(continued.boardView!.isContinued, isTrue);
+        expect(continued.boardView!.highestTile, 8);
+        expect(continued.boardView!.tiles, won.boardView!.tiles);
+        expect(continued.lastEvents, isEmpty);
+
+        // When — Next slide in Continued Play spawns a tile, enables undo, and
+        // does not re-trigger Victory despite Tile(8) still on board
+        final nextSlide = await harness.submitMove(const Slide(HexDirection.w));
+        expect(nextSlide.status, GameStatus.playing);
+        expect(nextSlide.canContinue, isFalse);
+        expect(nextSlide.canUndo, isTrue);
+        expect(nextSlide.boardView!.isContinued, isTrue);
+        expect(nextSlide.boardView!.tiles, hasLength(2));
+        expect(nextSlide.boardView!.highestTile, 8);
+        expect(nextSlide.lastEvents.whereType<Victory>(), isEmpty);
+      },
+    );
   });
 }

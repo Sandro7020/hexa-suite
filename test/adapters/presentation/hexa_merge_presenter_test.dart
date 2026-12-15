@@ -215,5 +215,38 @@ void main() {
         expect(presenter.hasResolutionFeedback(unrelatedEvents), isFalse);
       },
     );
+
+    test(
+      'should_project_live_highest_tile_and_is_continued_flag_when_presenting_merge_state',
+      () {
+        // Given
+        final activeState = HexaMergeMother.state(
+          cells: <Coord, Tile>{
+            const Coord(0, 0): Tile(4),
+            const Coord(1, 0): Tile(512),
+            const Coord(-1, 0): Tile(64),
+          },
+          target: Tile(2048),
+        );
+        final continuedState = activeState.copyWith(isContinued: true);
+        final emptyState = HexaMergeMother.state(
+          board: HexaMergeMother.emptyBoard(),
+        );
+
+        // When
+        final activeView = presenter.present(activeState);
+        final continuedView = presenter.present(continuedState);
+        final emptyView = presenter.present(emptyState);
+
+        // Then
+        expect(activeView.highestTile, 512);
+        expect(activeView.isContinued, isFalse);
+        expect(continuedView.highestTile, 512);
+        expect(continuedView.isContinued, isTrue);
+        expect(continuedView, isNot(equals(activeView)));
+        expect(emptyView.highestTile, 0);
+        expect(emptyView.isContinued, isFalse);
+      },
+    );
   });
 }
