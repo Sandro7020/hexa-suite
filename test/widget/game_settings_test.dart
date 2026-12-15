@@ -597,6 +597,12 @@ final class _TimedSpySessionController implements IGameSessionController {
   Future<void> redo() => viewModel.redo();
 
   @override
+  Future<void> continuePlay() => viewModel.continuePlay();
+
+  @override
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
+
+  @override
   Future<bool> startNextLevel() async => false;
 
   @override
@@ -742,6 +748,12 @@ final class _SpyTerminalController implements IGameSessionController {
 
   @override
   Future<void> redo() async {}
+
+  @override
+  Future<void> continuePlay() async {}
+
+  @override
+  Future<void> discardSavedSession() async {}
 
   @override
   Future<bool> startNextLevel() async => false;

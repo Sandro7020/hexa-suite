@@ -9,12 +9,15 @@ final class Progress {
   final String gameId;
   final int bestScore;
   final Map<String, LevelRecord> levelRecords;
+  final Map<String, int> metrics;
 
   Progress({
     required this.gameId,
     required this.bestScore,
     Map<String, LevelRecord> levelRecords = const {},
-  }) : levelRecords = Map<String, LevelRecord>.unmodifiable(levelRecords);
+    Map<String, int> metrics = const {},
+  }) : levelRecords = Map<String, LevelRecord>.unmodifiable(levelRecords),
+       metrics = Map<String, int>.unmodifiable(metrics);
 
   factory Progress.empty(String gameId) =>
       Progress(gameId: gameId, bestScore: 0);
@@ -35,10 +38,17 @@ final class Progress {
       mergedLevels[entry.key] =
           existing == null ? entry.value : existing.merge(entry.value);
     }
+    final mergedMetrics = Map<String, int>.of(metrics);
+    for (final entry in other.metrics.entries) {
+      final existing = mergedMetrics[entry.key];
+      mergedMetrics[entry.key] =
+          existing == null ? entry.value : math.max(existing, entry.value);
+    }
     return Progress(
       gameId: gameId,
       bestScore: math.max(bestScore, other.bestScore),
       levelRecords: mergedLevels,
+      metrics: mergedMetrics,
     );
   }
 
@@ -48,13 +58,18 @@ final class Progress {
       other is Progress &&
           other.gameId == gameId &&
           other.bestScore == bestScore &&
-          mapContentEquals(levelRecords, other.levelRecords);
+          mapContentEquals(levelRecords, other.levelRecords) &&
+          mapContentEquals(metrics, other.metrics);
 
   @override
-  int get hashCode =>
-      Object.hash(gameId, bestScore, mapContentHash(levelRecords));
+  int get hashCode => Object.hash(
+    gameId,
+    bestScore,
+    mapContentHash(levelRecords),
+    mapContentHash(metrics),
+  );
 
   @override
   String toString() =>
-      'Progress(gameId: $gameId, bestScore: $bestScore, levels: ${levelRecords.length})';
+      'Progress(gameId: $gameId, bestScore: $bestScore, levels: ${levelRecords.length}, metrics: ${metrics.length})';
 }

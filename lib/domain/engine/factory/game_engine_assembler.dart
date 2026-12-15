@@ -1,4 +1,5 @@
 import '../capabilities/clock.dart';
+import '../capabilities/continuable.dart';
 import '../capabilities/random_seeded.dart';
 import '../capabilities/timed.dart';
 import '../capabilities/timed_engine.dart';
@@ -9,8 +10,10 @@ import '../core/game_engine_port.dart';
 import '../core/game_state.dart';
 import '../core/move.dart';
 import '../events/event_publisher.dart';
+import '../progress/progress.dart';
 import '../random/random_source.dart';
 import '../random/seeded_random.dart';
+import '../rules/continuable_rules.dart';
 import 'assembled_game.dart';
 import 'game_config.dart';
 import 'game_variant.dart';
@@ -30,15 +33,19 @@ final class GameEngineAssembler {
     IGameConfig config, {
     IRandomSource? rng,
     IClock? clock,
+    Progress? progress,
   }) {
     final effectiveRng =
         rng ?? SeededRandom(config is EndlessConfig ? config.seed : 0);
     final pieceSource = factory.createPieceSource(config, effectiveRng);
     final publisher = EventPublisher();
 
+    final rules = factory.createRules(effectiveRng, pieceSource: pieceSource);
+    final supportsContinuation = rules is IContinuableRules<TState>;
+
     IGameEngine<TCell, TMove, TState> engine =
         GameEngine<TCell, TMove, TState>(
-          rules: factory.createRules(effectiveRng, pieceSource: pieceSource),
+          rules: rules,
           scoring: factory.createScoring(),
           publisher: publisher,
         );
@@ -76,6 +83,7 @@ final class GameEngineAssembler {
         config,
         rng: effectiveRng,
         pieceSource: pieceSource,
+        progress: progress,
       ),
     );
 
@@ -86,6 +94,7 @@ final class GameEngineAssembler {
       seeded: effectiveRng is IRandomSeeded
           ? effectiveRng as IRandomSeeded
           : null,
+      continuable: supportsContinuation ? engine as IContinuable : null,
     );
   }
 }

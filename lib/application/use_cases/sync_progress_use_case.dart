@@ -140,7 +140,8 @@ final class SyncProgressUseCase
         merged = remote!;
       }
 
-      final needsPush = isPending || remote == null || merged != remote;
+      final needsPush =
+          isPending || remote == null || !_sameCloudProgress(merged, remote);
       if (needsPush) {
         try {
           final serverMerged = await _progressSyncApiClient.upsertProgress(
@@ -213,6 +214,25 @@ final class SyncProgressUseCase
       updatedLocalCount: updatedLocalCount,
       pendingGameCount: remainingPending.length,
     );
+  }
+
+  /// Compares only the cloud-synced fields of [Progress] (`bestScore` and
+  /// `levelRecords`). Local-only `metrics` are omitted from REST sync payloads
+  /// (`ADR-0014`), so differences in `metrics` alone must not trigger
+  /// redundant `PUT /api/v1/progress/{gameId}` uploads.
+  bool _sameCloudProgress(Progress a, Progress b) {
+    if (a.gameId != b.gameId || a.bestScore != b.bestScore) {
+      return false;
+    }
+    if (a.levelRecords.length != b.levelRecords.length) {
+      return false;
+    }
+    for (final entry in a.levelRecords.entries) {
+      if (b.levelRecords[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Future<Progress> _persistMergedProgress({

@@ -338,6 +338,94 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'should_format_compact_labels_during_slide_pop_and_rest_when_animating_high_value_tiles',
+      (tester) async {
+        // Given — Session containing 65536, 131072, 262144, and two 524288 tiles
+        // ready to merge into 1,048,576 on an East slide with 200ms resolution.
+        final factory = HexaMergeFactory(
+          boardRadius: 2,
+          targetTile: Tile(Tile.maxValue),
+        );
+        final registry = GameVariantRegistry()..register(factory);
+        final uiRegistry = VariantUiRegistry()
+          ..register(
+            HexaMergeUiAdapter(
+              factory: factory,
+              slideAnimationDuration: const Duration(milliseconds: 200),
+            ),
+          );
+        final savedSessionRepo = FakeSavedSessionRepository();
+        await savedSessionRepo.save<MergeState<Tile>>(
+          buildSavedMergeSession(
+            boardRadius: 2,
+            target: Tile(Tile.maxValue),
+            cells: <Coord, Tile>{
+              const Coord(1, 0): Tile(524288),
+              const Coord(2, 0): Tile(524288),
+              const Coord(0, -2): Tile(131072),
+              const Coord(-2, 1): Tile(65536),
+              const Coord(-2, 2): Tile(262144),
+            },
+            moveCount: 1,
+          ),
+        );
+        final robot = GameRobot(tester);
+        await robot.pumpApp(
+          progressRepository: FakeProgressRepository(),
+          savedSessionRepository: savedSessionRepo,
+          seedGenerator: FakeSeedGenerator(const [42]),
+          registry: registry,
+          uiRegistry: uiRegistry,
+          locale: const Locale('en'),
+        );
+        await robot.home.tapVariant('hexa_merge');
+        await robot.home.tapContinue();
+
+        // When — Tap East and inspect mid-slide phase (60ms / 200ms = 0.30)
+        await tester.tap(robot.directionButton(HexDirection.e));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+
+        // Then — Motion overlay renders compact labels for sliding & anchor tiles
+        final slideOverlay = tester.widget<CustomPaint>(
+          find.byKey(const Key('hexa_merge_motion_overlay')),
+        );
+        final slidePainter = slideOverlay.painter! as HexaMergeMotionPainter;
+        expect(
+          slidePainter.frame.anchorTiles.map((t) => t.label).toList(),
+          equals(const <String>['524K']),
+        );
+        expect(
+          slidePainter.frame.slidingTiles.map((t) => t.label).toSet(),
+          equals(const <String>{'524K', '131K', '65536', '262K'}),
+        );
+
+        // When — Advance into merge-pop phase (160ms / 200ms = 0.80)
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Then — Merged 1,048,576 popping tile formats as '1M'
+        final popOverlay = tester.widget<CustomPaint>(
+          find.byKey(const Key('hexa_merge_motion_overlay')),
+        );
+        final popPainter = popOverlay.painter! as HexaMergeMotionPainter;
+        expect(popPainter.frame.poppingTiles, hasLength(1));
+        expect(popPainter.frame.poppingTiles.single.value, equals(1048576));
+        expect(popPainter.frame.poppingTiles.single.label, equals('1M'));
+
+        // When — Settle to resting board
+        await tester.pumpAndSettle();
+
+        // Then — Resting board displays exact '65536' and compact '131K'/'262K'/'1M'
+        expect(tester.takeException(), isNull);
+        final restingLabels = robot.readHexBoard().cellLabels;
+        expect(restingLabels[const Coord(2, 0)], equals('1M'));
+        expect(restingLabels[const Coord(2, -2)], equals('131K'));
+        expect(restingLabels[const Coord(1, 1)], equals('65536'));
+        expect(restingLabels[const Coord(0, 2)], equals('262K'));
+      },
+    );
   });
 
   group('Hexa Merge directional rejection shake (UC-004 A1)', () {

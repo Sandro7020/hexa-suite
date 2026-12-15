@@ -367,6 +367,7 @@ void main() {
           findsOneWidget,
         );
         expect(robot.newRecordBadge, findsOneWidget);
+        expect(robot.keepGoingButton, findsNothing);
         expect(robot.pauseButton, findsNothing);
         expect(
           find.descendant(
@@ -423,6 +424,12 @@ final class _InstantVictoryController implements IGameSessionController {
 
   @override
   Future<void> redo() async {}
+
+  @override
+  Future<void> continuePlay() async {}
+
+  @override
+  Future<void> discardSavedSession() async {}
 
   @override
   Future<bool> startNextLevel() async => false;

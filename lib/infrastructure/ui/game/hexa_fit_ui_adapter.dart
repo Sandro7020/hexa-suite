@@ -94,6 +94,14 @@ final class HexaFitSessionController implements IGameSessionController {
   }
 
   @override
+  Future<void> continuePlay() async {
+    await viewModel.continuePlay();
+  }
+
+  @override
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
+
+  @override
   Future<bool> startNextLevel() => viewModel.startNextLevel();
 
   @override

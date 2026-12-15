@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-game — HexaBlock Suite Game (Flutter client)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-13
+**Last updated:** 2026-12-15
 
 ---
 
@@ -43,6 +43,7 @@
 | Claude Code             | Claude Opus 5.5      | Design interview (glossary, ADR-0013), Spec #67 and tickets #68–#75, then TDD implementation of background Hexa Fit **Level Catalog** download, SQLite v4 offline cache, merge with the **Bundled Level**s, logging decorator, `connectivity_plus` reconnect detection, resume/reconnect triggers, documentation, and two-axis code review per ticket. |
 | Claude Code             | Claude Opus 5.5      | Design interview for the **Leaderboard** (glossary terms, UC-017 deviation for Guests), Spec #76 and tickets #77–#81, then TDD implementation of the Leaderboard screen per ticket with a two-axis code review. |
 | Antigravity             | Gemini 4 Neon (High) | Two-axis Standards + Spec code review of PR #82 (`feat/remote-levels-sync`) and PR #83 (`feature/leaderboard`), and remediation of all findings on `fix/levels-sync-and-leaderboard-review`. |
+| Antigravity             | Gemini 4 Neon (High) | Implement Spec #1 (ADR-0014, Tickets #2–#5): `Tile.maxValue` $2^{20}$ cap & compact board labels, opt-in `IContinuableRules`/`IContinuable` Continued Play after Victory, continuable Victory `SavedSession` preservation & Home discard, generic monotonic `Progress.metrics` (SQLite v6 `progress_metrics`), progressive `Target Tile` derivation from `Highest Tile`, and local REST API follow-up backlog. |
 
 ---
 
@@ -764,3 +765,41 @@
 **Team modifications:** User confirmed deferring the `providers.dart` notifier split to its own dedicated refactor PR.
 
 **Lessons learned:** Listening to `authControllerProvider.select((a) => a.isAuthenticated)` strictly on `false → true` handles both `LoginScreen` sign-in and `pushReplacement(RegisterScreen)` registration without breaking the single-retry invariant when a session expires (`true → false`). Similarly, guarding `served.isEmpty && rejected.isNotEmpty && rejected.every((e) => e.levelNumber == null)` cleanly separates corrupt non-empty payloads from an authoritative `200 []` cache clear.
+
+### Entry 038 — Generic monotonic Progress.metrics (SQLite v6), progressive Hexa Merge Target Tile, and REST API backlog (Spec #1 / Ticket #5)
+
+**Task:** Extend domain `Progress` with variant-agnostic monotonic `metrics`, persist them in a Profile-scoped SQLite v6 `progress_metrics` table while keeping REST sync backward-compatible, wire `StartGameUseCase` / `SubmitMoveUseCase` / `RecordGameResultUseCase` to forward `Progress` on fresh sessions and extracted metrics on `Victory`/`GameOver`, derive `hexa_merge`'s progressive **Target Tile** from its all-time **Highest Tile** (`clamp(max(2048, highestTile * 2), 2048, 1,048,576)`), add a gitignored local notes folder (`docs/local/`) for the untracked REST API follow-up backlog, and update extensibility docs and class diagrams.
+
+**Session Prompts (paraphrase):** Implement Ticket #5 in vertical-slice TDD per `ADR-0014` and Spec #1: monotonic `Progress.metrics` and `GameResult.metrics`, variant-agnostic metric extraction and progress-aware initial state assembly, SQLite v6 `progress_metrics` table with `ON DELETE CASCADE` and guest-to-account monotonic migration, REST sync omission contract test, multi-session `GameTestHarness` flow (`2048` → Continued Play → `8192` → `GameOver` → next session Target Tile `16384`), `.gitignore` + untracked `docs/local/rest-api-tasks.md`, and updated `docs/EXTENSIBILITY.md`, `docs/diagrams/class/domain-engine-class-diagram.puml`, and `AI_USAGE.md`.
+
+**Result obtained:**
+- **Domain:** Added unmodifiable `Progress.metrics` (`Map<String, int>`, merged via `math.max` in `Progress.merge()`), `GameResult.metrics` (keeping `const` constructor), monotonic metric updates in `HighScoreProgress` and `LevelStarsProgress` (reusing `Progress.merge()`), optional `Progress? progress` on `IGameVariantFactory.createInitialState` and `GameEngineAssembler.assemble`, default `IGameVariantFactory.extractMetrics(TState)`, and `HexaMergeFactory.highestTileMetricKey` / `deriveTargetTile(Progress?)` / `extractMetrics(MergeState<Tile>)` while preserving explicit `targetTile` overrides and repeat `1,048,576` Victory + Continued Play.
+- **Application:** Updated `StartGameUseCase` to load `Progress` before assembling fresh sessions (passing `progress` only for fresh sessions and leaving resumed `SavedSession` state untouched), wired `RunningGame.extractProgressMetrics()`, added `RecordGameResultInput.metrics`, and forwarded extracted metrics in `SubmitMoveUseCase` on `Victory` and `GameOver`.
+- **Persistence & Network Adapters / Infrastructure:** Bumped `PersistenceSchema.databaseVersion` to `6`, added `ProgressMetricsTable`, updated `ProgressDto`, `ProgressMapper`, `ProgressRowMapper` (`toMetricRows`, `fromRows`, `fromAllRows`), `AppDatabase` (`_createProgressMetricsTable` in `_onCreate` and v5→v6 `_onUpgrade` with `ON DELETE CASCADE`), and `SqliteProgressRepository` (`getAllForProfile`, `saveForProfile`, `clearProfile`, `getPendingSync`, `_getForProfile`). Kept `ProgressSyncMapper` omitting `metrics` from REST sync payloads.
+- **Tests:** Added unit, sociable, contract, and row-backed integration tests across `progress_test.dart`, `variant_registry_test.dart`, `hexa_merge_tile_and_factory_test.dart`, `record_game_result_use_case_test.dart`, `start_game_use_case_test.dart`, `submit_move_use_case_test.dart`, `hexa_merge_view_model_test.dart` (full multi-session `2048`→Continued Play→`8192`→`GameOver`→`16384` flow via `GameTestHarness`), `progress_mapper_test.dart`, `progress_row_mapper_test.dart`, `progress_sync_mapper_test.dart`, `progress_sync_contract_test.dart`, `local_persistence_round_trip_test.dart`, and `profile_persistence_isolation_test.dart` (guest-to-account monotonic migration & profile isolation).
+- **Housekeeping & Docs:** Added `docs/local/` to `.gitignore`, created untracked `docs/local/rest-api-tasks.md`, and updated `docs/EXTENSIBILITY.md`, `docs/diagrams/class/domain-engine-class-diagram.puml`, and `AI_USAGE.md`.
+
+**Team modifications:** None.
+
+**Lessons learned:** Placing `extractMetrics(TState state)` as a default empty-map hook on `IGameVariantFactory<TCell, TMove, TState>` gives `HexaMergeFactory` full static typing over `MergeState<Tile>` with zero runtime casts or variant checks in `SubmitMoveUseCase`, while delegating `HighScoreProgress.update` and `LevelStarsProgress.update` to `current.merge(...)` guarantees single-source monotonic `max()` semantics across scores, level records, metrics, guest-to-account migration, and cloud sync merges.
+
+### Entry 039 — Spec #1 end-to-end orchestration (Tickets #2–#4) and two-axis code review remediation
+
+**Task:** Implement the remaining tickets of Spec #1 (`ADR-0014`) via `/implement-spec` parallel worktrees — Ticket #2 (`Tile` $2^{20}$ cap and compact 6–7 digit board labels), Ticket #3 (opt-in `IContinuableRules`/`IContinuable` **Continued Play** after Victory, **"Keep going"** prompt, live HUD, and EN/ES i18n), and Ticket #4 (continuable Victory `SavedSession` preservation, resume, `isContinued` codec, and explicit Home discard) — then run a two-axis (Standards + Spec) `/code-review` across `develop...HEAD` and remediate all raised findings.
+
+**Session Prompts (paraphrase):** Run `/implement-spec` on issue #1 across isolated git worktrees for tickets #2–#5 (using TDD per ticket and merging sequentially onto `feature/hexa-merge`), then execute `/code-review` on the integrated branch and resolve all Standards violations, Spec bugs, and refactoring smells.
+
+**Result obtained:**
+- **Ticket #2 (`Tile` cap & compact labels):** Bounded `Tile` to powers of two in `[2, 1,048,576]` (`Tile.maxValue = 1048576`), blocked merging at `maxValue` so colliding capped tiles act as unmergeable blockers (yielding `GameOver` on deadlocked full boards), and introduced `formatHexaMergeTileLabel` (`<= 65536` exact; `131K`/`262K`/`524K`/`1M` above) across resting (`HexaMergeBoardSurface`) and animated (`HexaMergeMotionPainter`) board cells.
+- **Ticket #3 (Opt-in Continued Play):** Added segregated `IContinuableRules<TState>` and `IContinuable` capabilities surfaced on `AssembledGame` / `RunningGame`, `VictoryPhase` → `PlayingPhase` transition, undo/redo history clearing in `UndoableEngine` and clock resume in `TimedEngine`, `MergeState.isContinued`, `HexaMergeRules` continuation & winning-slide no-spawn, generic `ContinueGameUseCase`, `GameViewState.canContinue` / `GameViewModel.continuePlay()`, live `highestTile` projection in `HexaMergePresenter`, primary **"Keep going"** action on `GameScreen` (absent on `hexa_fit`), live HUD metric switch in `HexaMergeUiAdapter`, and EN/ES ARB strings (`keepGoingAction`, `hudHighestTileLabel`, `highestTileLabel`).
+- **Ticket #4 (Continuable Victory `SavedSession` lifecycle):** Added backward-compatible `isContinued` encoding/decoding in `HexaMergeSessionStateCodec` (defaulting legacy v1 payloads to `false`), preserved `SavedSession` on continuable `GameStatus.won` in `PersistSessionUseCase`, checkpointed immediately on `ContinueGameUseCase`, and added explicit `discardSavedSession()` on `GameViewModel` / `IGameSessionController` invoked when tapping **Home** from a continuable Victory overlay.
+- **Code Review Remediation (`fix/code-review-issues`):**
+  - Fixed `SyncProgressUseCase` (`_sameCloudProgress`) so local-only `Progress.metrics` (`ADR-0014`) never trigger redundant `PUT /api/v1/progress/{gameId}` calls when cloud-synced fields match, backed by two regression tests in `sync_progress_use_case_test.dart`.
+  - Centralized `RunningGame.isContinuableVictory`, extracted `GameViewModel._projectTransition`, removed duplicate `highestTile` folding in `HexaMergePresenter`, extracted `ProgressRowMapper._groupByProfileAndGame` and `HexaMergeRules._hasValidSlide`, and renamed `_TargetHudMetric` → `_TargetOrHighestHudMetric`.
+  - Synced `docs/diagrams/class/class-diagram.{drawio,svg}`, `docs/diagrams/extensibility/extensibility-diagram.{drawio,svg}`, `README.md`, and `AI_USAGE.md`.
+- **Verification:** `python3 tool/check_architecture.py`, `dart analyze --fatal-infos`, all pure-Dart suites (`dart test`), and all Flutter infrastructure & widget suites (`flutter test`) pass with zero warnings.
+
+**Team modifications:** None beyond the approved Spec #1 and ADR-0014 decisions.
+
+**Lessons learned:** Because `Progress.==` includes variant-specific `metrics` while the current REST API keeps `metrics` local-only, sync diff checks must compare only cloud-synced fields (`bestScore`, `levelRecords`) so local metrics neither drop during pulls nor trigger redundant `PUT` uploads on every sync cycle. Running separate Standards and Spec review subagents caught both that subtle sync bug and stale `.drawio`/`.svg` diagram exports before closing the spec.
+

@@ -654,6 +654,118 @@ void main() {
         expect(afterMove.elapsed, const Duration(seconds: 4));
       },
     );
+
+    test(
+      'should_expose_can_continue_and_resume_playing_when_continuable_variant_continues_from_victory',
+      () async {
+        // Given — Generic continuable + undoable fake variant
+        final harness = GameTestHarness.fake(
+          gameId: 'fake_continuable',
+          continuable: true,
+          undoLimit: 1,
+          enableSavedSession: true,
+        );
+        final initial = await harness.start();
+        expect(initial.canContinue, isFalse);
+
+        // When — Reach victory, then continue play
+        final won = await harness.submitMove(const FakeMove.win());
+        expect(won.status, GameStatus.won);
+        expect(won.canContinue, isTrue);
+        expect(won.canUndo, isFalse);
+
+        final continued = await harness.continuePlay();
+
+        // Then — Resumed playing with undo/redo cleared and canContinue reset
+        expect(continued.status, GameStatus.playing);
+        expect(continued.canContinue, isFalse);
+        expect(continued.canUndo, isFalse);
+        expect(continued.canRedo, isFalse);
+        expect(continued.score, 10);
+        expect(continued.moveCount, 1);
+        expect(continued.persistenceWarningCode, isNull);
+      },
+    );
+
+    test(
+      'should_surface_session_save_warning_non_blockingly_when_continue_checkpoint_fails',
+      () async {
+        // Given
+        final harness = GameTestHarness.fake(
+          gameId: 'fake_continuable',
+          continuable: true,
+          enableSavedSession: true,
+        );
+        await harness.start();
+        await harness.submitMove(const FakeMove.win());
+        harness.savedSessionRepo!.writeError = StateError('disk full');
+
+        // When
+        final continued = await harness.continuePlay();
+
+        // Then
+        expect(continued.status, GameStatus.playing);
+        expect(continued.canContinue, isFalse);
+        expect(
+          continued.persistenceWarningCode,
+          GameWarningCodes.sessionSaveFailed,
+        );
+      },
+    );
+
+    test(
+      'should_keep_can_continue_false_and_ignore_continue_play_when_variant_is_non_continuable',
+      () async {
+        // Given — Non-continuable variant
+        final harness = GameTestHarness.fake(
+          gameId: 'fake_terminal',
+          continuable: false,
+        );
+        await harness.start();
+        final won = await harness.submitMove(const FakeMove.win());
+
+        // When
+        final afterAttempt = await harness.continuePlay();
+
+        // Then
+        expect(won.canContinue, isFalse);
+        expect(afterAttempt.status, GameStatus.won);
+        expect(afterAttempt.canContinue, isFalse);
+      },
+    );
+
+    test(
+      'should_discard_saved_session_non_blockingly_when_discard_saved_session_invoked',
+      () async {
+        // Given — Continuable game sitting on Victory with a preserved SavedSession
+        final harness = GameTestHarness.fake(
+          gameId: 'fake_continuable',
+          continuable: true,
+          enableSavedSession: true,
+        );
+        await harness.start();
+        await harness.submitMove(const FakeMove.win());
+        expect(
+          await harness.savedSessionRepo!.hasSavedSession('fake_continuable'),
+          isTrue,
+        );
+
+        // When — Explicitly discard the saved session
+        await harness.discardSavedSession();
+
+        // Then — SavedSession removed
+        expect(
+          await harness.savedSessionRepo!.hasSavedSession('fake_continuable'),
+          isFalse,
+        );
+
+        // Given — Repository delete failure must not throw
+        harness.savedSessionRepo!.deleteError = StateError('delete failed');
+
+        // When / Then — Non-blocking
+        await expectLater(harness.discardSavedSession(), completes);
+      },
+    );
   });
 }
 

@@ -302,6 +302,8 @@ void main() {
 
         // Then
         expect(harness.state.status, GameStatus.won);
+        expect(harness.state.canContinue, isFalse);
+        expect((await harness.continuePlay()).status, GameStatus.won);
         expect(harness.state.boardView!.poolPieces, isEmpty);
         final record =
             harness.progressRepo.snapshot['hexa_fit']!.levelRecords[_levelId]!;

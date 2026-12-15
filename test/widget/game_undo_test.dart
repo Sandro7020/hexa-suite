@@ -479,6 +479,14 @@ final class _FakeUndoableSessionController implements IGameSessionController {
   }
 
   @override
+  Future<void> continuePlay() async {
+    await viewModel.continuePlay();
+  }
+
+  @override
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
+
+  @override
   Future<bool> startNextLevel() async => false;
 
   @override
@@ -620,6 +628,12 @@ final class _ControllableUndoSessionController
 
   @override
   Future<void> redo() async {}
+
+  @override
+  Future<void> continuePlay() async {}
+
+  @override
+  Future<void> discardSavedSession() async {}
 
   @override
   Future<bool> startNextLevel() async => false;

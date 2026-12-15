@@ -136,7 +136,7 @@ Rules: never edit or delete past entries; no secrets, credentials or user data i
 
 ### Issue tracker
 
-GitHub Issues on `hexablock-suite-team/hexablock-game` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `Sandro7020/hexa-suite` via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

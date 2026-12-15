@@ -84,6 +84,27 @@ void main() {
     );
 
     test(
+      'should_omit_local_metrics_from_upsert_request_when_encoding_progress_with_metrics',
+      () {
+        // Given — Local hexa_merge Progress with monotonic highest_tile metric
+        final progress = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 16384,
+          metrics: const <String, int>{'highest_tile': 8192},
+        );
+
+        // When
+        final json = mapper.encodeUpsertRequest(progress);
+
+        // Then — REST payload keeps current SyncProgressRequestDto shape without metrics
+        expect(json, equals(const <String, Object?>{'bestScore': 16384}));
+        expect(json.containsKey('metrics'), isFalse);
+        expect(json.containsKey('highestTile'), isFalse);
+        expect(json.containsKey('levelRecords'), isFalse);
+      },
+    );
+
+    test(
       'should_decode_progress_list_items_and_merge_duplicates_monotonically_when_decoding_fetch_response',
       () {
         // Given — Server returns multiple variants plus duplicate gameId and nullable stats

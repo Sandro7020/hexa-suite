@@ -35,6 +35,12 @@ final class GameViewModel<
     RedoMoveOutput<TCell, TState>
   >
   _redoMoveUseCase;
+  final IUseCase<
+    ContinueGameInput<TCell, TMove, TState>,
+    ContinueGameOutput<TCell, TState>
+  >
+  _continueGameUseCase;
+  final IUseCase<PersistSessionInput, void>? _persistSessionUseCase;
   final IUseCase<LevelRef, LevelPosition?>? _locateLevelUseCase;
   final IUseCase<LevelRef, IGameConfig?>? _findLevelUseCase;
   final IVariantPresenter<TState, TBoardView> _presenter;
@@ -47,6 +53,7 @@ final class GameViewModel<
   IGameConfig? _config;
   IClock? _clock;
   bool _isNavigatingHistory = false;
+  bool _isContinuing = false;
   bool _isStarting = false;
   bool _pauseRequested = false;
   int _startEpoch = 0;
@@ -71,6 +78,12 @@ final class GameViewModel<
       RedoMoveOutput<TCell, TState>
     >?
     redoMoveUseCase,
+    IUseCase<
+      ContinueGameInput<TCell, TMove, TState>,
+      ContinueGameOutput<TCell, TState>
+    >?
+    continueGameUseCase,
+    this._persistSessionUseCase,
     this._locateLevelUseCase,
     this._findLevelUseCase,
     required this._presenter,
@@ -81,6 +94,8 @@ final class GameViewModel<
            undoMoveUseCase ?? UndoMoveUseCase<TCell, TMove, TState>(),
        _redoMoveUseCase =
            redoMoveUseCase ?? RedoMoveUseCase<TCell, TMove, TState>(),
+       _continueGameUseCase =
+           continueGameUseCase ?? ContinueGameUseCase<TCell, TMove, TState>(),
        _state = GameViewState<TBoardView>.initial(gameId);
 
   GameViewState<TBoardView> get state => _state;
@@ -193,6 +208,7 @@ final class GameViewModel<
       canRedo: shouldPause
           ? false
           : (output.runningGame.undoable?.canRedo ?? false),
+      canContinue: output.runningGame.continuable?.canContinue ?? false,
       elapsed: output.runningGame.timed?.elapsed(),
       level: level,
     );
@@ -271,6 +287,7 @@ final class GameViewModel<
     final running = _runningGame;
     if (running == null ||
         _isNavigatingHistory ||
+        _isContinuing ||
         _state.isLoading ||
         _state.isResolving ||
         _state.isPaused) {
@@ -338,6 +355,7 @@ final class GameViewModel<
             persistenceWarningCode: persistenceWarningCode,
             canUndo: running.undoable?.canUndo ?? false,
             canRedo: running.undoable?.canRedo ?? false,
+            canContinue: running.continuable?.canContinue ?? false,
             elapsed: running.timed?.elapsed(),
             level: level != null && levelRecord != null
                 ? level.withResult(
@@ -424,6 +442,70 @@ final class GameViewModel<
     },
   );
 
+  /// Transitions a won session into **Continued Play** through the generic
+  /// [ContinueGameUseCase] when the active variant exposes [IContinuable]
+  /// (`ADR-0014`).
+  Future<GameViewState<TBoardView>> continuePlay() async {
+    final running = _runningGame;
+    if (running == null ||
+        _isNavigatingHistory ||
+        _isContinuing ||
+        _state.isLoading ||
+        _state.isResolving ||
+        _state.isPaused ||
+        !_state.canContinue) {
+      return _state;
+    }
+
+    final previousState = _state;
+    _isContinuing = true;
+    try {
+      final output = await _continueGameUseCase(
+        ContinueGameInput<TCell, TMove, TState>(runningGame: running),
+      );
+      if (!identical(_runningGame, running)) {
+        return _state;
+      }
+
+      if (!output.continued) {
+        _setState(
+          previousState.copyWith(
+            canContinue: running.continuable?.canContinue ?? false,
+          ),
+        );
+        return _state;
+      }
+
+      _projectTransition(
+        previousState: previousState,
+        running: running,
+        session: output.session,
+        sessionSaveFailed: output.sessionSaveFailed,
+        isPaused: false,
+      );
+    } finally {
+      _isContinuing = false;
+    }
+
+    return _state;
+  }
+
+  /// Explicitly discards any persisted [SavedSession] for this variant's
+  /// `gameId` (e.g. when leaving from a continuable victory prompt via Home)
+  /// (`ADR-0014`). Persistence failures are swallowed non-blockingly so exit
+  /// navigation is never blocked.
+  Future<void> discardSavedSession() async {
+    final persistUseCase = _persistSessionUseCase;
+    if (persistUseCase == null) {
+      return;
+    }
+    try {
+      await persistUseCase(PersistSessionInput.discard(_state.gameId));
+    } catch (_) {
+      // Non-blocking: exiting to Home must never be blocked by storage errors.
+    }
+  }
+
   /// Shared undo/redo flow: guards, runs one history [step] and projects the
   /// restored session into [state].
   Future<GameViewState<TBoardView>> _stepHistory({
@@ -437,6 +519,7 @@ final class GameViewModel<
     final running = _runningGame;
     if (running == null ||
         _isNavigatingHistory ||
+        _isContinuing ||
         _state.isLoading ||
         _state.isResolving ||
         _state.isPaused ||
@@ -467,34 +550,12 @@ final class GameViewModel<
         return _state;
       }
 
-      final session = output.session;
-      final boardView = _presenter.present(
-        session.state,
-        lastEvents: const <IDomainEvent>[],
-      );
-      final persistenceWarningCode = output.sessionSaveFailed
-          ? GameWarningCodes.sessionSaveFailed
-          : previousState.persistenceWarningCode ==
-                GameWarningCodes.sessionSaveFailed
-          ? null
-          : previousState.persistenceWarningCode;
-
-      _setState(
-        previousState.copyWith(
-          score: session.score.value,
-          moveCount: session.moveCount,
-          status: session.status,
-          isResolving: false,
-          isPaused: isPaused,
-          boardView: boardView,
-          lastRejection: null,
-          lastEvents: const <IDomainEvent>[],
-          errorCode: null,
-          persistenceWarningCode: persistenceWarningCode,
-          canUndo: running.undoable?.canUndo ?? false,
-          canRedo: running.undoable?.canRedo ?? false,
-          elapsed: running.timed?.elapsed(),
-        ),
+      _projectTransition(
+        previousState: previousState,
+        running: running,
+        session: output.session,
+        sessionSaveFailed: output.sessionSaveFailed,
+        isPaused: isPaused,
       );
     } finally {
       _isNavigatingHistory = false;
@@ -504,6 +565,46 @@ final class GameViewModel<
     }
 
     return _state;
+  }
+
+  /// Projects a non-move session transition (such as undo, redo, or continue)
+  /// into [state] while preserving/clearing non-blocking persistence warnings.
+  void _projectTransition({
+    required GameViewState<TBoardView> previousState,
+    required RunningGame<TCell, TMove, TState> running,
+    required GameSession<TState> session,
+    required bool sessionSaveFailed,
+    required bool isPaused,
+  }) {
+    final boardView = _presenter.present(
+      session.state,
+      lastEvents: const <IDomainEvent>[],
+    );
+    final persistenceWarningCode = sessionSaveFailed
+        ? GameWarningCodes.sessionSaveFailed
+        : previousState.persistenceWarningCode ==
+              GameWarningCodes.sessionSaveFailed
+        ? null
+        : previousState.persistenceWarningCode;
+
+    _setState(
+      previousState.copyWith(
+        score: session.score.value,
+        moveCount: session.moveCount,
+        status: session.status,
+        isResolving: false,
+        isPaused: isPaused,
+        boardView: boardView,
+        lastRejection: null,
+        lastEvents: const <IDomainEvent>[],
+        errorCode: null,
+        persistenceWarningCode: persistenceWarningCode,
+        canUndo: running.undoable?.canUndo ?? false,
+        canRedo: running.undoable?.canRedo ?? false,
+        canContinue: running.continuable?.canContinue ?? false,
+        elapsed: running.timed?.elapsed(),
+      ),
+    );
   }
 
   /// Re-reads elapsed play time from the [ITimed] capability so the HUD clock
@@ -576,6 +677,7 @@ final class GameViewModel<
       _state.copyWith(
         canUndo: running.undoable?.canUndo ?? false,
         canRedo: running.undoable?.canRedo ?? false,
+        canContinue: running.continuable?.canContinue ?? false,
         elapsed: running.timed?.elapsed(),
       ),
     );

@@ -90,6 +90,8 @@ final class GameTestHarness<
       submitMoveUseCase: app.submitMoveUseCase,
       undoMoveUseCase: app.undoMoveUseCase,
       redoMoveUseCase: app.redoMoveUseCase,
+      continueGameUseCase: app.continueGameUseCase,
+      persistSessionUseCase: app.persistSessionUseCase,
       locateLevelUseCase: locateLevelUseCase,
       findLevelUseCase: findLevelUseCase,
       presenter: presenter,
@@ -115,6 +117,7 @@ final class GameTestHarness<
     int? undoLimit,
     bool allowRedo = true,
     bool rollInitialRandom = false,
+    bool continuable = false,
     IUndoHistory<FakeState>? Function()? historyBuilder,
     FakeProgressRepository? progressRepo,
     IProgressRepository? progressRepositoryOverride,
@@ -142,6 +145,7 @@ final class GameTestHarness<
     undoLimit: undoLimit,
     allowRedo: allowRedo,
     rollInitialRandom: rollInitialRandom,
+    continuable: continuable,
     historyBuilder: historyBuilder,
     progressRepo: progressRepo,
     progressRepositoryOverride: progressRepositoryOverride,
@@ -168,6 +172,7 @@ final class GameTestHarness<
     int? undoLimit,
     bool allowRedo = true,
     bool resolveOnEvent = false,
+    bool continuable = false,
     IUndoHistory<FakeState>? Function()? historyBuilder,
     FakeProgressRepository? progressRepo,
     IProgressRepository? progressRepositoryOverride,
@@ -195,6 +200,7 @@ final class GameTestHarness<
     undoLimit: undoLimit,
     allowRedo: allowRedo,
     rollInitialRandom: false,
+    continuable: continuable,
     historyBuilder: historyBuilder,
     progressRepo: progressRepo,
     progressRepositoryOverride: progressRepositoryOverride,
@@ -221,6 +227,7 @@ final class GameTestHarness<
     required int? undoLimit,
     required bool allowRedo,
     required bool rollInitialRandom,
+    required bool continuable,
     required IUndoHistory<FakeState>? Function()? historyBuilder,
     required FakeProgressRepository? progressRepo,
     required IProgressRepository? progressRepositoryOverride,
@@ -249,6 +256,7 @@ final class GameTestHarness<
           undoLimit: undoLimit,
           allowRedo: allowRedo,
           rollInitialRandom: rollInitialRandom,
+          continuable: continuable,
           historyBuilder: historyBuilder,
         ),
     presenter: presenter,
@@ -477,6 +485,10 @@ final class GameTestHarness<
   Future<GameViewState<TBoardView>> undo() => viewModel.undo();
 
   Future<GameViewState<TBoardView>> redo() => viewModel.redo();
+
+  Future<GameViewState<TBoardView>> continuePlay() => viewModel.continuePlay();
+
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
 
   GameViewState<TBoardView> pause() => viewModel.pause();
 

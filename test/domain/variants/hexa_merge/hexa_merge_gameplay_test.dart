@@ -949,6 +949,341 @@ void main() {
       },
     );
   });
+
+  group('Hexa Merge — 2^20 tile cap & blocker behavior', () {
+    EngineScenario<Tile, Slide, MergeState<Tile>> endlessUncappedTargetScenario({
+      required HexBoard<Tile> board,
+      int seed = 1,
+    }) {
+      final factory = StubVariantFactory<Tile, Slide, MergeState<Tile>>(
+        gameId: HexaMergeFactory.defaultGameId,
+        rulesBuilder: (rng) => HexaMergeRules<Tile>(
+          rng: rng,
+          spawnCell: (_) => Tile(2),
+          isTargetReached: (_, _) => false,
+        ),
+        scoring: const HexaMergeScoringPolicy(),
+        initialStateBuilder: (_) =>
+            MergeState<Tile>(board: board, target: Tile(Tile.maxValue)),
+      );
+      return EngineScenario.assemble(
+        factory: factory,
+        config: EndlessConfig(seed: seed),
+      );
+    }
+
+    test(
+      'should_keep_colliding_max_tiles_as_unmergeable_blockers_without_scoring_when_sliding',
+      () {
+        // Given — Two 1,048,576 tiles separated by an empty cell on r=0
+        final scenario = endlessUncappedTargetScenario(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(-2, 0): Tile(Tile.maxValue),
+            const Coord(0, 0): Tile(Tile.maxValue),
+          }),
+          seed: 7,
+        );
+
+        // When — Slide East so both capped tiles collide at the East edge
+        final slideResult = scenario.play(const Slide(HexDirection.e));
+
+        // Then — Both stop side-by-side at (2,0) and (1,0) with zero merges or score
+        expect(slideResult.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.playing));
+        expect(
+          scenario.session.state.board.get(const Coord(2, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(
+          scenario.session.state.board.get(const Coord(1, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(slideResult.events.whereType<TileMerged<Tile>>(), isEmpty);
+        expect(scenario.session.score, equals(Score.zero));
+
+        // Given — Board packed against East edge with ONLY two adjacent capped tiles
+        scenario.stage(
+          state: MergeState<Tile>(
+            board: HexaMergeMother.boardWithCells({
+              const Coord(1, 0): Tile(Tile.maxValue),
+              const Coord(2, 0): Tile(Tile.maxValue),
+            }),
+            target: Tile(Tile.maxValue),
+          ),
+          score: Score.zero,
+          moveCount: 1,
+        );
+        final beforeBlocked = scenario.session;
+
+        // When — Slide East into the two adjacent capped tiles
+        final blockedResult = scenario.play(const Slide(HexDirection.e));
+
+        // Then — Rejected as invalidMove without overflowing or mutating state
+        expect(blockedResult.accepted, isFalse);
+        expect(blockedResult.rejection, equals(Rejection.invalidMove));
+        expect(scenario.session, equals(beforeBlocked));
+      },
+    );
+
+    test(
+      'should_declare_game_over_when_only_adjacent_equal_tiles_on_full_board_are_capped',
+      () {
+        // Given — Radius-1 board with two adjacent 1,048,576 tiles at (1,0) &
+        // (1,-1), 4 distinct lower tiles, and only (0,0) empty. Sliding East
+        // shifts (-1,0)=8 into (0,0) and deterministically spawns Tile(2) at
+        // (-1,0), leaving a full 7/7 board whose sole adjacent equal pair is
+        // the two capped 1,048,576 tiles.
+        final scenario = endlessUncappedTargetScenario(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(1, 0): Tile(Tile.maxValue),
+            const Coord(1, -1): Tile(Tile.maxValue),
+            const Coord(0, -1): Tile(64),
+            const Coord(0, 1): Tile(32),
+            const Coord(-1, 1): Tile(16),
+            const Coord(-1, 0): Tile(8),
+          }, radius: 1),
+          seed: 3,
+        );
+
+        // When
+        final result = scenario.play(const Slide(HexDirection.e));
+
+        // Then
+        expect(result.accepted, isTrue);
+        expect(scenario.session.state.board.occupiedCount, equals(7));
+        expect(
+          scenario.session.state.board.get(const Coord(1, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(
+          scenario.session.state.board.get(const Coord(1, -1)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(scenario.session.status, equals(GameStatus.lost));
+        expect(result.events.whereType<GameOver>(), hasLength(1));
+        expect(result.events.whereType<Victory>(), isEmpty);
+
+        // Confirm direct rule evaluation agrees on the resulting full board
+        final rules = HexaMergeRules<Tile>(
+          rng: SeededRandom(1),
+          spawnCell: (_) => Tile(2),
+          isTargetReached: (_, _) => false,
+        );
+        expect(rules.evaluate(scenario.session.state), equals(GameStatus.lost));
+        for (final direction in HexDirection.values) {
+          expect(
+            rules.validate(scenario.session.state, Slide(direction)).ok,
+            isFalse,
+          );
+        }
+      },
+    );
+
+    test(
+      'should_merge_524288_pair_into_max_tile_and_win_when_target_is_max_value',
+      () {
+        // Given — Two 524,288 tiles ready to merge into 1,048,576
+        final scenario = stagedMerge(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(1, 0): Tile(524288),
+            const Coord(2, 0): Tile(524288),
+          }),
+          targetTile: Tile(Tile.maxValue),
+          seed: 5,
+        );
+
+        // When
+        final result = scenario.play(const Slide(HexDirection.e));
+
+        // Then
+        expect(result.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.won));
+        expect(
+          scenario.session.state.board.get(const Coord(2, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(scenario.session.score, equals(const Score(Tile.maxValue)));
+        expect(result.events.whereType<Victory>(), hasLength(1));
+      },
+    );
+  });
+
+  group('Hexa Merge — continued play after victory', () {
+    test(
+      'should_expose_can_continue_at_victory_enter_continued_play_without_spawn_and_clear_undo_history_when_continued',
+      () {
+        // Given — two 1024 tiles ready to merge into target 2048; play a setup
+        // slide first so undo history is populated prior to victory.
+        final scenario = stagedMerge(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(0, 0): Tile(1024),
+            const Coord(1, 0): Tile(1024),
+          }),
+          targetTile: Tile(2048),
+          seed: 31,
+        );
+        final winningTurn = scenario.play(const Slide(HexDirection.e));
+        final boardAtVictory = scenario.session.state.board;
+
+        expect(winningTurn.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.won));
+        expect(winningTurn.events.whereType<Victory>(), hasLength(1));
+        expect(winningTurn.events.whereType<TileSpawned<Tile>>(), isEmpty);
+        expect(scenario.session.state.isContinued, isFalse);
+        expect(scenario.continuable, isNotNull);
+        expect(scenario.continuable!.canContinue, isTrue);
+
+        // When — enter Continued Play
+        final continued = scenario.continuePlay();
+
+        // Then — active play resumed with identical board (no extra spawn),
+        // isContinued == true, score/moveCount preserved, undo/redo cleared.
+        expect(continued, isTrue);
+        expect(scenario.session.status, equals(GameStatus.playing));
+        expect(scenario.session.state.isContinued, isTrue);
+        expect(scenario.session.state.board, equals(boardAtVictory));
+        expect(scenario.session.state.board.occupiedCount, equals(1));
+        expect(scenario.session.score, equals(const Score(2048)));
+        expect(scenario.session.moveCount, equals(1));
+        expect(scenario.continuable!.canContinue, isFalse);
+        expect(scenario.undoable!.canUndo, isFalse);
+        expect(scenario.undoable!.canRedo, isFalse);
+        expect(scenario.undo(), isFalse);
+      },
+    );
+
+    test(
+      'should_resume_spawning_and_undo_and_suppress_further_victories_until_game_over_when_in_continued_play',
+      () {
+        // Given — radius-1 board with target 8: two 4s merge to 8 -> Victory -> Continue
+        final scenario = stagedMerge(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(0, 0): Tile(4),
+            const Coord(1, 0): Tile(4),
+          }, radius: 1),
+          boardRadius: 1,
+          targetTile: Tile(8),
+          fourSpawnPercent: 0,
+          seed: 7,
+        );
+        scenario.play(const Slide(HexDirection.e));
+        expect(scenario.continuePlay(), isTrue);
+
+        // When — slide West during Continued Play (board still has Tile(8) == target)
+        final firstContinuedSlide = scenario.play(const Slide(HexDirection.w));
+
+        // Then — stays playing (no re-triggered Victory), spawns a new tile,
+        // and 1-step undo/redo works again
+        expect(firstContinuedSlide.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.playing));
+        expect(scenario.session.state.isContinued, isTrue);
+        expect(firstContinuedSlide.events.whereType<Victory>(), isEmpty);
+        expect(
+          firstContinuedSlide.events.whereType<TileSpawned<Tile>>(),
+          hasLength(1),
+        );
+        expect(scenario.undoable!.canUndo, isTrue);
+        expect(scenario.undo(), isTrue);
+        expect(scenario.undoable!.canRedo, isTrue);
+        expect(scenario.redo(), isTrue);
+
+        // When — merge even higher than target (8 + 8 -> 16) in Continued Play
+        scenario.stage(
+          state: MergeState<Tile>(
+            board: HexaMergeMother.boardWithCells({
+              const Coord(0, 0): Tile(8),
+              const Coord(1, 0): Tile(8),
+            }, radius: 1),
+            target: Tile(8),
+            isContinued: true,
+          ),
+          score: const Score(16),
+          moveCount: 4,
+        );
+        final higherMerge = scenario.play(const Slide(HexDirection.e));
+
+        // Then — still playing, normal spawn happens, no Victory event
+        expect(higherMerge.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.playing));
+        expect(higherMerge.events.whereType<Victory>(), isEmpty);
+        expect(higherMerge.events.whereType<TileSpawned<Tile>>(), hasLength(1));
+        expect(
+          scenario.session.state.board.get(const Coord(1, 0)),
+          equals(Tile(16)),
+        );
+
+        // When — board deadlocks on next slide in Continued Play (despite having tiles >= target 8)
+        scenario.stage(
+          state: MergeState<Tile>(
+            board: HexaMergeMother.almostDeadlockedRadius1Board(),
+            target: Tile(8),
+            isContinued: true,
+          ),
+          score: const Score(32),
+          moveCount: 5,
+        );
+        final fatalTurn = scenario.play(const Slide(HexDirection.e));
+
+        // Then — transitions to GameOver (not Victory!)
+        expect(fatalTurn.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.lost));
+        expect(fatalTurn.events.whereType<GameOver>(), hasLength(1));
+        expect(fatalTurn.events.whereType<Victory>(), isEmpty);
+        expect(scenario.continuable!.canContinue, isFalse);
+      },
+    );
+
+    test(
+      'should_report_cannot_continue_when_won_board_has_no_valid_slides',
+      () {
+        // Given — staged full deadlocked radius-1 board already containing Tile(16) >= target 8
+        final scenario = EngineScenario.staged(
+          factory: HexaMergeFactory(boardRadius: 1, targetTile: Tile(8)),
+          state: MergeState<Tile>(
+            board: HexaMergeMother.fullDeadlockedRadius1Board(highTile: 16),
+            target: Tile(8),
+          ),
+          status: GameStatus.won,
+        );
+
+        // When / Then
+        expect(scenario.continuable!.canContinue, isFalse);
+        expect(scenario.continuePlay(), isFalse);
+        expect(scenario.session.status, equals(GameStatus.won));
+      },
+    );
+
+    test(
+      'should_distinguish_is_continued_flag_in_merge_state_equality_and_copy_with_when_toggled',
+      () {
+        // Given
+        final board = HexaMergeMother.boardWithCells({
+          const Coord(0, 0): Tile(2048),
+        });
+        final initial = MergeState<Tile>(board: board, target: Tile(2048));
+
+        // When
+        final continued = initial.copyWith(isContinued: true);
+
+        // Then
+        expect(initial.isContinued, isFalse);
+        expect(continued.isContinued, isTrue);
+        expect(continued.board, equals(initial.board));
+        expect(continued.target, equals(initial.target));
+        expect(continued, isNot(equals(initial)));
+        expect(
+          continued,
+          equals(
+            MergeState<Tile>(
+              board: board,
+              target: Tile(2048),
+              isContinued: true,
+            ),
+          ),
+        );
+      },
+    );
+  });
 }
 
 final class _FakeMergeable implements IMergeable<_FakeMergeable> {

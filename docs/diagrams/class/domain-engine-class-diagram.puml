@@ -195,6 +195,10 @@ package "Rules & Scoring Contracts — Extension Point #1 (ISP + Strategy + Deco
   interface "IGameRules<TCell, TMove, TState>" as IGameRules <<Port>> {
     ' Combines Validator + Applier + Resolver + Evaluator
   }
+  interface "IContinuableRules<TState>" as IContinuableRules <<Port>> {
+    +canContinue(state : TState) : bool
+    +continueAfterVictory(state : TState) : TState
+  }
   abstract class "RulesDecorator<TCell, TMove, TState>" as RulesDecorator <<Pattern>> {
     #inner : IGameRules<TCell, TMove, TState>
   }
@@ -260,6 +264,8 @@ package "Events & Lifecycle Phases (Observer + State)" {
     +submit(engine : GameEngine, move : IMove) : TurnResult
     +pause(engine : GameEngine)
     +resume(engine : GameEngine)
+    +canContinue(engine : GameEngine) : bool
+    +continuePlay(engine : GameEngine) : bool
   }
   class PlayingPhase <<Pattern>>
   class ResolvingPhase <<Pattern>>
@@ -278,6 +284,10 @@ package "Optional Capabilities (ISP + Decorator + Command/Memento) — Extension
     +redo() : bool
     +canUndo : bool
     +canRedo : bool
+  }
+  interface IContinuable <<Port>> {
+    +canContinue : bool
+    +continuePlay() : bool
   }
   interface ITimed <<Port>> {
     +elapsed() : Duration
@@ -329,6 +339,7 @@ package "Progress Models — Extension Point #4" {
     +moveCount : int
     +elapsed : Duration
     +levelId : String?
+    +metrics : Map<String, int>
   }
   class LevelRecord <<Entity>> <<ValueObject>> {
     +stars : int
@@ -341,6 +352,7 @@ package "Progress Models — Extension Point #4" {
     +gameId : String
     +bestScore : int
     +levelRecords : Map<String, LevelRecord>
+    +metrics : Map<String, int>
     +merge(other : Progress) : Progress
   }
   interface IStarRule <<Port>> {
@@ -386,9 +398,10 @@ package "Abstract Factory, Builder & Registry (lib/domain/engine/factory)" {
     +createRules(rng, {pieceSource}) : IGameRules<TCell, TMove, TState>
     +createScoring() : IScoringPolicy<TState>
     +createPieceSource(cfg, rng) : IPieceSource<Piece<TCell>>?
-    +createInitialState(cfg, {rng, pieceSource}) : TState
+    +createInitialState(cfg, {rng, pieceSource, progress}) : TState
     +createProgressModel() : IProgressModel
     +createHistory() : IUndoHistory<TState>?
+    +extractMetrics(state : TState) : Map<String, int>
   }
 
   class "AssembledGame<TCell, TMove, TState>" as AssembledGame <<Entity>> {
@@ -396,10 +409,11 @@ package "Abstract Factory, Builder & Registry (lib/domain/engine/factory)" {
     +undoable : IUndoable?
     +timed : ITimed?
     +seeded : IRandomSeeded?
+    +continuable : IContinuable?
   }
   class GameEngineAssembler <<Pattern>> {
     ' Builder: composes GameEngine (+UndoableEngine, +TimedEngine) and auto-starts
-    +assemble(factory : IGameVariantFactory, cfg : IGameConfig, {rng, clock}) : AssembledGame
+    +assemble(factory : IGameVariantFactory, cfg : IGameConfig, {rng, clock, progress}) : AssembledGame
   }
   class GameVariantRegistry <<Entity>> {
     -variants : Map<String, IGameVariant>
@@ -452,10 +466,10 @@ package "Concrete Variants (lib/domain/variants — OCP Extensions, Zero Engine 
   ' ---- Hexa Merge ----
   class "HexaMergeRules<TCell extends IMergeable<TCell>>" as HexaMergeRules <<Variant>>
   class HexaMergeScoringPolicy <<Variant>>
-  class "HexaMergeFactory\n(createHistory: limit 1, redo allowed)" as HexaMergeFactory <<Variant>>
-  class "MergeState<TCell extends IMergeable<TCell>>\n(board : HexBoard<TCell>,\ntarget : TCell)" as MergeState <<Variant>>
+  class "HexaMergeFactory\n(createHistory: limit 1, redo allowed,\nhighest_tile metric & progressive Target Tile)" as HexaMergeFactory <<Variant>>
+  class "MergeState<TCell extends IMergeable<TCell>>\n(board : HexBoard<TCell>,\ntarget : TCell,\nisContinued : bool)" as MergeState <<Variant>>
   class "Slide\n(direction : HexDirection)" as Slide <<Variant>>
-  class "Tile\n(value : int)" as Tile <<Variant>>
+  class "Tile\n(value : int, maxValue = 1048576)" as Tile <<Variant>>
   class "TileMovement<TCell>" as TileMovement <<Variant>>
   class "TilesSlid<TCell>" as TilesSlid <<Variant>>
   class "TileMerged<TCell>" as TileMerged <<Variant>>
@@ -480,6 +494,7 @@ HexBoard --|> Board
 HexBoard ..> HexTopology : <<uses>>
 
 GameEngine ..|> IGameEngine
+GameEngine ..|> IContinuable
 GameEngine o-- IGameRules
 GameEngine o-- IScoringPolicy
 GameEngine o-- IGamePhase
@@ -530,11 +545,13 @@ IGamePhase <|.. GameOverPhase
 IUndoHistory <|.. BoundedUndoHistory
 UndoableEngine ..|> IGameEngine
 UndoableEngine ..|> IUndoable
+UndoableEngine ..|> IContinuable
 UndoableEngine o-- IGameEngine
 UndoableEngine o-- IUndoHistory
 UndoableEngine ..> MoveCommand
 TimedEngine ..|> IGameEngine
 TimedEngine ..|> ITimed
+TimedEngine ..|> IContinuable
 TimedEngine o-- IGameEngine
 TimedEngine o-- IClock
 IUndoHistory ..> MoveCommand
@@ -568,6 +585,7 @@ IGameVariantFactory ..> IUndoHistory
 IGameRules <|.. HexaLinesRules : <<bind>>\n<HexColor, LinesMove, LinesState>
 IGameRules <|.. HexaFitRules : <<bind>>\n<PieceId, FitMove, FitState>
 IGameRules <|.. HexaMergeRules : <<bind>>\n<TCell, Slide, MergeState<TCell>>
+IContinuableRules <|.. HexaMergeRules : <<bind>>\n<MergeState<TCell>>
 IGameVariantFactory <|-- HexaLinesFactory : <<bind>> <HexColor, LinesMove, LinesState>
 IGameVariantFactory <|-- HexaFitFactory : <<bind>> <PieceId, FitMove, FitState>
 IGameVariantFactory <|-- HexaMergeFactory : <<bind>> <Tile, Slide, MergeState<Tile>>

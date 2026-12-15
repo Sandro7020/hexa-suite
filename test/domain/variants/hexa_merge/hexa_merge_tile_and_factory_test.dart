@@ -2,6 +2,9 @@ import 'package:hexa/domain/domain.dart';
 import 'package:hexa/domain/variants/hexa_merge/hexa_merge.dart';
 import 'package:test/test.dart';
 
+import '../../../_support/mothers/hexa_merge_mother.dart';
+import '../../../_support/scenarios/engine_scenario.dart';
+
 void main() {
   group('Tile value object', () {
     test(
@@ -50,6 +53,45 @@ void main() {
         expect(a.canMerge(c), isFalse);
         expect(a.merge(b), equals(Tile(16)));
         expect(() => a.merge(c), throwsArgumentError);
+      },
+    );
+
+    test(
+      'should_accept_powers_of_two_up_to_max_value_and_reject_values_above_cap_when_constructing_tile',
+      () {
+        // Given
+        const expectedCap = 1048576;
+
+        // When
+        final maxTile = Tile(Tile.maxValue);
+        final halfMaxTile = Tile(524288);
+        final sixtyFiveKTile = Tile(65536);
+
+        // Then
+        expect(Tile.maxValue, equals(expectedCap));
+        expect(maxTile.value, equals(expectedCap));
+        expect(halfMaxTile.value, equals(524288));
+        expect(sixtyFiveKTile.value, equals(65536));
+        for (final invalid in [1048577, 2097152, 4194304, 1 << 30]) {
+          expect(() => Tile(invalid), throwsArgumentError);
+        }
+      },
+    );
+
+    test(
+      'should_refuse_merging_capped_tiles_and_allow_merging_into_cap_when_checking_can_merge_and_merge',
+      () {
+        // Given
+        final halfCapA = Tile(524288);
+        final halfCapB = Tile(524288);
+        final cappedA = Tile(Tile.maxValue);
+        final cappedB = Tile(Tile.maxValue);
+
+        // When / Then
+        expect(halfCapA.canMerge(halfCapB), isTrue);
+        expect(halfCapA.merge(halfCapB), equals(cappedA));
+        expect(cappedA.canMerge(cappedB), isFalse);
+        expect(() => cappedA.merge(cappedB), throwsArgumentError);
       },
     );
   });
@@ -170,6 +212,151 @@ void main() {
           () => factory.createInitialState(levelConfig),
           throwsArgumentError,
         );
+      },
+    );
+
+    test(
+      'should_derive_progressive_target_tile_from_highest_tile_metric_when_creating_initial_state',
+      () {
+        // Given
+        final factory = HexaMergeFactory();
+        const cases = <(int?, int)>[
+          (null, 2048),
+          (0, 2048),
+          (1024, 2048),
+          (2048, 4096),
+          (8192, 16384),
+          (524288, 1048576),
+          (1048576, 1048576),
+        ];
+
+        // When / Then
+        for (final (highestTile, expectedTarget) in cases) {
+          final progress = highestTile == null
+              ? null
+              : Progress(
+                  gameId: HexaMergeFactory.defaultGameId,
+                  bestScore: 0,
+                  metrics: highestTile == 0
+                      ? const <String, int>{}
+                      : <String, int>{
+                          HexaMergeFactory.highestTileMetricKey: highestTile,
+                        },
+                );
+          final state = factory.createInitialState(
+            const EndlessConfig(seed: 11),
+            progress: progress,
+          );
+          expect(
+            state.target,
+            equals(Tile(expectedTarget)),
+            reason: 'highestTile=$highestTile should derive target=$expectedTarget',
+          );
+        }
+      },
+    );
+
+    test(
+      'should_respect_explicit_target_tile_override_even_when_progress_has_higher_tile',
+      () {
+        // Given
+        final factory = HexaMergeFactory(targetTile: Tile(8));
+        final progress = Progress(
+          gameId: HexaMergeFactory.defaultGameId,
+          bestScore: 50000,
+          metrics: const <String, int>{
+            HexaMergeFactory.highestTileMetricKey: 8192,
+          },
+        );
+
+        // When
+        final state = factory.createInitialState(
+          const EndlessConfig(seed: 3),
+          progress: progress,
+        );
+
+        // Then
+        expect(state.target, equals(Tile(8)));
+      },
+    );
+
+    test(
+      'should_extract_highest_tile_metric_from_merge_state_when_board_has_tiles',
+      () {
+        // Given
+        final factory = HexaMergeFactory();
+        final populated = MergeState<Tile>(
+          board: HexBoard<Tile>(
+            shape: HexagonShape(1),
+            cells: <Coord, Tile>{
+              const Coord(0, 0): Tile(64),
+              const Coord(1, 0): Tile(4096),
+              const Coord(-1, 0): Tile(512),
+            },
+          ),
+          target: Tile(2048),
+        );
+        final empty = MergeState<Tile>(
+          board: HexBoard<Tile>.hexagon(radius: 1),
+          target: Tile(2048),
+        );
+
+        // When / Then
+        expect(
+          factory.extractMetrics(populated),
+          equals(const <String, int>{
+            HexaMergeFactory.highestTileMetricKey: 4096,
+          }),
+        );
+        expect(factory.extractMetrics(empty), isEmpty);
+      },
+    );
+
+    test(
+      'should_trigger_victory_with_continued_play_when_repeat_max_tile_run_reaches_cap',
+      () {
+        // Given — Player already holds all-time highest_tile == 1,048,576
+        final factory = HexaMergeFactory(boardRadius: 1, fourSpawnPercent: 0);
+        final maxedProgress = Progress(
+          gameId: HexaMergeFactory.defaultGameId,
+          bestScore: 999999,
+          metrics: const <String, int>{
+            HexaMergeFactory.highestTileMetricKey: Tile.maxValue,
+          },
+        );
+        final assembled = const GameEngineAssembler().assemble(
+          factory,
+          const EndlessConfig(seed: 9),
+          progress: maxedProgress,
+        );
+        expect(assembled.engine.session.state.target, equals(Tile(Tile.maxValue)));
+
+        // Stage two 524,288 tiles one slide from merging into 1,048,576
+        final scenario = EngineScenario.staged(
+          factory: factory,
+          state: MergeState<Tile>(
+            board: HexaMergeMother.mergeablePairBoard(radius: 1, value: 524288),
+            target: assembled.engine.session.state.target,
+          ),
+        );
+
+        // When — Slide East to merge 524,288 + 524,288 -> 1,048,576
+        final won = scenario.play(const Slide(HexDirection.e));
+
+        // Then — Victory triggered and Continued Play is available
+        expect(won.accepted, isTrue);
+        expect(won.session.status, equals(GameStatus.won));
+        expect(won.events.whereType<Victory>(), hasLength(1));
+        expect(scenario.continuable, isNotNull);
+        expect(scenario.continuable!.canContinue, isTrue);
+
+        // When — Enter Continued Play
+        final continued = scenario.continuePlay();
+
+        // Then
+        expect(continued, isTrue);
+        expect(scenario.session.status, equals(GameStatus.playing));
+        expect(scenario.session.state.isContinued, isTrue);
       },
     );
   });

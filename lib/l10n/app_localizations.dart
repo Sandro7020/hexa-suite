@@ -303,6 +303,18 @@ abstract class AppLocalizations {
   /// **'Target'**
   String get hudTargetLabel;
 
+  /// Accessibility label displaying the live highest tile on the Hexa Merge board during continued play.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest tile: {value}'**
+  String highestTileLabel(int value);
+
+  /// Short caption above the live highest tile value in the Hexa Merge HUD during continued play.
+  ///
+  /// In en, this message translates to:
+  /// **'Highest'**
+  String get hudHighestTileLabel;
+
   /// Variant-neutral localized fallback message shown when a move is rejected by game rules.
   ///
   /// In en, this message translates to:
@@ -380,6 +392,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play Again'**
   String get playAgainAction;
+
+  /// Primary button label on a continuable victory overlay to enter continued play.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep going'**
+  String get keepGoingAction;
 
   /// Secondary button label in the terminal overlay to return to the Home screen.
   ///

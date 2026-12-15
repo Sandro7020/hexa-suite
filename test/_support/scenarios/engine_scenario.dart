@@ -1,4 +1,5 @@
 import 'package:hexa/domain/engine/capabilities/clock.dart';
+import 'package:hexa/domain/engine/capabilities/continuable.dart';
 import 'package:hexa/domain/engine/capabilities/random_seeded.dart';
 import 'package:hexa/domain/engine/capabilities/timed.dart';
 import 'package:hexa/domain/engine/capabilities/undo_history.dart';
@@ -16,6 +17,7 @@ import 'package:hexa/domain/engine/factory/game_config.dart';
 import 'package:hexa/domain/engine/factory/game_engine_assembler.dart';
 import 'package:hexa/domain/engine/factory/game_variant.dart';
 import 'package:hexa/domain/engine/progress/high_score_progress.dart';
+import 'package:hexa/domain/engine/progress/progress.dart';
 import 'package:hexa/domain/engine/progress/progress_model.dart';
 import 'package:hexa/domain/engine/random/piece_source.dart';
 import 'package:hexa/domain/engine/random/random_source.dart';
@@ -44,12 +46,14 @@ class EngineScenario<
     required IGameConfig config,
     IRandomSource? rng,
     IClock? clock,
+    Progress? progress,
   }) {
     final assembled = const GameEngineAssembler().assemble(
       factory,
       config,
       rng: rng,
       clock: clock,
+      progress: progress,
     );
     return EngineScenario._(assembled);
   }
@@ -103,6 +107,7 @@ class EngineScenario<
   IUndoable? get undoable => assembled.undoable;
   ITimed? get timed => assembled.timed;
   IRandomSeeded? get seeded => assembled.seeded;
+  IContinuable? get continuable => assembled.continuable;
   GameSession<TState> get session => engine.session;
   List<IDomainEvent> get events => observer.events;
 
@@ -115,6 +120,8 @@ class EngineScenario<
   bool undo() => undoable!.undo();
 
   bool redo() => undoable!.redo();
+
+  bool continuePlay() => continuable!.continuePlay();
 
   void pause() => engine.pause();
 
@@ -152,9 +159,11 @@ class StubVariantFactory<
     IGameConfig cfg,
     IRandomSource? rng,
     IPieceSource<Piece<TCell>>? pieceSource,
+    Progress? progress,
   )
   _initialStateBuilder;
   final IUndoHistory<TState>? Function() historyBuilder;
+  final Map<String, int> Function(TState state)? _metricsExtractor;
 
   StubVariantFactory({
     this.gameId = 'fake_variant',
@@ -175,20 +184,33 @@ class StubVariantFactory<
       IPieceSource<Piece<TCell>>? pieceSource,
     )?
     initialStateWithContextBuilder,
+    TState Function(
+      IGameConfig cfg,
+      IRandomSource? rng,
+      IPieceSource<Piece<TCell>>? pieceSource,
+      Progress? progress,
+    )?
+    initialStateWithProgressBuilder,
     IUndoHistory<TState>? Function()? historyBuilder,
+    this._metricsExtractor,
   }) : assert(
          rulesBuilder != null || rulesWithSourceBuilder != null,
          'Either rulesBuilder or rulesWithSourceBuilder must be provided.',
        ),
        assert(
-         initialStateBuilder != null || initialStateWithContextBuilder != null,
-         'Either initialStateBuilder or initialStateWithContextBuilder must be provided.',
+         initialStateBuilder != null ||
+             initialStateWithContextBuilder != null ||
+             initialStateWithProgressBuilder != null,
+         'An initial state builder must be provided.',
        ),
        _rulesBuilder =
            rulesWithSourceBuilder ?? ((rng, _) => rulesBuilder!(rng)),
        _initialStateBuilder =
-           initialStateWithContextBuilder ??
-           ((cfg, _, _) => initialStateBuilder!(cfg)),
+           initialStateWithProgressBuilder ??
+           (initialStateWithContextBuilder != null
+               ? ((cfg, rng, source, _) =>
+                     initialStateWithContextBuilder(cfg, rng, source))
+               : ((cfg, _, _, _) => initialStateBuilder!(cfg))),
        historyBuilder = historyBuilder ?? (() => null);
 
   @override
@@ -211,11 +233,16 @@ class StubVariantFactory<
     IGameConfig cfg, {
     IRandomSource? rng,
     IPieceSource<Piece<TCell>>? pieceSource,
-  }) => _initialStateBuilder(cfg, rng, pieceSource);
+    Progress? progress,
+  }) => _initialStateBuilder(cfg, rng, pieceSource, progress);
 
   @override
   IProgressModel createProgressModel() => const HighScoreProgress();
 
   @override
   IUndoHistory<TState>? createHistory() => historyBuilder();
+
+  @override
+  Map<String, int> extractMetrics(TState state) =>
+      _metricsExtractor?.call(state) ?? super.extractMetrics(state);
 }

@@ -90,7 +90,10 @@ final class SubmitMoveUseCase<
       try {
         await persistUseCase(PersistSessionInput.checkpoint(input.runningGame));
       } catch (_) {
-        if (session.status == GameStatus.playing) {
+        final shouldCheckpoint =
+            session.status == GameStatus.playing ||
+            input.runningGame.isContinuableVictory;
+        if (shouldCheckpoint) {
           sessionSaveFailed = true;
         }
       }
@@ -116,6 +119,7 @@ final class SubmitMoveUseCase<
           moveCount: session.moveCount,
           elapsed: input.runningGame.timed?.elapsed() ?? Duration.zero,
           levelId: input.runningGame.levelId,
+          metrics: input.runningGame.extractProgressMetrics(),
         ),
       );
       return SubmitMoveOutput<TCell, TState>(

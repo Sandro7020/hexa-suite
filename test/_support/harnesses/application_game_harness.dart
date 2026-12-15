@@ -40,6 +40,7 @@ final class ApplicationGameHarness<
   submitMoveUseCase;
   final UndoMoveUseCase<TCell, TMove, TState> undoMoveUseCase;
   final RedoMoveUseCase<TCell, TMove, TState> redoMoveUseCase;
+  final ContinueGameUseCase<TCell, TMove, TState> continueGameUseCase;
 
   ApplicationGameHarness._({
     required this.factory,
@@ -55,6 +56,7 @@ final class ApplicationGameHarness<
     required this.submitMoveUseCase,
     required this.undoMoveUseCase,
     required this.redoMoveUseCase,
+    required this.continueGameUseCase,
   });
 
   factory ApplicationGameHarness({
@@ -113,6 +115,9 @@ final class ApplicationGameHarness<
     final redoUseCase = RedoMoveUseCase<TCell, TMove, TState>(
       persistSessionUseCase: persistUseCase,
     );
+    final continueUseCase = ContinueGameUseCase<TCell, TMove, TState>(
+      persistSessionUseCase: persistUseCase,
+    );
 
     return ApplicationGameHarness._(
       factory: factory,
@@ -128,6 +133,7 @@ final class ApplicationGameHarness<
       submitMoveUseCase: effectiveSubmitUseCase,
       undoMoveUseCase: undoUseCase,
       redoMoveUseCase: redoUseCase,
+      continueGameUseCase: continueUseCase,
     );
   }
 
@@ -142,6 +148,7 @@ final class ApplicationGameHarness<
     int? undoLimit,
     bool allowRedo = true,
     bool rollInitialRandom = false,
+    bool continuable = false,
     IUndoHistory<FakeState>? Function()? historyBuilder,
     IGameRules<FakeCell, FakeMove, FakeState> Function(IRandomSource rng)?
     rulesBuilder,
@@ -165,7 +172,11 @@ final class ApplicationGameHarness<
       gameId: gameId,
       mode: mode,
       isTimed: isTimed,
-      rulesBuilder: rulesBuilder ?? (rng) => StubRules(rng: rng),
+      rulesBuilder:
+          rulesBuilder ??
+          (rng) => continuable
+              ? ContinuableStubRules(rng: rng)
+              : StubRules(rng: rng),
       scoring: scoring ?? FixedScoringPolicy(pointsPerTurn),
       initialStateWithContextBuilder:
           initialStateWithContextBuilder ??
@@ -189,6 +200,7 @@ final class ApplicationGameHarness<
     int? undoLimit,
     bool allowRedo = true,
     bool rollInitialRandom = false,
+    bool continuable = false,
     IUndoHistory<FakeState>? Function()? historyBuilder,
     FakeProgressRepository? progressRepo,
     IProgressRepository? progressRepositoryOverride,
@@ -217,6 +229,7 @@ final class ApplicationGameHarness<
           undoLimit: undoLimit,
           allowRedo: allowRedo,
           rollInitialRandom: rollInitialRandom,
+          continuable: continuable,
           historyBuilder: historyBuilder,
         ),
     progressRepo: progressRepo,
@@ -342,6 +355,12 @@ final class ApplicationGameHarness<
     RunningGame<TCell, TMove, TState> runningGame,
   ) => redoMoveUseCase(
     RedoMoveInput<TCell, TMove, TState>(runningGame: runningGame),
+  );
+
+  Future<ContinueGameOutput<TCell, TState>> continuePlayOn(
+    RunningGame<TCell, TMove, TState> runningGame,
+  ) => continueGameUseCase(
+    ContinueGameInput<TCell, TMove, TState>(runningGame: runningGame),
   );
 
   Future<void> checkpoint(RunningGame<TCell, TMove, TState> runningGame) {

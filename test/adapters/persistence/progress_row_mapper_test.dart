@@ -1,5 +1,6 @@
 import 'package:hexa/adapters/persistence/persistence_schema.dart';
 import 'package:hexa/adapters/persistence/progress_row_mapper.dart';
+import 'package:hexa/domain/domain.dart';
 import 'package:test/test.dart';
 
 import '../../_support/mothers/progress_mother.dart';
@@ -260,6 +261,98 @@ void main() {
         expect(cleanRow[ProgressTable.colPendingSync], equals(0));
         expect(mapper.isPendingSync(dirtyRow), isTrue);
         expect(mapper.isPendingSync(cleanRow), isFalse);
+      },
+    );
+
+    test(
+      'should_declare_schema_v6_and_round_trip_profile_scoped_metrics_when_mapped_to_sqlite_rows',
+      () {
+        // Given
+        final guestMerge = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 12000,
+          metrics: const <String, int>{'highest_tile': 4096, 'bonus': 2},
+        );
+        final userMerge = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 55000,
+          metrics: const <String, int>{'highest_tile': 16384},
+        );
+        final userLines = ProgressMother.highScore(
+          gameId: 'hexa_lines',
+          bestScore: 3000,
+        );
+
+        // When
+        final guestRow = mapper.toProgressRow(
+          guestMerge,
+          updatedAtMs: timestampMs,
+        );
+        final guestMetricRows = mapper.toMetricRows(guestMerge);
+        final userRow = mapper.toProgressRow(
+          userMerge,
+          profileId: 'acc_42',
+          updatedAtMs: timestampMs,
+        );
+        final userMetricRows = mapper.toMetricRows(
+          userMerge,
+          profileId: 'acc_42',
+        );
+        final userLinesRow = mapper.toProgressRow(
+          userLines,
+          profileId: 'acc_42',
+          updatedAtMs: timestampMs,
+        );
+
+        final singleRestored = mapper.fromRows(
+          guestRow,
+          const <Map<String, Object?>>[],
+          metricRows: guestMetricRows,
+        );
+        final guestAll = mapper.fromAllRows(
+          <Map<String, Object?>>[guestRow, userRow, userLinesRow],
+          const <Map<String, Object?>>[],
+          metricRows: <Map<String, Object?>>[
+            ...guestMetricRows,
+            ...userMetricRows,
+          ],
+          profileId: PersistenceSchema.defaultProfileId,
+        );
+        final userAll = mapper.fromAllRows(
+          <Map<String, Object?>>[guestRow, userRow, userLinesRow],
+          const <Map<String, Object?>>[],
+          metricRows: <Map<String, Object?>>[
+            ...guestMetricRows,
+            ...userMetricRows,
+          ],
+          profileId: 'acc_42',
+        );
+
+        // Then
+        expect(PersistenceSchema.databaseVersion, equals(6));
+        expect(ProgressMetricsTable.tableName, equals('progress_metrics'));
+        expect(
+          guestMetricRows,
+          equals(const <Map<String, Object?>>[
+            <String, Object?>{
+              ProgressMetricsTable.colProfileId: 'guest',
+              ProgressMetricsTable.colGameId: 'hexa_merge',
+              ProgressMetricsTable.colMetricKey: 'bonus',
+              ProgressMetricsTable.colMetricValue: 2,
+            },
+            <String, Object?>{
+              ProgressMetricsTable.colProfileId: 'guest',
+              ProgressMetricsTable.colGameId: 'hexa_merge',
+              ProgressMetricsTable.colMetricKey: 'highest_tile',
+              ProgressMetricsTable.colMetricValue: 4096,
+            },
+          ]),
+        );
+        expect(singleRestored, equals(guestMerge));
+        expect(guestAll['hexa_merge'], equals(guestMerge));
+        expect(userAll['hexa_merge'], equals(userMerge));
+        expect(userAll['hexa_lines'], equals(userLines));
+        expect(userAll['hexa_lines']!.metrics, isEmpty);
       },
     );
   });

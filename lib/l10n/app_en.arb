@@ -160,6 +160,20 @@
   "@hudTargetLabel": {
     "description": "Short caption above the Hexa Merge target tile value in the game HUD."
   },
+  "highestTileLabel": "Highest tile: {value}",
+  "@highestTileLabel": {
+    "description": "Accessibility label displaying the live highest tile on the Hexa Merge board during continued play.",
+    "placeholders": {
+      "value": {
+        "type": "int",
+        "example": "4096"
+      }
+    }
+  },
+  "hudHighestTileLabel": "Highest",
+  "@hudHighestTileLabel": {
+    "description": "Short caption above the live highest tile value in the Hexa Merge HUD during continued play."
+  },
   "rejectionInvalidMove": "That move is not valid.",
   "@rejectionInvalidMove": {
     "description": "Variant-neutral localized fallback message shown when a move is rejected by game rules."
@@ -211,6 +225,10 @@
   "playAgainAction": "Play Again",
   "@playAgainAction": {
     "description": "Primary button label in the terminal overlay to start a fresh game session."
+  },
+  "keepGoingAction": "Keep going",
+  "@keepGoingAction": {
+    "description": "Primary button label on a continuable victory overlay to enter continued play."
   },
   "homeAction": "Home",
   "@homeAction": {

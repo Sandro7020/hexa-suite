@@ -8,8 +8,9 @@ import 'use_case.dart';
 sealed class PersistSessionInput {
   const PersistSessionInput();
 
-  /// Checkpoints [runningGame] when active with at least one move, deletes any
-  /// prior checkpoint when terminal, and leaves untouched sessions unsaved.
+  /// Checkpoints [runningGame] when active with at least one move or at a
+  /// continuable victory, deletes any prior checkpoint on non-continuable
+  /// victories or defeat, and leaves untouched sessions unsaved.
   static PersistSessionInput checkpoint<
     TCell,
     TMove extends IMove,
@@ -70,8 +71,15 @@ final class PersistSessionUseCase implements IUseCase<PersistSessionInput, void>
         await _savedSessionRepository.delete(gameId);
       case CheckpointSessionInput():
         final session = input.runningGame.session;
-        if (session.status == GameStatus.won ||
-            session.status == GameStatus.lost) {
+        if (session.status == GameStatus.won) {
+          if (input.runningGame.isContinuableVictory) {
+            await input._saveSnapshot(_savedSessionRepository);
+            return;
+          }
+          await _savedSessionRepository.delete(input.runningGame.gameId);
+          return;
+        }
+        if (session.status == GameStatus.lost) {
           await _savedSessionRepository.delete(input.runningGame.gameId);
           return;
         }

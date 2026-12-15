@@ -321,6 +321,7 @@ final class HexaMergeMotionPainter extends CustomPainter {
         canvas: canvas,
         center: geometry.axialToPixel(anchor.coord),
         value: anchor.value,
+        label: anchor.label,
         scale: anchor.scale,
         opacity: anchor.opacity,
       );
@@ -334,6 +335,7 @@ final class HexaMergeMotionPainter extends CustomPainter {
         canvas: canvas,
         center: center,
         value: sliding.value,
+        label: sliding.label,
         scale: 1.0,
         opacity: 1.0,
       );
@@ -344,6 +346,7 @@ final class HexaMergeMotionPainter extends CustomPainter {
         canvas: canvas,
         center: geometry.axialToPixel(popping.coord),
         value: popping.value,
+        label: popping.label,
         scale: popping.scale,
         opacity: popping.opacity,
       );
@@ -355,6 +358,7 @@ final class HexaMergeMotionPainter extends CustomPainter {
         canvas: canvas,
         center: geometry.axialToPixel(spawning.coord),
         value: spawning.value,
+        label: spawning.label,
         scale: spawning.scale,
         opacity: spawning.opacity,
       );
@@ -365,6 +369,7 @@ final class HexaMergeMotionPainter extends CustomPainter {
     required Canvas canvas,
     required Offset center,
     required int value,
+    required String label,
     required double scale,
     required double opacity,
   }) {
@@ -397,7 +402,7 @@ final class HexaMergeMotionPainter extends CustomPainter {
       canvas: canvas,
       center: center,
       hexSize: geometry.hexSize,
-      label: '$value',
+      label: label,
       color: style.foreground.withValues(
         alpha: style.foreground.a * clampedOpacity,
       ),

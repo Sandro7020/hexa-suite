@@ -2,6 +2,7 @@ import '../../engine/capabilities/undo_history.dart';
 import '../../engine/factory/game_config.dart';
 import '../../engine/factory/game_variant.dart';
 import '../../engine/progress/level_stars_progress.dart';
+import '../../engine/progress/progress.dart';
 import '../../engine/progress/progress_model.dart';
 import '../../engine/random/piece_source.dart';
 import '../../engine/random/random_source.dart';
@@ -55,6 +56,7 @@ final class HexaFitFactory
     IGameConfig cfg, {
     IRandomSource? rng,
     IPieceSource<Piece<PieceId>>? pieceSource,
+    Progress? progress,
   }) {
     if (cfg is! LevelConfig) {
       throw ArgumentError.value(

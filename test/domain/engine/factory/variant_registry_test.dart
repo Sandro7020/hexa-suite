@@ -2,6 +2,7 @@ import 'package:hexa/domain/engine/factory/game_config.dart';
 import 'package:hexa/domain/engine/factory/game_engine_assembler.dart';
 import 'package:hexa/domain/engine/factory/game_variant.dart';
 import 'package:hexa/domain/engine/factory/game_variant_registry.dart';
+import 'package:hexa/domain/engine/progress/progress.dart';
 import 'package:hexa/domain/engine/random/fixed_piece_source.dart';
 import 'package:hexa/domain/engine/random/piece_source.dart';
 import 'package:hexa/domain/engine/random/random_source.dart';
@@ -209,6 +210,42 @@ void main() {
         expect(rulesRng, same(injectedRng));
         expect(initialStateRng, same(injectedRng));
         expect(assembled.seeded, same(injectedRng));
+      },
+    );
+
+    test(
+      'should_forward_optional_progress_to_create_initial_state_and_default_extract_metrics_to_empty_when_assembled',
+      () {
+        // Given
+        Progress? receivedProgress;
+        final storedProgress = Progress(
+          gameId: 'progress_aware_variant',
+          bestScore: 500,
+          metrics: const <String, int>{'tier': 4},
+        );
+        final factory = StubVariantFactory<FakeCell, FakeMove, FakeState>(
+          gameId: 'progress_aware_variant',
+          mode: GameMode.endless,
+          rulesBuilder: (rng) => StubRules(rng: rng),
+          scoring: const FixedScoringPolicy(1),
+          initialStateWithProgressBuilder: (_, _, _, progress) {
+            receivedProgress = progress;
+            return FakeState(
+              board: BoardBuilder.hex<FakeCell>(radius: 1).build(),
+            );
+          },
+        );
+
+        // When
+        final assembled = const GameEngineAssembler().assemble(
+          factory,
+          const EndlessConfig(seed: 1),
+          progress: storedProgress,
+        );
+
+        // Then
+        expect(receivedProgress, equals(storedProgress));
+        expect(factory.extractMetrics(assembled.engine.session.state), isEmpty);
       },
     );
   });

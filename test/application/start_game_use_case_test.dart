@@ -3,6 +3,7 @@ import 'package:hexa/domain/domain.dart';
 import 'package:hexa/domain/variants/hexa_lines/hexa_lines.dart';
 import 'package:test/test.dart';
 
+import '../_support/builders/board_builder.dart';
 import '../_support/fakes/fake_audio_service.dart';
 import '../_support/fakes/fake_cell.dart';
 import '../_support/fakes/fake_clock.dart';
@@ -10,8 +11,10 @@ import '../_support/fakes/fake_move.dart';
 import '../_support/fakes/fake_progress_repository.dart';
 import '../_support/fakes/fake_saved_session_repository.dart';
 import '../_support/fakes/fake_state.dart';
+import '../_support/fakes/stub_rules.dart';
 import '../_support/harnesses/application_game_harness.dart';
 import '../_support/mothers/progress_mother.dart';
+import '../_support/scenarios/engine_scenario.dart';
 
 void main() {
   group('StartGameUseCase', () {
@@ -404,6 +407,64 @@ void main() {
 
         // Then
         expect(createdObservers[1].isDisposed, isTrue);
+      },
+    );
+
+    test(
+      'should_load_progress_before_assembling_fresh_session_and_leave_resumed_session_unchanged_when_starting_game',
+      () async {
+        // Given — Progress-aware stub factory that stamps initial lastSpawnedRoll from Progress.metrics
+        final progressSeenByFactory = <Progress?>[];
+        final factory = StubVariantFactory<FakeCell, FakeMove, FakeState>(
+          gameId: 'metric_aware_variant',
+          rulesBuilder: (rng) => StubRules(rng: rng),
+          scoring: const FixedScoringPolicy(10),
+          initialStateWithProgressBuilder: (_, _, _, progress) {
+            progressSeenByFactory.add(progress);
+            return FakeState(
+              board: BoardBuilder.hex<FakeCell>(radius: 1).build(),
+              lastSpawnedRoll: progress?.metrics['milestone'] ?? 100,
+            );
+          },
+        );
+        final harness = ApplicationGameHarness<FakeCell, FakeMove, FakeState>(
+          factory: factory,
+          seeds: const [10, 20],
+          enableSavedSession: true,
+        )..givenProgress(
+          Progress(
+            gameId: 'metric_aware_variant',
+            bestScore: 500,
+            metrics: const <String, int>{'milestone': 4096},
+          ),
+        );
+
+        // When — Start a fresh session
+        final fresh = await harness.startRunningGame(resume: false);
+
+        // Then — Fresh session received stored Progress before assembly
+        expect(fresh.resumed, isFalse);
+        expect(progressSeenByFactory.single?.metrics['milestone'], equals(4096));
+        expect(fresh.runningGame.session.state.lastSpawnedRoll, equals(4096));
+
+        // Given — Checkpoint session, then raise stored Progress to 16384
+        fresh.runningGame.engine.submit(const FakeMove.place(Coord(0, 0), 'A'));
+        await harness.checkpoint(fresh.runningGame);
+        harness.givenProgress(
+          Progress(
+            gameId: 'metric_aware_variant',
+            bestScore: 900,
+            metrics: const <String, int>{'milestone': 16384},
+          ),
+        );
+
+        // When — Resume saved session
+        final resumed = await harness.startRunningGame(resume: true);
+
+        // Then — Resumed session restores exact saved state (milestone 4096), not overwritten by 16384
+        expect(resumed.resumed, isTrue);
+        expect(resumed.runningGame.session.state.lastSpawnedRoll, equals(4096));
+        expect(resumed.progress.metrics['milestone'], equals(16384));
       },
     );
   });

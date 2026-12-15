@@ -54,6 +54,7 @@ final class _GameScreenState extends ConsumerState<GameScreen>
 
   /// Ticks the HUD clock once per second while a **Level** is being played.
   Timer? _clockTimer;
+  bool _isExitingTerminal = false;
 
   @override
   void initState() {
@@ -125,6 +126,21 @@ final class _GameScreenState extends ConsumerState<GameScreen>
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+    navigator.pop();
+  }
+
+  Future<void> _exitToHomeFromTerminal(
+    IGameSessionController controller,
+  ) async {
+    if (_isExitingTerminal) return;
+    _isExitingTerminal = true;
+    final navigator = Navigator.of(context);
+    try {
+      await controller.discardSavedSession();
+    } finally {
+      _isExitingTerminal = false;
+    }
+    if (!mounted) return;
     navigator.pop();
   }
 
@@ -334,6 +350,11 @@ final class _GameScreenState extends ConsumerState<GameScreen>
                                       finalScore: state.score,
                                       bestScore: state.bestScore,
                                       isNewBest: state.isNewBest,
+                                      canContinue: state.canContinue,
+                                      onContinuePlay: () {
+                                        _playUiTap();
+                                        unawaited(controller.continuePlay());
+                                      },
                                       level: state.level == null
                                           ? null
                                           : _LevelResult(
@@ -357,7 +378,9 @@ final class _GameScreenState extends ConsumerState<GameScreen>
                                       },
                                       onHome: () {
                                         _playUiTap();
-                                        Navigator.of(context).pop();
+                                        unawaited(
+                                          _exitToHomeFromTerminal(controller),
+                                        );
                                       },
                                     ),
                                 ],
@@ -943,6 +966,8 @@ final class _GameTerminalOverlay extends StatelessWidget {
   final int finalScore;
   final int bestScore;
   final bool isNewBest;
+  final bool canContinue;
+  final VoidCallback? onContinuePlay;
 
   /// Level section and level buttons; `null` for endless sessions, which keep
   /// the score tiles and Play again / Home.
@@ -955,6 +980,8 @@ final class _GameTerminalOverlay extends StatelessWidget {
     required this.finalScore,
     required this.bestScore,
     required this.isNewBest,
+    this.canContinue = false,
+    this.onContinuePlay,
     this.level,
     required this.onPlayAgain,
     required this.onHome,
@@ -1110,6 +1137,9 @@ final class _GameTerminalOverlay extends StatelessWidget {
   List<Widget> _buildEndlessSection(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
+    final primaryStyle = GameModalButtonStyles.primary(context);
+    final secondaryStyle = GameModalButtonStyles.secondary(context);
+    final showKeepGoing = status == GameStatus.won && canContinue;
     return [
       if (isNewBest) ...[
         const SizedBox(height: 12),
@@ -1132,21 +1162,61 @@ final class _GameTerminalOverlay extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 24),
-      FilledButton.icon(
-        key: const Key('game_over_play_again_button'),
-        onPressed: onPlayAgain,
-        style: GameModalButtonStyles.primary(context),
-        icon: const Icon(Icons.replay_rounded),
-        label: Text(l10n.playAgainAction),
-      ),
-      const SizedBox(height: 10),
-      OutlinedButton.icon(
-        key: const Key('game_over_home_button'),
-        onPressed: onHome,
-        style: GameModalButtonStyles.secondary(context),
-        icon: const Icon(Icons.home_outlined),
-        label: Text(l10n.homeAction),
-      ),
+      if (showKeepGoing) ...[
+        FilledButton.icon(
+          key: const Key('game_over_keep_going_button'),
+          onPressed: onContinuePlay,
+          style: primaryStyle,
+          icon: const Icon(Icons.play_arrow_rounded),
+          label: Text(l10n.keepGoingAction),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('game_over_play_again_button'),
+                onPressed: onPlayAgain,
+                style: secondaryStyle,
+                icon: const Icon(Icons.replay_rounded, size: 18),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l10n.playAgainAction, maxLines: 1),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const Key('game_over_home_button'),
+                onPressed: onHome,
+                style: secondaryStyle,
+                icon: const Icon(Icons.home_outlined, size: 18),
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(l10n.homeAction, maxLines: 1),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ] else ...[
+        FilledButton.icon(
+          key: const Key('game_over_play_again_button'),
+          onPressed: onPlayAgain,
+          style: primaryStyle,
+          icon: const Icon(Icons.replay_rounded),
+          label: Text(l10n.playAgainAction),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          key: const Key('game_over_home_button'),
+          onPressed: onHome,
+          style: secondaryStyle,
+          icon: const Icon(Icons.home_outlined),
+          label: Text(l10n.homeAction),
+        ),
+      ],
     ];
   }
 }

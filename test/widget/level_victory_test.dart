@@ -306,6 +306,10 @@ void main() {
         expect(robot.nextLevelButton, findsOneWidget);
         expect(robot.retryButton, findsOneWidget);
         expect(robot.levelsButton, findsOneWidget);
+        expect(
+          find.byKey(const Key('game_over_keep_going_button')),
+          findsNothing,
+        );
 
         // Next level primary button sits above side-by-side Retry & Levels
         final nextRect = tester.getRect(robot.nextLevelButton);
@@ -528,6 +532,12 @@ final class _NoParStubSessionController implements IGameSessionController {
 
   @override
   Future<void> redo() async {}
+
+  @override
+  Future<void> continuePlay() async {}
+
+  @override
+  Future<void> discardSavedSession() async {}
 
   @override
   Future<bool> startNextLevel() async => false;

@@ -10,6 +10,7 @@ import 'session_state_codec.dart';
 final class HexaMergeSessionStateCodec
     extends ISessionStateCodec<MergeState<Tile>> {
   static const String _keyTargetValue = 'targetValue';
+  static const String _keyIsContinued = 'isContinued';
   static const String _keyValue = 'value';
 
   const HexaMergeSessionStateCodec();
@@ -26,6 +27,7 @@ final class HexaMergeSessionStateCodec
     return <String, Object?>{
       HexBoardJsonCodec.keyBoardRadius: radius,
       _keyTargetValue: state.target.value,
+      _keyIsContinued: state.isContinued,
       HexBoardJsonCodec.keyCells: HexBoardJsonCodec.encodeCells(
         state.board.cells,
         valueKey: _keyValue,
@@ -56,6 +58,18 @@ final class HexaMergeSessionStateCodec
       );
     }
 
+    final rawIsContinued = json[_keyIsContinued];
+    final bool isContinued;
+    if (rawIsContinued == null) {
+      isContinued = false;
+    } else if (rawIsContinued is bool) {
+      isContinued = rawIsContinued;
+    } else {
+      throw const SavedSessionFormatException(
+        'MergeState field "isContinued" must be a boolean.',
+      );
+    }
+
     final shape = HexagonShape(radius);
     final cells = HexBoardJsonCodec.decodeCells<Tile>(
       json[HexBoardJsonCodec.keyCells],
@@ -68,6 +82,7 @@ final class HexaMergeSessionStateCodec
     return MergeState<Tile>(
       board: HexBoard<Tile>(shape: shape, cells: cells),
       target: target,
+      isContinued: isContinued,
     );
   }
 

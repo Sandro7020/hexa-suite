@@ -10,6 +10,8 @@ final class HexaMergeBoardView {
   final List<Coord> boardCoords;
   final Map<Coord, int> tiles;
   final int targetValue;
+  final bool isContinued;
+  final int highestTile;
   final List<TileMovement<Tile>> lastMovements;
   final Set<Coord> lastMergedCoords;
   final Coord? lastSpawnedCoord;
@@ -19,11 +21,19 @@ final class HexaMergeBoardView {
     required Iterable<Coord> boardCoords,
     required Map<Coord, int> tiles,
     required this.targetValue,
+    this.isContinued = false,
+    int? highestTile,
     Iterable<TileMovement<Tile>> lastMovements = const <TileMovement<Tile>>[],
     Iterable<Coord> lastMergedCoords = const <Coord>{},
     this.lastSpawnedCoord,
   }) : boardCoords = List<Coord>.unmodifiable(boardCoords),
        tiles = Map<Coord, int>.unmodifiable(tiles),
+       highestTile =
+           highestTile ??
+           tiles.values.fold<int>(
+             0,
+             (maxValue, value) => value > maxValue ? value : maxValue,
+           ),
        lastMovements = List<TileMovement<Tile>>.unmodifiable(lastMovements),
        lastMergedCoords = Set<Coord>.unmodifiable(lastMergedCoords);
 
@@ -33,6 +43,8 @@ final class HexaMergeBoardView {
     if (other is! HexaMergeBoardView) return false;
     if (other.boardRadius != boardRadius ||
         other.targetValue != targetValue ||
+        other.isContinued != isContinued ||
+        other.highestTile != highestTile ||
         other.lastSpawnedCoord != lastSpawnedCoord) {
       return false;
     }
@@ -77,6 +89,8 @@ final class HexaMergeBoardView {
       tiles.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
     targetValue,
+    isContinued,
+    highestTile,
     Object.hashAll(lastMovements),
     Object.hashAllUnordered(lastMergedCoords),
     lastSpawnedCoord,
@@ -85,7 +99,8 @@ final class HexaMergeBoardView {
   @override
   String toString() =>
       'HexaMergeBoardView(boardRadius: $boardRadius, tiles: ${tiles.length}, '
-      'targetValue: $targetValue, lastMovements: ${lastMovements.length}, '
+      'targetValue: $targetValue, isContinued: $isContinued, '
+      'highestTile: $highestTile, lastMovements: ${lastMovements.length}, '
       'lastMerged: ${lastMergedCoords.length}, '
       'lastSpawned: $lastSpawnedCoord)';
 }
@@ -129,6 +144,7 @@ final class HexaMergePresenter
       boardCoords: shape.cells(),
       tiles: tiles,
       targetValue: state.target.value,
+      isContinued: state.isContinued,
       lastMovements: movements,
       lastMergedCoords: mergedCoords,
       lastSpawnedCoord: spawnedCoord,

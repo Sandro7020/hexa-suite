@@ -32,6 +32,7 @@ export 'engine/core/validation_result.dart';
 
 // Rules & Scoring
 export 'engine/rules/bonus_multiplier_decorator.dart';
+export 'engine/rules/continuable_rules.dart';
 export 'engine/rules/game_rules.dart';
 export 'engine/rules/move_applier.dart';
 export 'engine/rules/move_validator.dart';
@@ -57,6 +58,7 @@ export 'engine/phases/game_phase.dart';
 
 // Optional Capabilities
 export 'engine/capabilities/clock.dart';
+export 'engine/capabilities/continuable.dart';
 export 'engine/capabilities/move_command.dart';
 export 'engine/capabilities/random_seeded.dart';
 export 'engine/capabilities/timed.dart';
