@@ -77,6 +77,9 @@ final class HexaLinesSessionController implements IGameSessionController {
   }
 
   @override
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
+
+  @override
   Future<bool> startNextLevel() => viewModel.startNextLevel();
 
   @override
@@ -227,6 +230,7 @@ final class HexaLinesUiAdapter extends IVariantUiAdapter {
           factory: _factory,
           startGameUseCase: startGameUseCase,
           submitMoveUseCase: submitMoveUseCase,
+          persistSessionUseCase: persistSessionUseCase,
           presenter: _presenter,
           audioService: audioService,
         );

@@ -40,6 +40,7 @@ final class GameViewModel<
     ContinueGameOutput<TCell, TState>
   >
   _continueGameUseCase;
+  final IUseCase<PersistSessionInput, void>? _persistSessionUseCase;
   final IUseCase<LevelRef, LevelPosition?>? _locateLevelUseCase;
   final IUseCase<LevelRef, IGameConfig?>? _findLevelUseCase;
   final IVariantPresenter<TState, TBoardView> _presenter;
@@ -82,6 +83,7 @@ final class GameViewModel<
       ContinueGameOutput<TCell, TState>
     >?
     continueGameUseCase,
+    this._persistSessionUseCase,
     this._locateLevelUseCase,
     this._findLevelUseCase,
     required this._presenter,
@@ -509,6 +511,22 @@ final class GameViewModel<
     }
 
     return _state;
+  }
+
+  /// Explicitly discards any persisted [SavedSession] for this variant's
+  /// `gameId` (e.g. when leaving from a continuable victory prompt via Home)
+  /// (`ADR-0014`). Persistence failures are swallowed non-blockingly so exit
+  /// navigation is never blocked.
+  Future<void> discardSavedSession() async {
+    final persistUseCase = _persistSessionUseCase;
+    if (persistUseCase == null) {
+      return;
+    }
+    try {
+      await persistUseCase(PersistSessionInput.discard(_state.gameId));
+    } catch (_) {
+      // Non-blocking: exiting to Home must never be blocked by storage errors.
+    }
   }
 
   /// Shared undo/redo flow: guards, runs one history [step] and projects the

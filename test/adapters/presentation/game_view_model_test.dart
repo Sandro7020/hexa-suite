@@ -733,6 +733,39 @@ void main() {
         expect(afterAttempt.canContinue, isFalse);
       },
     );
+
+    test(
+      'should_discard_saved_session_non_blockingly_when_discard_saved_session_invoked',
+      () async {
+        // Given — Continuable game sitting on Victory with a preserved SavedSession
+        final harness = GameTestHarness.fake(
+          gameId: 'fake_continuable',
+          continuable: true,
+          enableSavedSession: true,
+        );
+        await harness.start();
+        await harness.submitMove(const FakeMove.win());
+        expect(
+          await harness.savedSessionRepo!.hasSavedSession('fake_continuable'),
+          isTrue,
+        );
+
+        // When — Explicitly discard the saved session
+        await harness.discardSavedSession();
+
+        // Then — SavedSession removed
+        expect(
+          await harness.savedSessionRepo!.hasSavedSession('fake_continuable'),
+          isFalse,
+        );
+
+        // Given — Repository delete failure must not throw
+        harness.savedSessionRepo!.deleteError = StateError('delete failed');
+
+        // When / Then — Non-blocking
+        await expectLater(harness.discardSavedSession(), completes);
+      },
+    );
   });
 }
 

@@ -193,5 +193,206 @@ void main() {
         expect(find.bySemanticsLabel('Ficha máxima: 8'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'should_restore_victory_prompt_with_keep_going_enabled_when_relaunched_after_closing_at_victory',
+      (tester) async {
+        // Given — Player reaches continuable Victory on target 8
+        final factory = HexaMergeFactory(
+          boardRadius: 2,
+          targetTile: Tile(8),
+          fourSpawnPercent: 0,
+        );
+        final registry = GameVariantRegistry()..register(factory);
+        final uiRegistry = VariantUiRegistry()
+          ..register(HexaMergeUiAdapter(factory: factory));
+        final progressRepo = FakeProgressRepository();
+        final savedSessionRepo = FakeSavedSessionRepository();
+        await savedSessionRepo.save<MergeState<Tile>>(
+          buildSavedMergeSession(
+            boardRadius: 2,
+            target: Tile(8),
+            cells: <Coord, Tile>{
+              const Coord(-1, 0): Tile(4),
+              const Coord(0, 0): Tile(4),
+            },
+            score: 4,
+            moveCount: 2,
+          ),
+        );
+        final robot = GameRobot(tester);
+        await robot.pumpApp(
+          progressRepository: progressRepo,
+          savedSessionRepository: savedSessionRepo,
+          seedGenerator: FakeSeedGenerator(const [15]),
+          registry: registry,
+          uiRegistry: uiRegistry,
+          locale: const Locale('en'),
+        );
+        await robot.home.tapVariant('hexa_merge');
+        await robot.home.tapContinue();
+        await robot.tapDirection(HexDirection.e);
+        expect(robot.gameOverOverlay, findsOneWidget);
+        expect(robot.keepGoingButton, findsOneWidget);
+        expect(await savedSessionRepo.hasSavedSession('hexa_merge'), isTrue);
+
+        // When — App is killed and relaunched cleanly with the same persisted storage
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await robot.pumpApp(
+          progressRepository: progressRepo,
+          savedSessionRepository: savedSessionRepo,
+          seedGenerator: FakeSeedGenerator(const [99]),
+          registry: registry,
+          uiRegistry: uiRegistry,
+          locale: const Locale('en'),
+        );
+        await robot.home.tapVariant('hexa_merge');
+        expect(robot.home.resumeDialog, findsOneWidget);
+        await robot.home.tapContinue();
+
+        // Then — Restores board and Victory overlay with Keep going enabled
+        expect(robot.gameOverOverlay, findsOneWidget);
+        expect(robot.keepGoingButton, findsOneWidget);
+        expect(robot.isButtonEnabled(robot.keepGoingButton), isTrue);
+        expect(
+          find.descendant(
+            of: robot.gameOverFinalScore,
+            matching: find.text('12'),
+          ),
+          findsOneWidget,
+        );
+        expect(robot.readHexBoard().cellLabels.values, contains('8'));
+
+        // When — Tapping Keep going dismisses overlay and resumes active play
+        await robot.tapKeepGoing();
+        expect(robot.gameOverOverlay, findsNothing);
+        expect(
+          tester
+              .widget<IconButton>(robot.directionButton(HexDirection.w))
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+
+    testWidgets(
+      'should_resume_directly_in_continued_play_without_victory_overlay_when_relaunched_after_keep_going',
+      (tester) async {
+        // Given — Player reaches Victory on target 8 and taps Keep going
+        final factory = HexaMergeFactory(
+          boardRadius: 2,
+          targetTile: Tile(8),
+          fourSpawnPercent: 0,
+        );
+        final registry = GameVariantRegistry()..register(factory);
+        final uiRegistry = VariantUiRegistry()
+          ..register(HexaMergeUiAdapter(factory: factory));
+        final progressRepo = FakeProgressRepository();
+        final savedSessionRepo = FakeSavedSessionRepository();
+        await savedSessionRepo.save<MergeState<Tile>>(
+          buildSavedMergeSession(
+            boardRadius: 2,
+            target: Tile(8),
+            cells: <Coord, Tile>{
+              const Coord(-1, 0): Tile(4),
+              const Coord(0, 0): Tile(4),
+              const Coord(0, -1): Tile(8),
+            },
+            score: 4,
+            moveCount: 2,
+          ),
+        );
+        final robot = GameRobot(tester);
+        await robot.pumpApp(
+          progressRepository: progressRepo,
+          savedSessionRepository: savedSessionRepo,
+          seedGenerator: FakeSeedGenerator(const [15]),
+          registry: registry,
+          uiRegistry: uiRegistry,
+          locale: const Locale('en'),
+        );
+        await robot.home.tapVariant('hexa_merge');
+        await robot.home.tapContinue();
+        await robot.tapDirection(HexDirection.e);
+        await robot.tapKeepGoing();
+        expect(robot.gameOverOverlay, findsNothing);
+
+        // When — App is killed and relaunched mid-run before making another slide
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        await robot.pumpApp(
+          progressRepository: progressRepo,
+          savedSessionRepository: savedSessionRepo,
+          seedGenerator: FakeSeedGenerator(const [99]),
+          registry: registry,
+          uiRegistry: uiRegistry,
+          locale: const Locale('en'),
+        );
+        await robot.home.tapVariant('hexa_merge');
+        expect(robot.home.resumeDialog, findsOneWidget);
+        await robot.home.tapContinue();
+
+        // Then — Resumes directly in Continued Play with live HIGHEST HUD and no Victory prompt
+        expect(robot.gameOverOverlay, findsNothing);
+        expect(
+          find.descendant(
+            of: robot.targetTileBadge,
+            matching: find.text('HIGHEST'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: robot.targetTileBadge,
+            matching: find.text('8'),
+          ),
+          findsOneWidget,
+        );
+
+        // When — Merging 8 + 8 -> 16 in resumed Continued Play
+        await robot.tapDirection(HexDirection.se);
+
+        // Then — Still no Victory overlay, live highest tile advances to 16
+        expect(robot.gameOverOverlay, findsNothing);
+        expect(
+          find.descendant(
+            of: robot.targetTileBadge,
+            matching: find.text('16'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'should_discard_saved_session_and_hide_resume_badge_when_home_tapped_from_victory_prompt',
+      (tester) async {
+        // Given — Player reaches continuable Victory on target 8
+        final (:robot, :savedSessionRepo) = await pumpNearVictoryMerge(
+          tester,
+          locale: const Locale('en'),
+          targetValue: 8,
+        );
+        await robot.tapDirection(HexDirection.e);
+        expect(robot.gameOverOverlay, findsOneWidget);
+        expect(robot.keepGoingButton, findsOneWidget);
+        expect(await savedSessionRepo.hasSavedSession('hexa_merge'), isTrue);
+
+        // When — Player explicitly taps Home on the victory prompt
+        await robot.tapOverlayHome();
+
+        // Then — SavedSession is discarded and Home shows Play instead of Resume
+        expect(await savedSessionRepo.hasSavedSession('hexa_merge'), isFalse);
+        expect(robot.home.variantResumeBadge('hexa_merge'), findsNothing);
+        expect(
+          find.descendant(
+            of: robot.home.variantActionButton('hexa_merge'),
+            matching: find.text('Play'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

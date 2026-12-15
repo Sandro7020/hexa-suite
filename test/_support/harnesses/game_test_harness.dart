@@ -91,6 +91,7 @@ final class GameTestHarness<
       undoMoveUseCase: app.undoMoveUseCase,
       redoMoveUseCase: app.redoMoveUseCase,
       continueGameUseCase: app.continueGameUseCase,
+      persistSessionUseCase: app.persistSessionUseCase,
       locateLevelUseCase: locateLevelUseCase,
       findLevelUseCase: findLevelUseCase,
       presenter: presenter,
@@ -486,6 +487,8 @@ final class GameTestHarness<
   Future<GameViewState<TBoardView>> redo() => viewModel.redo();
 
   Future<GameViewState<TBoardView>> continuePlay() => viewModel.continuePlay();
+
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
 
   GameViewState<TBoardView> pause() => viewModel.pause();
 

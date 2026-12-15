@@ -234,8 +234,100 @@ void main() {
         expect(codec.gameId, equals(HexaMergeFactory.defaultGameId));
         expect(restored, equals(state));
         expect(restored.target, equals(Tile(2048)));
+        expect(restored.isContinued, isFalse);
         expect(restored.board.get(const Coord(1, -1)), equals(Tile(64)));
         expect(restored.board.get(const Coord(0, 1)), isNull);
+      },
+    );
+
+    test(
+      'should_round_trip_is_continued_true_and_false_when_encoded_and_decoded',
+      () {
+        // Given
+        final continuedState = HexaMergeMother.state(
+          boardRadius: 2,
+          cells: <Coord, Tile>{
+            const Coord(0, 0): Tile(2048),
+            const Coord(1, 0): Tile(4),
+          },
+          target: Tile(2048),
+          isContinued: true,
+        );
+        final nonContinuedState = HexaMergeMother.state(
+          boardRadius: 2,
+          cells: <Coord, Tile>{const Coord(0, 0): Tile(2048)},
+          target: Tile(2048),
+          isContinued: false,
+        );
+
+        // When
+        final encodedContinued = jsonEncode(codec.encode(continuedState));
+        final restoredContinued = codec.decode(
+          (jsonDecode(encodedContinued) as Map<String, dynamic>)
+              .cast<String, Object?>(),
+        );
+        final encodedNonContinued = jsonEncode(codec.encode(nonContinuedState));
+        final restoredNonContinued = codec.decode(
+          (jsonDecode(encodedNonContinued) as Map<String, dynamic>)
+              .cast<String, Object?>(),
+        );
+
+        // Then
+        expect(restoredContinued, equals(continuedState));
+        expect(restoredContinued.isContinued, isTrue);
+        expect(restoredNonContinued, equals(nonContinuedState));
+        expect(restoredNonContinued.isContinued, isFalse);
+      },
+    );
+
+    test(
+      'should_default_is_continued_to_false_when_decoding_legacy_v1_payload_without_field',
+      () {
+        // Given — Legacy v1 payload produced before Continued Play existed
+        final legacyPayload = <String, Object?>{
+          'boardRadius': 2,
+          'targetValue': 2048,
+          'cells': [
+            {'q': 0, 'r': 0, 'value': 1024},
+            {'q': 1, 'r': -1, 'value': 512},
+          ],
+        };
+
+        // When
+        final restored = codec.decode(legacyPayload);
+
+        // Then
+        expect(restored.isContinued, isFalse);
+        expect(restored.target, equals(Tile(2048)));
+        expect(restored.board.get(const Coord(0, 0)), equals(Tile(1024)));
+        expect(restored.board.get(const Coord(1, -1)), equals(Tile(512)));
+      },
+    );
+
+    test(
+      'should_throw_saved_session_format_exception_when_is_continued_is_not_boolean',
+      () {
+        // Given
+        final nonBoolContinued = <String, Object?>{
+          'boardRadius': 2,
+          'targetValue': 2048,
+          'isContinued': 'true',
+          'cells': <Object?>[],
+        };
+        final intContinued = <String, Object?>{
+          'boardRadius': 2,
+          'targetValue': 2048,
+          'isContinued': 1,
+          'cells': <Object?>[],
+        };
+
+        // When / Then
+        for (final bad in [nonBoolContinued, intContinued]) {
+          expect(
+            () => codec.decode(bad),
+            throwsA(isA<SavedSessionFormatException>()),
+          );
+        }
       },
     );
 

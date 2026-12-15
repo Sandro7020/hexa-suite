@@ -84,6 +84,7 @@ final class HexaMergeMother {
     int boardRadius = 2,
     Map<Coord, Tile>? cells,
     Tile? target,
+    bool isContinued = false,
   }) {
     final effectiveBoard =
         board ??
@@ -93,6 +94,7 @@ final class HexaMergeMother {
     return MergeState<Tile>(
       board: effectiveBoard,
       target: target ?? Tile(2048),
+      isContinued: isContinued,
     );
   }
 }

@@ -90,7 +90,11 @@ final class SubmitMoveUseCase<
       try {
         await persistUseCase(PersistSessionInput.checkpoint(input.runningGame));
       } catch (_) {
-        if (session.status == GameStatus.playing) {
+        final shouldCheckpoint =
+            session.status == GameStatus.playing ||
+            (session.status == GameStatus.won &&
+                (input.runningGame.continuable?.canContinue ?? false));
+        if (shouldCheckpoint) {
           sessionSaveFailed = true;
         }
       }
