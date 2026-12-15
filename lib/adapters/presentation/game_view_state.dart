@@ -125,6 +125,7 @@ final class GameViewState<TBoardView> {
   final bool supportsUndo;
   final bool canUndo;
   final bool canRedo;
+  final bool canContinue;
   final Duration? elapsed;
 
   /// Level context when playing a **Level**; `null` for endless sessions.
@@ -148,6 +149,7 @@ final class GameViewState<TBoardView> {
     this.supportsUndo = false,
     this.canUndo = false,
     this.canRedo = false,
+    this.canContinue = false,
     this.elapsed,
     this.level,
   }) : lastEvents = List<IDomainEvent>.unmodifiable(lastEvents);
@@ -178,6 +180,7 @@ final class GameViewState<TBoardView> {
     bool? supportsUndo,
     bool? canUndo,
     bool? canRedo,
+    bool? canContinue,
     Object? elapsed = _sentinel,
     Object? level = _sentinel,
   }) => GameViewState<TBoardView>(
@@ -206,6 +209,7 @@ final class GameViewState<TBoardView> {
     supportsUndo: supportsUndo ?? this.supportsUndo,
     canUndo: canUndo ?? this.canUndo,
     canRedo: canRedo ?? this.canRedo,
+    canContinue: canContinue ?? this.canContinue,
     elapsed: identical(elapsed, _sentinel) ? this.elapsed : elapsed as Duration?,
     level: identical(level, _sentinel) ? this.level : level as GameLevelView?,
   );
@@ -230,6 +234,7 @@ final class GameViewState<TBoardView> {
         other.supportsUndo != supportsUndo ||
         other.canUndo != canUndo ||
         other.canRedo != canRedo ||
+        other.canContinue != canContinue ||
         other.elapsed != elapsed ||
         other.level != level) {
       return false;
@@ -260,6 +265,7 @@ final class GameViewState<TBoardView> {
     supportsUndo,
     canUndo,
     canRedo,
+    canContinue,
     elapsed,
     level,
   );
@@ -268,5 +274,6 @@ final class GameViewState<TBoardView> {
   String toString() =>
       'GameViewState(gameId: $gameId, score: $score, bestScore: $bestScore, '
       'moveCount: $moveCount, status: $status, isLoading: $isLoading, '
-      'isResolving: $isResolving, isPaused: $isPaused)';
+      'isResolving: $isResolving, isPaused: $isPaused, '
+      'canContinue: $canContinue)';
 }

@@ -33,6 +33,7 @@ export 'sync/level_catalog_sync_coordinator.dart';
 export 'sync/level_catalog_sync_logging_decorator.dart';
 export 'sync/sync_coordinator.dart';
 export 'use_cases/authenticated_use_case_decorator.dart';
+export 'use_cases/continue_game_use_case.dart';
 export 'use_cases/find_level_use_case.dart';
 export 'use_cases/get_leaderboard_use_case.dart';
 export 'use_cases/guest_fallback_use_case_decorator.dart';

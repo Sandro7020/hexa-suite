@@ -1,3 +1,4 @@
+import '../capabilities/continuable.dart';
 import '../capabilities/random_seeded.dart';
 import '../capabilities/timed.dart';
 import '../capabilities/undoable.dart';
@@ -17,11 +18,13 @@ final class AssembledGame<
   final IUndoable? undoable;
   final ITimed? timed;
   final IRandomSeeded? seeded;
+  final IContinuable? continuable;
 
   const AssembledGame({
     required this.engine,
     this.undoable,
     this.timed,
     this.seeded,
+    this.continuable,
   });
 }

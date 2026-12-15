@@ -26,6 +26,18 @@ abstract interface class IGamePhase {
   void resume<TCell, TMove extends IMove, TState extends IGameState<TCell>>(
     GameEngine<TCell, TMove, TState> engine,
   );
+
+  bool canContinue<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine);
+
+  bool continuePlay<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine);
 }
 
 /// Active play phase accepting moves and pause requests.
@@ -55,6 +67,20 @@ final class PlayingPhase implements IGamePhase {
   void resume<TCell, TMove extends IMove, TState extends IGameState<TCell>>(
     GameEngine<TCell, TMove, TState> engine,
   ) {}
+
+  @override
+  bool canContinue<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
+
+  @override
+  bool continuePlay<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
 }
 
 /// Transient phase while a turn is applying and resolving; rejects re-entrant
@@ -85,6 +111,20 @@ final class ResolvingPhase implements IGamePhase {
   void resume<TCell, TMove extends IMove, TState extends IGameState<TCell>>(
     GameEngine<TCell, TMove, TState> engine,
   ) => engine.cancelDeferredPause();
+
+  @override
+  bool canContinue<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
+
+  @override
+  bool continuePlay<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
 }
 
 /// Paused play phase rejecting moves until [resume] is called.
@@ -114,9 +154,24 @@ final class PausedPhase implements IGamePhase {
   void resume<TCell, TMove extends IMove, TState extends IGameState<TCell>>(
     GameEngine<TCell, TMove, TState> engine,
   ) => engine.enterPlaying();
+
+  @override
+  bool canContinue<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
+
+  @override
+  bool continuePlay<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
 }
 
-/// Terminal victory phase rejecting all moves and ignoring pause/resume.
+/// Victory phase rejecting moves and ignoring pause/resume; variants
+/// implementing [IContinuableRules] may transition back to [PlayingPhase].
 final class VictoryPhase implements IGamePhase {
   const VictoryPhase();
 
@@ -143,6 +198,20 @@ final class VictoryPhase implements IGamePhase {
   void resume<TCell, TMove extends IMove, TState extends IGameState<TCell>>(
     GameEngine<TCell, TMove, TState> engine,
   ) {}
+
+  @override
+  bool canContinue<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => engine.canContinueFromVictory();
+
+  @override
+  bool continuePlay<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => engine.enterContinuedPlay();
 }
 
 /// Terminal defeat phase rejecting all moves and ignoring pause/resume.
@@ -172,4 +241,18 @@ final class GameOverPhase implements IGamePhase {
   void resume<TCell, TMove extends IMove, TState extends IGameState<TCell>>(
     GameEngine<TCell, TMove, TState> engine,
   ) {}
+
+  @override
+  bool canContinue<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
+
+  @override
+  bool continuePlay<
+    TCell,
+    TMove extends IMove,
+    TState extends IGameState<TCell>
+  >(GameEngine<TCell, TMove, TState> engine) => false;
 }

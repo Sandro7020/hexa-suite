@@ -72,6 +72,11 @@ final class HexaLinesSessionController implements IGameSessionController {
   }
 
   @override
+  Future<void> continuePlay() async {
+    await viewModel.continuePlay();
+  }
+
+  @override
   Future<bool> startNextLevel() => viewModel.startNextLevel();
 
   @override

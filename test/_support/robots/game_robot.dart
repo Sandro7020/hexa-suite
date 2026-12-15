@@ -342,11 +342,19 @@ final class GameRobot {
 
   Finder get gameOverBestScore => find.byKey(const Key('game_over_best_score'));
 
+  Finder get keepGoingButton =>
+      find.byKey(const Key('game_over_keep_going_button'));
+
   Finder get playAgainButton =>
       find.byKey(const Key('game_over_play_again_button'));
 
   Finder get overlayHomeButton =>
       find.byKey(const Key('game_over_home_button'));
+
+  Future<void> tapKeepGoing() async {
+    await tester.tap(keepGoingButton);
+    await tester.pumpAndSettle();
+  }
 
   Future<void> tapPlayAgain() async {
     await tester.tap(playAgainButton);

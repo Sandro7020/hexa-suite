@@ -5,6 +5,7 @@ import 'package:hexa/domain/engine/core/score.dart';
 import 'package:hexa/domain/engine/core/transition.dart';
 import 'package:hexa/domain/engine/core/validation_result.dart';
 import 'package:hexa/domain/engine/random/random_source.dart';
+import 'package:hexa/domain/engine/rules/continuable_rules.dart';
 import 'package:hexa/domain/engine/rules/game_rules.dart';
 import 'package:hexa/domain/engine/rules/scoring_policy.dart';
 
@@ -131,6 +132,41 @@ class StubRules implements IGameRules<FakeCell, FakeMove, FakeState> {
     if (state.lost) return GameStatus.lost;
     return GameStatus.playing;
   }
+}
+
+/// Variant-agnostic continuable stub rules implementing [IContinuableRules]
+/// to prove the generic engine supports post-victory continuation independently
+/// of concrete variants.
+final class ContinuableStubRules extends StubRules
+    implements IContinuableRules<FakeState> {
+  final bool allowContinuation;
+
+  ContinuableStubRules({
+    this.allowContinuation = true,
+    super.resolutionStepsPerTurn,
+    super.infiniteResolution,
+    super.throwInResolve,
+    super.throwInEvaluate,
+    super.onResolveStep,
+    super.rng,
+  });
+
+  @override
+  GameStatus evaluate(FakeState state) {
+    if (throwInEvaluate) {
+      throw StateError('Simulated failure in evaluate');
+    }
+    if (state.won && !state.continued) return GameStatus.won;
+    if (state.lost) return GameStatus.lost;
+    return GameStatus.playing;
+  }
+
+  @override
+  bool canContinue(FakeState state) => allowContinuation && !state.continued;
+
+  @override
+  FakeState continueAfterVictory(FakeState state) =>
+      state.copyWith(continued: true);
 }
 
 /// Simple constant-delta scoring policy for engine tests.

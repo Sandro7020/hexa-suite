@@ -37,6 +37,10 @@ abstract interface class IGameSessionController {
   /// variant (`UC-006`).
   Future<void> redo();
 
+  /// Enters **Continued Play** from a continuable victory when supported by
+  /// the active variant (`ADR-0014`).
+  Future<void> continuePlay();
+
   /// Starts the **Level** after the current one (`UC-011`); `false` when
   /// there is none or it cannot be loaded (`UC-011 A1`, `UC-011 E1`).
   Future<bool> startNextLevel();

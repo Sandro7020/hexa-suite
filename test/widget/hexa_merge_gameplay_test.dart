@@ -785,6 +785,9 @@ final class _NeutralSessionController implements IGameSessionController {
   Future<void> redo() => viewModel.redo();
 
   @override
+  Future<void> continuePlay() => viewModel.continuePlay();
+
+  @override
   Future<bool> startNextLevel() async => false;
 
   @override
