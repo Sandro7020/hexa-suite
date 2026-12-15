@@ -53,7 +53,7 @@ The variant-agnostic runtime envelope pairing a **GameState** with accumulated s
 _Avoid_: Match, Run, GameContext
 
 **GamePhase**:
-The engine's lifecycle state (`Playing`, `Resolving`, `Paused`, `Victory`, `GameOver`) that determines which operations are currently permitted.
+The engine's lifecycle state (`Playing`, `Resolving`, `Paused`, `Victory`, `GameOver`) that determines which operations are currently permitted; variants that support **Continued Play** may transition from `Victory` back to `Playing`.
 _Avoid_: ScreenState, Mode, GameStatus
 
 **Rejection**:
@@ -83,7 +83,7 @@ The best recorded outcome for a single level (stars earned, best score, fewest m
 _Avoid_: LevelProgress, LevelScore
 
 **Progress**:
-A player's cumulative, monotonic record for a **GameVariant** — best score and per-level **LevelRecord** entries — that never degrades on retry or synchronization.
+A player's cumulative, monotonic record for a **GameVariant** — best score, per-level **LevelRecord** entries, and optional variant metrics — that never degrades on retry or synchronization.
 _Avoid_: SaveData, Stats, Profile
 
 ### Accounts & Sync
@@ -165,7 +165,7 @@ _Avoid_: LevelState, Unlocked flag, LevelLock
 ### Hexa Merge
 
 **Tile**:
-An immutable power-of-two numeric cell value on a `hexa_merge` **Board** that can **Merge** with an equal adjacent **Tile** into double its value.
+An immutable power-of-two numeric cell value on a `hexa_merge` **Board** (from `2` up to `1,048,576`) that can **Merge** with an equal adjacent **Tile** into double its value until reaching the maximum cap.
 _Avoid_: Block, Number, Chip, Token
 
 **Slide**:
@@ -177,6 +177,14 @@ The single-turn replacement of two equal adjacent **Tile**s colliding during a *
 _Avoid_: Combine, Fuse, Stack
 
 **Target Tile**:
-The winning **Tile** value configured for a `hexa_merge` **GameSession** (default `2048`) whose creation ends the game in victory.
+The **Tile** value configured for a `hexa_merge` **GameSession** (default `2048`, or the next power of two above the player's **Highest Tile** up to the cap) whose creation triggers victory and prompts the player to stop or enter **Continued Play**.
 _Avoid_: Goal, WinCondition, MaxTile
+
+**Continued Play**:
+The post-victory phase of a **GameSession** in a continuable **GameVariant** (such as `hexa_merge`) where further victory prompts are disabled and play runs uninterrupted until `GameOver`.
+_Avoid_: Endless Mode (overloads endless **GameVariant** mode), Overtime, Free Play
+
+**Highest Tile**:
+The largest **Tile** value a player has ever produced in `hexa_merge`, retained monotonically in **Progress** to raise the **Target Tile** of subsequent **GameSession**s.
+_Avoid_: MaxTile, BestTile, HighTile
 
