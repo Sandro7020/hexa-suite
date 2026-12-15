@@ -4,6 +4,8 @@ import 'package:hexa/adapters/adapters.dart';
 import 'package:hexa/domain/domain.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'hexa_merge_board_surface.dart';
+
 /// Returns the unit screen-space direction vector (`+x` East, `+y` Down) for
 /// [direction], matching `ADR-0005` pointy-top axial directions.
 Offset hexaMergeDirectionUnitVector(HexDirection direction) {
@@ -44,6 +46,9 @@ final class HexaMergeSlidingTile {
     required this.value,
     required this.t,
   });
+
+  /// Compact hex-cell label matching [HexaMergeBoardSurface].
+  String get label => formatHexaMergeTileLabel(value);
 }
 
 /// Immutable stationary, popping, or spawning tile descriptor anchored at
@@ -61,6 +66,9 @@ final class HexaMergeStyledTile {
     this.scale = 1.0,
     this.opacity = 1.0,
   });
+
+  /// Compact hex-cell label matching [HexaMergeBoardSurface].
+  String get label => formatHexaMergeTileLabel(value);
 }
 
 /// Immutable animation frame derived from [HexaMergeBoardView] and normalized
