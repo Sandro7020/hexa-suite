@@ -54,6 +54,7 @@ final class _GameScreenState extends ConsumerState<GameScreen>
 
   /// Ticks the HUD clock once per second while a **Level** is being played.
   Timer? _clockTimer;
+  bool _isExitingTerminal = false;
 
   @override
   void initState() {
@@ -125,6 +126,21 @@ final class _GameScreenState extends ConsumerState<GameScreen>
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
+    navigator.pop();
+  }
+
+  Future<void> _exitToHomeFromTerminal(
+    IGameSessionController controller,
+  ) async {
+    if (_isExitingTerminal) return;
+    _isExitingTerminal = true;
+    final navigator = Navigator.of(context);
+    try {
+      await controller.discardSavedSession();
+    } finally {
+      _isExitingTerminal = false;
+    }
+    if (!mounted) return;
     navigator.pop();
   }
 
@@ -362,7 +378,9 @@ final class _GameScreenState extends ConsumerState<GameScreen>
                                       },
                                       onHome: () {
                                         _playUiTap();
-                                        Navigator.of(context).pop();
+                                        unawaited(
+                                          _exitToHomeFromTerminal(controller),
+                                        );
                                       },
                                     ),
                                 ],

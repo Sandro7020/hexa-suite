@@ -99,6 +99,9 @@ final class HexaMergeSessionController implements IGameSessionController {
   }
 
   @override
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
+
+  @override
   Future<bool> startNextLevel() => viewModel.startNextLevel();
 
   @override
@@ -251,6 +254,7 @@ final class HexaMergeUiAdapter extends IVariantUiAdapter {
             persistSessionUseCase: persistSessionUseCase,
           ),
           continueGameUseCase: continueGameUseCase,
+          persistSessionUseCase: persistSessionUseCase,
           presenter: _presenter,
           audioService: audioService,
         );
