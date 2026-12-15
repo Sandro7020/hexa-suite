@@ -372,7 +372,7 @@ void main() {
     );
 
     test(
-      'should_delete_saved_session_and_persist_progress_when_game_finishes_in_victory',
+      'should_preserve_continuable_victory_round_trip_continued_play_and_persist_progress_when_merge_wins',
       () async {
         // Given — A persisted mid-game Hexa Merge session positioned one slide from Target Tile victory
         final factory = HexaMergeFactory(
@@ -390,6 +390,10 @@ void main() {
           persistSessionUseCase: persistSession,
           recordGameResultUseCase: recordResult,
         );
+        final continueUseCase =
+            ContinueGameUseCase<Tile, Slide, MergeState<Tile>>(
+              persistSessionUseCase: persistSession,
+            );
         final loadHome = LoadHomeUseCase(
           registry: variantRegistry,
           progressRepository: progressRepo,
@@ -416,17 +420,73 @@ void main() {
             move: const Slide(HexDirection.e),
           ),
         );
-        final home = await loadHome();
+        final homeAtVictory = await loadHome();
 
-        // Then — SavedSession is removed while updated Progress persists for Home
+        // Then — Continuable victory preserves SavedSession AND persists Progress for Home
         expect(outcome.turnResult.session.status, equals(GameStatus.won));
-        expect(await sessionRepo.hasSavedSession('hexa_merge'), isFalse);
-        final mergeSummary = home.variants.firstWhere(
+        expect(started.runningGame.continuable?.canContinue, isTrue);
+        expect(await sessionRepo.hasSavedSession('hexa_merge'), isTrue);
+        final mergeAtVictory = homeAtVictory.variants.firstWhere(
           (v) => v.gameId == HexaMergeFactory.defaultGameId,
         );
-        expect(mergeSummary.bestScore, equals(104));
-        expect(mergeSummary.hasRecord, isTrue);
-        expect(mergeSummary.hasSavedSession, isFalse);
+        expect(mergeAtVictory.bestScore, equals(104));
+        expect(mergeAtVictory.hasRecord, isTrue);
+        expect(mergeAtVictory.hasSavedSession, isTrue);
+
+        // When — App relaunches and resumes from row-backed SavedSession
+        final resumedAtVictory = await startUseCase(
+          StartGameInput(factory: factory, resume: true),
+        );
+
+        // Then — Restored in VictoryPhase with canContinue == true
+        expect(resumedAtVictory.resumed, isTrue);
+        expect(
+          resumedAtVictory.runningGame.session.status,
+          equals(GameStatus.won),
+        );
+        expect(resumedAtVictory.runningGame.continuable?.canContinue, isTrue);
+        expect(
+          resumedAtVictory.runningGame.session.state.isContinued,
+          isFalse,
+        );
+
+        // When — Player chooses Keep going -> checkpoints Continued Play through codec & mapper
+        final continued = await continueUseCase(
+          ContinueGameInput(runningGame: resumedAtVictory.runningGame),
+        );
+        expect(continued.continued, isTrue);
+        expect(continued.session.status, equals(GameStatus.playing));
+        expect(continued.session.state.isContinued, isTrue);
+
+        // When — App relaunches mid-run and makes another slide
+        final resumedContinued = await startUseCase(
+          StartGameInput(factory: factory, resume: true),
+        );
+        expect(resumedContinued.resumed, isTrue);
+        expect(
+          resumedContinued.runningGame.session.status,
+          equals(GameStatus.playing),
+        );
+        expect(resumedContinued.runningGame.session.state.isContinued, isTrue);
+        final nextSlide = await submitUseCase(
+          SubmitMoveInput(
+            runningGame: resumedContinued.runningGame,
+            move: const Slide(HexDirection.w),
+          ),
+        );
+        expect(nextSlide.turnResult.session.status, equals(GameStatus.playing));
+        expect(nextSlide.turnResult.events.whereType<Victory>(), isEmpty);
+
+        // When — Explicit discard clears SavedSession for Home
+        await persistSession(
+          const PersistSessionInput.discard(HexaMergeFactory.defaultGameId),
+        );
+        final homeAfterDiscard = await loadHome();
+        final mergeAfterDiscard = homeAfterDiscard.variants.firstWhere(
+          (v) => v.gameId == HexaMergeFactory.defaultGameId,
+        );
+        expect(await sessionRepo.hasSavedSession('hexa_merge'), isFalse);
+        expect(mergeAfterDiscard.hasSavedSession, isFalse);
       },
     );
 
