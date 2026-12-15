@@ -127,6 +127,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hudTargetLabel => 'Objetivo';
 
   @override
+  String highestTileLabel(int value) {
+    return 'Ficha máxima: $value';
+  }
+
+  @override
+  String get hudHighestTileLabel => 'Máxima';
+
+  @override
   String get rejectionInvalidMove => 'Ese movimiento no es válido.';
 
   @override
@@ -169,6 +177,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playAgainAction => 'Jugar de nuevo';
+
+  @override
+  String get keepGoingAction => 'Seguir jugando';
 
   @override
   String get homeAction => 'Inicio';

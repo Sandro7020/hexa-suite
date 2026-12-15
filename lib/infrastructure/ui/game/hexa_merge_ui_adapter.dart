@@ -92,6 +92,13 @@ final class HexaMergeSessionController implements IGameSessionController {
   }
 
   @override
+  Future<void> continuePlay() async {
+    _pendingSlideDirection = null;
+    _lastRejectedDirection = null;
+    await viewModel.continuePlay();
+  }
+
+  @override
   Future<bool> startNextLevel() => viewModel.startNextLevel();
 
   @override
@@ -209,7 +216,11 @@ final class HexaMergeUiAdapter extends IVariantUiAdapter {
     if (boardView is! HexaMergeBoardView) {
       return null;
     }
-    return _TargetHudMetric(targetValue: boardView.targetValue);
+    return _TargetHudMetric(
+      targetValue: boardView.targetValue,
+      isContinued: boardView.isContinued,
+      highestTile: boardView.highestTile,
+    );
   }
 
   @override
@@ -225,6 +236,10 @@ final class HexaMergeUiAdapter extends IVariantUiAdapter {
     final undoMoveUseCase = UndoMoveUseCase<Tile, Slide, MergeState<Tile>>(
       persistSessionUseCase: persistSessionUseCase,
     );
+    final continueGameUseCase =
+        ContinueGameUseCase<Tile, Slide, MergeState<Tile>>(
+          persistSessionUseCase: persistSessionUseCase,
+        );
     final viewModel =
         GameViewModel<Tile, Slide, MergeState<Tile>, HexaMergeBoardView>(
           gameId: _factory.gameId,
@@ -235,6 +250,7 @@ final class HexaMergeUiAdapter extends IVariantUiAdapter {
           redoMoveUseCase: RedoMoveUseCase<Tile, Slide, MergeState<Tile>>(
             persistSessionUseCase: persistSessionUseCase,
           ),
+          continueGameUseCase: continueGameUseCase,
           presenter: _presenter,
           audioService: audioService,
         );
@@ -395,21 +411,30 @@ final class _HexaMergePlayArea extends ConsumerWidget {
 
 final class _TargetHudMetric extends StatelessWidget {
   final int targetValue;
+  final bool isContinued;
+  final int highestTile;
 
-  const _TargetHudMetric({required this.targetValue});
+  const _TargetHudMetric({
+    required this.targetValue,
+    required this.isContinued,
+    required this.highestTile,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final uiTokens = HexaUiTokens.of(context);
+    final displayValue = isContinued ? highestTile : targetValue;
 
     return HudMetricColumn(
       key: const Key('hexa_merge_target_badge'),
-      label: l10n.hudTargetLabel,
-      value: '$targetValue',
+      label: isContinued ? l10n.hudHighestTileLabel : l10n.hudTargetLabel,
+      value: '$displayValue',
       valueColor: uiTokens.targetHighlight,
       crossAxisAlignment: CrossAxisAlignment.end,
-      semanticsLabel: l10n.targetTileLabel(targetValue),
+      semanticsLabel: isContinued
+          ? l10n.highestTileLabel(displayValue)
+          : l10n.targetTileLabel(displayValue),
     );
   }
 }

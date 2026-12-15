@@ -127,6 +127,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hudTargetLabel => 'Target';
 
   @override
+  String highestTileLabel(int value) {
+    return 'Highest tile: $value';
+  }
+
+  @override
+  String get hudHighestTileLabel => 'Highest';
+
+  @override
   String get rejectionInvalidMove => 'That move is not valid.';
 
   @override
@@ -170,6 +178,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playAgainAction => 'Play Again';
+
+  @override
+  String get keepGoingAction => 'Keep going';
 
   @override
   String get homeAction => 'Home';
