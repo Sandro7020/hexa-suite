@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:hexa/adapters/persistence/progress_dto.dart';
 import 'package:hexa/adapters/persistence/progress_mapper.dart';
+import 'package:hexa/domain/domain.dart';
 import 'package:test/test.dart';
 
 import '../../_support/mothers/progress_mother.dart';
@@ -106,5 +107,33 @@ void main() {
         equals(ProgressMother.highScore(gameId: 'hexa_lines', bestScore: 120)),
       );
     });
+
+    test(
+      'should_round_trip_progress_metrics_when_serialized_through_json',
+      () {
+        // Given
+        final progress = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 24500,
+          metrics: const <String, int>{'highest_tile': 8192, 'streak': 4},
+        );
+
+        // When
+        final dto = mapper.toDto(progress);
+        final encoded = jsonEncode(dto.toJson());
+        final decoded = (jsonDecode(encoded) as Map<String, dynamic>)
+            .cast<String, Object?>();
+        final restoredDto = ProgressDto.fromJson(decoded);
+        final restored = mapper.toDomain(restoredDto);
+
+        // Then
+        expect(restoredDto, equals(dto));
+        expect(restored, equals(progress));
+        expect(
+          restored.metrics,
+          equals(const <String, int>{'highest_tile': 8192, 'streak': 4}),
+        );
+      },
+    );
   });
 }

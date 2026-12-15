@@ -5,12 +5,15 @@ final class ProgressDto {
   final String gameId;
   final int bestScore;
   final Map<String, LevelRecordDto> levelRecords;
+  final Map<String, int> metrics;
 
   ProgressDto({
     required this.gameId,
     required this.bestScore,
     Map<String, LevelRecordDto> levelRecords = const {},
-  }) : levelRecords = Map<String, LevelRecordDto>.unmodifiable(levelRecords);
+    Map<String, int> metrics = const {},
+  }) : levelRecords = Map<String, LevelRecordDto>.unmodifiable(levelRecords),
+       metrics = Map<String, int>.unmodifiable(metrics);
 
   factory ProgressDto.fromJson(Map<String, Object?> json) {
     final rawLevels = json['levelRecords'] as Map<Object?, Object?>?;
@@ -24,10 +27,18 @@ final class ProgressDto {
         );
       }
     }
+    final rawMetrics = json['metrics'] as Map<Object?, Object?>?;
+    final parsedMetrics = <String, int>{};
+    if (rawMetrics != null) {
+      for (final entry in rawMetrics.entries) {
+        parsedMetrics[entry.key as String] = (entry.value as num).toInt();
+      }
+    }
     return ProgressDto(
       gameId: json['gameId'] as String,
       bestScore: (json['bestScore'] as num).toInt(),
       levelRecords: parsedLevels,
+      metrics: parsedMetrics,
     );
   }
 
@@ -37,6 +48,7 @@ final class ProgressDto {
     'levelRecords': <String, Object?>{
       for (final entry in levelRecords.entries) entry.key: entry.value.toJson(),
     },
+    if (metrics.isNotEmpty) 'metrics': Map<String, int>.of(metrics),
   };
 
   @override
@@ -48,6 +60,10 @@ final class ProgressDto {
     for (final entry in levelRecords.entries) {
       if (other.levelRecords[entry.key] != entry.value) return false;
     }
+    if (other.metrics.length != metrics.length) return false;
+    for (final entry in metrics.entries) {
+      if (other.metrics[entry.key] != entry.value) return false;
+    }
     return true;
   }
 
@@ -58,9 +74,12 @@ final class ProgressDto {
     Object.hashAllUnordered(
       levelRecords.entries.map((e) => Object.hash(e.key, e.value)),
     ),
+    Object.hashAllUnordered(
+      metrics.entries.map((e) => Object.hash(e.key, e.value)),
+    ),
   );
 
   @override
   String toString() =>
-      'ProgressDto(gameId: $gameId, bestScore: $bestScore, levels: ${levelRecords.length})';
+      'ProgressDto(gameId: $gameId, bestScore: $bestScore, levels: ${levelRecords.length}, metrics: ${metrics.length})';
 }

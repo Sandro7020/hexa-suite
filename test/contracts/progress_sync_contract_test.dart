@@ -208,6 +208,60 @@ void main() {
     );
 
     test(
+      'should_omit_local_metrics_from_http_put_body_when_upserting_hexa_merge_progress_with_metrics',
+      () async {
+        // Given
+        late http.Request capturedRequest;
+        final mockClient = MockClient((request) async {
+          capturedRequest = request;
+          return http.Response(
+            jsonEncode(const <String, Object?>{
+              'userId': 'u-1',
+              'gameId': 'hexa_merge',
+              'bestScore': 32000,
+              'achievedAt': '2026-12-15T11:00:00.000Z',
+              'updatedAt': '2026-12-15T11:00:00.000Z',
+              'levelRecords': <Object?>[],
+            }),
+            200,
+            headers: const <String, String>{'content-type': 'application/json'},
+          );
+        });
+        final apiClient = HttpProgressSyncApiClient(
+          baseUrl: Uri.parse('http://localhost:3000'),
+          client: mockClient,
+        );
+        final localWithMetrics = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 32000,
+          metrics: const <String, int>{'highest_tile': 8192},
+        );
+
+        // When
+        final serverReturned = await apiClient.upsertProgress(
+          accessToken: 'jwt-player-token',
+          progress: localWithMetrics,
+        );
+
+        // Then — HTTP PUT body conforms to current REST contract without metrics
+        expect(
+          capturedRequest.url,
+          equals(Uri.parse('http://localhost:3000/api/v1/progress/hexa_merge')),
+        );
+        expect(
+          jsonDecode(capturedRequest.body),
+          equals(const <String, Object?>{'bestScore': 32000}),
+        );
+        expect(serverReturned, equals(Progress.highScore('hexa_merge', 32000)));
+        // Merging server response back into local Progress preserves local metrics
+        expect(
+          localWithMetrics.merge(serverReturned).metrics,
+          equals(const <String, int>{'highest_tile': 8192}),
+        );
+      },
+    );
+
+    test(
       'should_throw_api_validation_exception_when_put_progress_returns_400_for_invalid_game_id',
       () async {
         // Given — Server rejects unknown gameId per AC-016-2
