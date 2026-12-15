@@ -24,10 +24,7 @@ final class HexaLinesSessionController implements IGameSessionController {
   final GameViewModel<HexColor, LinesMove, LinesState, HexaLinesBoardView>
   viewModel;
   final IAudioService? audioService;
-  final Map<
-    GameSessionStateListener,
-    GameStateListener<HexaLinesBoardView>
-  >
+  final Map<GameSessionStateListener, GameStateListener<HexaLinesBoardView>>
   _listenerMap =
       <GameSessionStateListener, GameStateListener<HexaLinesBoardView>>{};
 
@@ -107,9 +104,7 @@ final class HexaLinesSessionController implements IGameSessionController {
   /// Submits a [RotatePiece] move for [slotIndex] by [steps] × 60° (positive =
   /// clockwise).
   Future<void> rotatePiece(int slotIndex, int steps) async {
-    await viewModel.submitMove(
-      RotatePiece(slotIndex: slotIndex, steps: steps),
-    );
+    await viewModel.submitMove(RotatePiece(slotIndex: slotIndex, steps: steps));
   }
 
   /// Computes a live placement preview for [slotIndex] anchored at [origin]
@@ -155,16 +150,22 @@ final class HexaLinesUiAdapter extends IVariantUiAdapter {
   /// cancelled or dropped on an invalid target (`UC-004`).
   static const Duration defaultSnapBackDuration = Duration(milliseconds: 180);
 
+  /// Default duration of the stage-elevator slide-up animation when the tray
+  /// replenishes with newly dealt pieces.
+  static const Duration defaultTrayRefillDuration = Duration(milliseconds: 280);
+
   final HexaLinesFactory _factory;
   final HexaLinesPresenter _presenter;
   final Duration highlightDuration;
   final Duration snapBackDuration;
+  final Duration trayRefillDuration;
 
   HexaLinesUiAdapter({
     HexaLinesFactory? factory,
     this._presenter = const HexaLinesPresenter(),
     this.highlightDuration = defaultHighlightDuration,
     this.snapBackDuration = defaultSnapBackDuration,
+    this.trayRefillDuration = defaultTrayRefillDuration,
   }) : _factory = factory ?? HexaLinesFactory();
 
   @override
@@ -260,6 +261,7 @@ final class HexaLinesUiAdapter extends IVariantUiAdapter {
       audioService: controller.audioService,
       highlightDuration: highlightDuration,
       snapBackDuration: snapBackDuration,
+      trayRefillDuration: trayRefillDuration,
       wideBreakpoint: _wideBreakpoint,
       actionBar: actionBar,
     );
@@ -273,6 +275,7 @@ final class _HexaLinesPlayArea extends StatefulWidget {
   final IAudioService? audioService;
   final Duration highlightDuration;
   final Duration snapBackDuration;
+  final Duration trayRefillDuration;
   final double wideBreakpoint;
   final Widget? actionBar;
 
@@ -283,6 +286,7 @@ final class _HexaLinesPlayArea extends StatefulWidget {
     required this.audioService,
     required this.highlightDuration,
     required this.snapBackDuration,
+    required this.trayRefillDuration,
     required this.wideBreakpoint,
     this.actionBar,
   });
@@ -302,6 +306,13 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
 
   late final AnimationController _snapBackController;
   late final Animation<double> _snapBackAnimation;
+  late final AnimationController _refillController;
+  late final Animation<Offset> _refillSlideAnimation;
+
+  final Set<int> _snappedRefillSlots = <int>{};
+  int? _refillAnimatedMoveCount;
+  bool _disableAnimations = false;
+  bool _isSyncingRefill = false;
 
   HexGeometry? _boardGeometry;
   int? _selectedSlot;
@@ -332,19 +343,56 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
       parent: _snapBackController,
       curve: Curves.easeOutCubic,
     );
+    _refillController = AnimationController(
+      vsync: this,
+      duration: widget.trayRefillDuration,
+    )..addStatusListener(_onRefillStatusChanged);
+    _refillSlideAnimation =
+        Tween<Offset>(begin: const Offset(0.0, 1.0), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _refillController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
     _syncResolutionHighlight();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    if (disableAnimations != _disableAnimations) {
+      _disableAnimations = disableAnimations;
+      if (disableAnimations) {
+        _cancelRefillAnimation();
+      }
+    }
   }
 
   @override
   void didUpdateWidget(covariant _HexaLinesPlayArea oldWidget) {
     super.didUpdateWidget(oldWidget);
     _ensureSlotKeys(widget.boardView.tray.length);
+    if (widget.trayRefillDuration != oldWidget.trayRefillDuration) {
+      _refillController.duration = widget.trayRefillDuration;
+    }
     if (widget.state.moveCount == 0 && oldWidget.state.moveCount != 0) {
       _cancelHighlight();
       _selectedSlot = null;
       _highlightedMoveCount = null;
       _resetDragFields();
       _cancelSnapBack();
+      _cancelRefillAnimation();
+      _refillAnimatedMoveCount = null;
+    }
+
+    if (widget.state.isLoading) {
+      _cancelRefillAnimation();
+      _refillAnimatedMoveCount = null;
+    }
+
+    if (widget.state.isPaused || widget.state.status != GameStatus.playing) {
+      _cancelRefillAnimation();
     }
 
     if (widget.state.isResolving) {
@@ -377,6 +425,7 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
     }
 
     _syncResolutionHighlight();
+    _syncTrayRefillAnimation();
   }
 
   @override
@@ -386,6 +435,8 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
     _snapBackController.removeListener(_onSnapBackTick);
     _snapBackController.removeStatusListener(_onSnapBackStatusChanged);
     _snapBackController.dispose();
+    _refillController.removeStatusListener(_onRefillStatusChanged);
+    _refillController.dispose();
     super.dispose();
   }
 
@@ -420,6 +471,76 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
       _snapBackController.reset();
     }
     _clearSnapBackFields();
+  }
+
+  void _onRefillStatusChanged(AnimationStatus status) {
+    if (status != AnimationStatus.completed) {
+      return;
+    }
+    if (_isSyncingRefill) {
+      _snappedRefillSlots.clear();
+      _refillController.reset();
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _snappedRefillSlots.clear();
+      _refillController.reset();
+    });
+  }
+
+  void _cancelRefillAnimation() {
+    if (_refillController.isAnimating || _refillController.value != 0.0) {
+      _refillController.stop();
+      _refillController.reset();
+    }
+    _snappedRefillSlots.clear();
+  }
+
+  void _syncTrayRefillAnimation() {
+    final hasTrayRefill = widget.state.lastEvents.any(
+      (event) => event is TrayRefilled,
+    );
+    if (!hasTrayRefill) {
+      return;
+    }
+    if (_refillAnimatedMoveCount == widget.state.moveCount) {
+      return;
+    }
+    _refillAnimatedMoveCount = widget.state.moveCount;
+
+    if (_disableAnimations ||
+        widget.state.isPaused ||
+        widget.state.isLoading ||
+        widget.state.status != GameStatus.playing ||
+        widget.trayRefillDuration <= Duration.zero) {
+      _cancelRefillAnimation();
+      return;
+    }
+
+    _snappedRefillSlots.clear();
+    _isSyncingRefill = true;
+    try {
+      _refillController.forward(from: 0.0);
+    } finally {
+      _isSyncingRefill = false;
+    }
+  }
+
+  void _snapRefillSlot(int index) {
+    if (!_refillController.isAnimating) {
+      return;
+    }
+    _snappedRefillSlots.add(index);
+    final allNonNullSnapped = <int>[
+      for (var i = 0; i < widget.boardView.tray.length; i++)
+        if (widget.boardView.tray[i] != null) i,
+    ].every(_snappedRefillSlots.contains);
+    if (allNonNullSnapped) {
+      _cancelRefillAnimation();
+    }
   }
 
   Offset? _slotCenterInPlayArea(int slotIndex, RenderBox playAreaBox) {
@@ -528,10 +649,16 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
     }
     if (_selectedSlot != index) {
       setState(() {
+        _snapRefillSlot(index);
         _selectedSlot = index;
       });
       _playCue(HexaLinesSoundCues.piecePickup);
       return;
+    }
+    if (_refillController.isAnimating && !_snappedRefillSlots.contains(index)) {
+      setState(() {
+        _snapRefillSlot(index);
+      });
     }
     unawaited(widget.controller.rotatePiece(index, 1));
   }
@@ -556,6 +683,7 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
     }
     setState(() {
       _cancelSnapBack();
+      _snapRefillSlot(index);
       _selectedSlot = index;
       _updateDragState(index, details.globalPosition);
     });
@@ -860,6 +988,12 @@ final class _HexaLinesPlayAreaState extends State<_HexaLinesPlayArea>
               selectedSlot: _selectedSlot,
               draggingSlot: _draggingSlot ?? _snapBackSlot,
               isInputLocked: _isInputLocked,
+              refillSlideAnimation: _refillController.isAnimating
+                  ? _refillSlideAnimation
+                  : null,
+              snappedRefillSlots: _refillController.isAnimating
+                  ? Set<int>.unmodifiable(_snappedRefillSlots)
+                  : const <int>{},
               onSlotTap: _onTraySlotTap,
               onSlotPanStart: _onTrayPanStart,
               onSlotPanUpdate: _onTrayPanUpdate,
@@ -940,6 +1074,8 @@ final class _HexaLinesTray extends StatelessWidget {
   final int? selectedSlot;
   final int? draggingSlot;
   final bool isInputLocked;
+  final Animation<Offset>? refillSlideAnimation;
+  final Set<int> snappedRefillSlots;
   final ValueChanged<int> onSlotTap;
   final void Function(int index, DragStartDetails details) onSlotPanStart;
   final void Function(int index, DragUpdateDetails details) onSlotPanUpdate;
@@ -955,6 +1091,8 @@ final class _HexaLinesTray extends StatelessWidget {
     required this.selectedSlot,
     required this.draggingSlot,
     required this.isInputLocked,
+    required this.refillSlideAnimation,
+    required this.snappedRefillSlots,
     required this.onSlotTap,
     required this.onSlotPanStart,
     required this.onSlotPanUpdate,
@@ -974,12 +1112,41 @@ final class _HexaLinesTray extends StatelessWidget {
       final isSelected = selectedSlot == index && piece != null;
       final isDragging = draggingSlot == index && piece != null;
       final isInteractive = piece != null && !isInputLocked;
+      final borderWidth = (isSelected || isDragging) ? 2.5 : 1.0;
       final borderColor = (isSelected || isDragging)
           ? colors.primary
           : colors.outlineVariant;
       final fillColor = isSelected
           ? colors.primaryContainer.withValues(alpha: 0.45)
           : colors.surfaceContainerLow;
+      final isSlotRising =
+          refillSlideAnimation != null &&
+          piece != null &&
+          !snappedRefillSlots.contains(index);
+
+      Widget slotContent = piece == null
+          ? const SizedBox.expand()
+          : Padding(
+              padding: const EdgeInsets.all(8),
+              child: Opacity(
+                opacity: isDragging ? 0.25 : 1.0,
+                child: HexPiecePreview(
+                  cells: <Coord, Color>{
+                    for (final entry in piece.cells.entries)
+                      entry.key: palette.colorFor(entry.value),
+                  },
+                ),
+              ),
+            );
+
+      if (isSlotRising) {
+        slotContent = SlideTransition(
+          key: Key('tray_slot_${index}_refill_slide'),
+          position: refillSlideAnimation!,
+          transformHitTests: false,
+          child: slotContent,
+        );
+      }
 
       final slotCard = KeyedSubtree(
         key: index < slotKeys.length ? slotKeys[index] : null,
@@ -1010,23 +1177,13 @@ final class _HexaLinesTray extends StatelessWidget {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: borderColor,
-                      width: (isSelected || isDragging) ? 2.5 : 1.0,
-                    ),
+                    border: Border.all(color: borderColor, width: borderWidth),
                   ),
-                  padding: const EdgeInsets.all(8),
-                  child: piece == null
-                      ? const SizedBox.expand()
-                      : Opacity(
-                          opacity: isDragging ? 0.25 : 1.0,
-                          child: HexPiecePreview(
-                            cells: <Coord, Color>{
-                              for (final entry in piece.cells.entries)
-                                entry.key: palette.colorFor(entry.value),
-                            },
-                          ),
-                        ),
+                  child: ClipRRect(
+                    key: Key('tray_slot_${index}_clip'),
+                    borderRadius: BorderRadius.circular(14.0 - borderWidth),
+                    child: slotContent,
+                  ),
                 ),
               ),
             ),
