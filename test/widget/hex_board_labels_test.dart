@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hexa/adapters/adapters.dart';
 import 'package:hexa/domain/domain.dart';
+import 'package:hexa/infrastructure/ui/game/hexa_merge_board_surface.dart';
 import 'package:hexa/infrastructure/ui/theme/app_theme.dart';
 import 'package:hexa/infrastructure/ui/widgets/hex_board.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,6 +137,61 @@ void main() {
         );
         expect(unlabeled.cellLabels, isEmpty);
         expect(unlabeled.cellLabelColors, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('HexaMergeBoardSurface compact tile labels', () {
+    testWidgets(
+      'should_display_exact_labels_up_to_65536_and_compact_labels_above_when_rendering_hexa_merge_board_surface',
+      (tester) async {
+        // Given — Resting board spanning exact-digit and 6-7 digit compact tiers
+        final boardView = HexaMergeBoardView(
+          boardRadius: 2,
+          boardCoords: HexagonShape(2).cells(),
+          tiles: <Coord, int>{
+            const Coord(-2, 0): 2,
+            const Coord(-1, 0): 2048,
+            const Coord(0, 0): 65536,
+            const Coord(1, 0): 131072,
+            const Coord(2, 0): 262144,
+            const Coord(0, -1): 524288,
+            const Coord(0, 1): 1048576,
+          },
+          targetValue: 2048,
+        );
+
+        // When
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            home: Scaffold(
+              body: SizedBox(
+                width: 320,
+                height: 320,
+                child: HexaMergeBoardSurface(boardView: boardView),
+              ),
+            ),
+          ),
+        );
+
+        // Then
+        final board = tester.widget<HexBoardWidget>(
+          find.byType(HexBoardWidget),
+        );
+        expect(
+          board.cellLabels,
+          equals(<Coord, String>{
+            const Coord(-2, 0): '2',
+            const Coord(-1, 0): '2048',
+            const Coord(0, 0): '65536',
+            const Coord(1, 0): '131K',
+            const Coord(2, 0): '262K',
+            const Coord(0, -1): '524K',
+            const Coord(0, 1): '1M',
+          }),
+        );
         expect(tester.takeException(), isNull);
       },
     );
