@@ -92,8 +92,7 @@ final class SubmitMoveUseCase<
       } catch (_) {
         final shouldCheckpoint =
             session.status == GameStatus.playing ||
-            (session.status == GameStatus.won &&
-                (input.runningGame.continuable?.canContinue ?? false));
+            input.runningGame.isContinuableVictory;
         if (shouldCheckpoint) {
           sessionSaveFailed = true;
         }

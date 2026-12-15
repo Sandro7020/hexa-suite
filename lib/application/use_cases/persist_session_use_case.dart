@@ -72,7 +72,7 @@ final class PersistSessionUseCase implements IUseCase<PersistSessionInput, void>
       case CheckpointSessionInput():
         final session = input.runningGame.session;
         if (session.status == GameStatus.won) {
-          if (input.runningGame.continuable?.canContinue ?? false) {
+          if (input.runningGame.isContinuableVictory) {
             await input._saveSnapshot(_savedSessionRepository);
             return;
           }

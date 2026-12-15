@@ -356,5 +356,95 @@ void main() {
         );
       },
     );
+
+    test(
+      'should_not_push_progress_when_only_local_metrics_differ_from_remote',
+      () async {
+        // Given — Local hexa_merge has local-only metrics (ADR-0014) while
+        // cloud-synced fields match remote and pending_sync is clean.
+        final sessionRepo = FakeAuthSessionRepository(initial: aliceSession);
+        final localMerge = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 2048,
+          metrics: const <String, int>{'highest_tile': 4096},
+        );
+        final store = FakeProfileProgressStore(
+          initialByProfile: <String, Map<String, Progress>>{
+            'acc_alice': <String, Progress>{'hexa_merge': localMerge},
+          },
+        );
+        final api = FakeProgressSyncApiClient(
+          initialRemote: <String, Progress>{
+            'hexa_merge': Progress.highScore('hexa_merge', 2048),
+          },
+        );
+        final useCase = SyncProgressUseCase(
+          authSessionRepository: sessionRepo,
+          profileProgressStore: store,
+          progressSyncApiClient: api,
+        );
+
+        // When
+        final output = await useCase(const NoParams());
+
+        // Then — Zero redundant PUT calls and local metrics stay intact
+        expect(output.status, equals(SyncProgressStatus.synced));
+        expect(output.pendingGameCount, equals(0));
+        expect(output.didUpdateLocalProgress, isFalse);
+        expect(api.upsertCallCount, equals(0));
+        expect(
+          store.snapshotForProfile('acc_alice')['hexa_merge'],
+          equals(localMerge),
+        );
+      },
+    );
+
+    test(
+      'should_pull_higher_remote_score_without_pushing_and_preserve_local_metrics_when_remote_is_higher',
+      () async {
+        // Given — Remote has a higher score (with empty metrics) while local
+        // holds local-only metrics and is not pending sync (ADR-0014).
+        final sessionRepo = FakeAuthSessionRepository(initial: aliceSession);
+        final localMerge = Progress(
+          gameId: 'hexa_merge',
+          bestScore: 2048,
+          metrics: const <String, int>{'highest_tile': 4096},
+        );
+        final store = FakeProfileProgressStore(
+          initialByProfile: <String, Map<String, Progress>>{
+            'acc_alice': <String, Progress>{'hexa_merge': localMerge},
+          },
+        );
+        final api = FakeProgressSyncApiClient(
+          initialRemote: <String, Progress>{
+            'hexa_merge': Progress.highScore('hexa_merge', 5000),
+          },
+        );
+        final useCase = SyncProgressUseCase(
+          authSessionRepository: sessionRepo,
+          profileProgressStore: store,
+          progressSyncApiClient: api,
+        );
+
+        // When
+        final output = await useCase(const NoParams());
+
+        // Then — Remote score is pulled without PUT while local metrics remain
+        expect(output.status, equals(SyncProgressStatus.synced));
+        expect(output.didUpdateLocalProgress, isTrue);
+        expect(output.pendingGameCount, equals(0));
+        expect(api.upsertCallCount, equals(0));
+        expect(
+          store.snapshotForProfile('acc_alice')['hexa_merge'],
+          equals(
+            Progress(
+              gameId: 'hexa_merge',
+              bestScore: 5000,
+              metrics: const <String, int>{'highest_tile': 4096},
+            ),
+          ),
+        );
+      },
+    );
   });
 }

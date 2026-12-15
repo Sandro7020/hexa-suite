@@ -99,33 +99,18 @@ final class ProgressRowMapper {
     List<Map<String, Object?>> metricRows = const <Map<String, Object?>>[],
     String? profileId,
   }) {
-    final levelsByKey = <(String, String), List<Map<String, Object?>>>{};
-    for (final row in levelRows) {
-      final rowProfile =
-          (row[LevelRecordsTable.colProfileId] as String?) ??
-          PersistenceSchema.defaultProfileId;
-      if (profileId != null && rowProfile != profileId) {
-        continue;
-      }
-      final gameId = row[LevelRecordsTable.colGameId] as String;
-      levelsByKey
-          .putIfAbsent((rowProfile, gameId), () => <Map<String, Object?>>[])
-          .add(row);
-    }
-
-    final metricsByKey = <(String, String), List<Map<String, Object?>>>{};
-    for (final row in metricRows) {
-      final rowProfile =
-          (row[ProgressMetricsTable.colProfileId] as String?) ??
-          PersistenceSchema.defaultProfileId;
-      if (profileId != null && rowProfile != profileId) {
-        continue;
-      }
-      final gameId = row[ProgressMetricsTable.colGameId] as String;
-      metricsByKey
-          .putIfAbsent((rowProfile, gameId), () => <Map<String, Object?>>[])
-          .add(row);
-    }
+    final levelsByKey = _groupByProfileAndGame(
+      levelRows,
+      profileColumn: LevelRecordsTable.colProfileId,
+      gameIdColumn: LevelRecordsTable.colGameId,
+      profileId: profileId,
+    );
+    final metricsByKey = _groupByProfileAndGame(
+      metricRows,
+      profileColumn: ProgressMetricsTable.colProfileId,
+      gameIdColumn: ProgressMetricsTable.colGameId,
+      profileId: profileId,
+    );
 
     final result = <String, Progress>{};
     for (final row in progressRows) {
@@ -147,6 +132,27 @@ final class ProgressRowMapper {
       );
     }
     return Map<String, Progress>.unmodifiable(result);
+  }
+
+  Map<(String, String), List<Map<String, Object?>>> _groupByProfileAndGame(
+    List<Map<String, Object?>> rows, {
+    required String profileColumn,
+    required String gameIdColumn,
+    String? profileId,
+  }) {
+    final grouped = <(String, String), List<Map<String, Object?>>>{};
+    for (final row in rows) {
+      final rowProfile =
+          (row[profileColumn] as String?) ?? PersistenceSchema.defaultProfileId;
+      if (profileId != null && rowProfile != profileId) {
+        continue;
+      }
+      final gameId = row[gameIdColumn] as String;
+      grouped
+          .putIfAbsent((rowProfile, gameId), () => <Map<String, Object?>>[])
+          .add(row);
+    }
+    return grouped;
   }
 
   Map<String, Object?> _toLevelRecordRow({
