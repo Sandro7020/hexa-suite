@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop, main]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -33,12 +33,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
 
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: ${{ env.FLUTTER_CHANNEL }}
           cache: true
+
+      - name: Check Dart formatting on changed files (PR only)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          mapfile -t CHANGED_DART < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA" HEAD -- '*.dart')
+          if [ "${#CHANGED_DART[@]}" -eq 0 ]; then
+            echo "No Dart files changed in this PR — skipping format check."
+            exit 0
+          fi
+          dart format --output=none --set-exit-if-changed "${CHANGED_DART[@]}"
 
       - name: Install dependencies
         run: flutter pub get
@@ -61,7 +76,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Run pure-Dart suites with informational coverage
+      - name: Run pure-Dart suites
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           DIRS=()
@@ -76,12 +93,24 @@ jobs:
             exit 0
           fi
 
-          rm -rf coverage
-          dart test --reporter=expanded --coverage=coverage "${DIRS[@]}"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            dart test --reporter=expanded "${DIRS[@]}"
+          else
+            rm -rf coverage
+            dart test --reporter=expanded --coverage=coverage "${DIRS[@]}"
+          fi
 
       - name: Summarize informational line coverage (ADR-0004)
-        if: always() && hashFiles('coverage/**') != ''
-        run: python3 tool/summarize_coverage.py coverage >> "$GITHUB_STEP_SUMMARY"
+        if: always() && github.event_name != 'pull_request' && hashFiles('coverage/**') != ''
+        run: python3 tool/summarize_coverage.py coverage | tee coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report artifact
+        if: always() && github.event_name != 'pull_request' && hashFiles('coverage/**') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: pure-dart-coverage-${{ github.sha }}
+          path: coverage/
+          retention-days: 14
 
   test-widget:
     name: Widget Tests
