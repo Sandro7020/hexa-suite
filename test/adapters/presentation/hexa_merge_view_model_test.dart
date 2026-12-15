@@ -503,5 +503,117 @@ void main() {
         expect(nextSlide.lastEvents.whereType<Victory>(), isEmpty);
       },
     );
+
+    test(
+      'should_record_highest_tile_through_continued_play_and_raise_next_session_target_to_16384_when_reaching_8192_before_game_over',
+      () async {
+        // Given — No explicit targetTile override (uses progressive Target Tile derivation).
+        // Pre-stage a radius-2 board where:
+        // - r = 0 and r = -1 each hold four 1024 tiles (merging East -> four 2048s = Victory at 2048)
+        // - Remaining cells hold distinct non-adjacent filler values <= 512 so total filler < 8192
+        final harness = GameTestHarness.hexaMerge(
+          boardRadius: 2,
+          fourSpawnPercent: 50,
+          seeds: const [101, 202],
+        )..givenSavedSession(
+          SessionMother.hexaMerge(
+            boardRadius: 2,
+            target: Tile(2048),
+            cells: <Coord, Tile>{
+              // Row r = 0: four 1024s -> East merges to (2,0):2048, (1,0):2048
+              const Coord(-2, 0): Tile(1024),
+              const Coord(-1, 0): Tile(1024),
+              const Coord(0, 0): Tile(1024),
+              const Coord(1, 0): Tile(1024),
+              // Row r = -1: four 1024s -> East merges to (2,-1):2048, (1,-1):2048
+              const Coord(-1, -1): Tile(1024),
+              const Coord(0, -1): Tile(1024),
+              const Coord(1, -1): Tile(1024),
+              const Coord(2, -1): Tile(1024),
+              // Non-mergeable filler tiles on r = -2, r = 1, r = 2
+              const Coord(0, -2): Tile(16),
+              const Coord(1, -2): Tile(32),
+              const Coord(2, -2): Tile(64),
+              const Coord(-2, 1): Tile(128),
+              const Coord(-1, 1): Tile(256),
+              const Coord(0, 1): Tile(512),
+              const Coord(1, 1): Tile(16),
+              const Coord(-2, 2): Tile(32),
+              const Coord(-1, 2): Tile(64),
+              const Coord(0, 2): Tile(128),
+            },
+            score: 1000,
+            moveCount: 10,
+          ),
+        );
+        await harness.start(resume: true);
+
+        // When — Step 1: Slide East reaches 2048 -> Victory + records highest_tile: 2048
+        final won = await harness.submitMove(const Slide(HexDirection.e));
+        expect(won.status, GameStatus.won);
+        expect(won.canContinue, isTrue);
+        expect(won.boardView!.highestTile, 2048);
+        expect(
+          harness.progressRepo.snapshot['hexa_merge']?.metrics[
+              HexaMergeFactory.highestTileMetricKey],
+          equals(2048),
+        );
+
+        // When — Step 2: Enter Continued Play, merge East -> 4096, then SE -> 8192
+        harness.completeResolution();
+        final continued = await harness.continuePlay();
+        expect(continued.status, GameStatus.playing);
+        expect(continued.boardView!.isContinued, isTrue);
+
+        final mergedTo4096 = await harness.submitMove(
+          const Slide(HexDirection.e),
+        );
+        expect(mergedTo4096.status, GameStatus.playing);
+        expect(mergedTo4096.boardView!.highestTile, 4096);
+        harness.completeResolution();
+
+        final mergedTo8192 = await harness.submitMove(
+          const Slide(HexDirection.se),
+        );
+        expect(mergedTo8192.status, GameStatus.playing);
+        expect(mergedTo8192.boardView!.highestTile, 8192);
+        harness.completeResolution();
+
+        // When — Step 3: Continue sliding deterministically until GameOver
+        var turns = 0;
+        while (harness.state.status == GameStatus.playing && turns < 300) {
+          var moved = false;
+          for (final dir in HexDirection.values) {
+            final next = await harness.submitMove(Slide(dir));
+            if (next.lastRejection == null) {
+              moved = true;
+              if (next.isResolving) {
+                harness.completeResolution();
+              }
+              break;
+            }
+          }
+          expect(moved, isTrue);
+          turns++;
+        }
+
+        // Then — GameOver recorded highest_tile: 8192
+        expect(harness.state.status, GameStatus.lost);
+        expect(harness.state.boardView!.highestTile, 8192);
+        expect(
+          harness.progressRepo.snapshot['hexa_merge']?.metrics[
+              HexaMergeFactory.highestTileMetricKey],
+          equals(8192),
+        );
+
+        // When — Step 4: Start the next fresh session
+        final nextSession = await harness.playAgain();
+
+        // Then — Next fresh session derives Target Tile = 16384 from recorded Highest Tile 8192
+        expect(nextSession.status, GameStatus.playing);
+        expect(nextSession.boardView!.targetValue, equals(16384));
+        expect(nextSession.boardView!.isContinued, isFalse);
+      },
+    );
   });
 }

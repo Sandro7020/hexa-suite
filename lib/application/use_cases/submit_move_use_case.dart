@@ -116,6 +116,7 @@ final class SubmitMoveUseCase<
           moveCount: session.moveCount,
           elapsed: input.runningGame.timed?.elapsed() ?? Duration.zero,
           levelId: input.runningGame.levelId,
+          metrics: input.runningGame.extractProgressMetrics(),
         ),
       );
       return SubmitMoveOutput<TCell, TState>(

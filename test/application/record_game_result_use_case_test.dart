@@ -288,6 +288,71 @@ void main() {
         expect(output.isNewLevelRecord, isFalse);
       },
     );
+
+    test(
+      'should_merge_metrics_monotonically_and_preserve_higher_stored_metrics_when_recording_results',
+      () async {
+        // Given
+        final progressRepo = FakeProgressRepository();
+        final useCase = RecordGameResultUseCase(
+          progressRepository: progressRepo,
+        );
+
+        // When — First win records highest_tile: 2048
+        final first = await useCase(
+          const RecordGameResultInput(
+            gameId: 'hexa_merge',
+            progressModel: HighScoreProgress(),
+            score: Score(4000),
+            status: GameStatus.won,
+            moveCount: 50,
+            metrics: <String, int>{'highest_tile': 2048},
+          ),
+        );
+
+        // When — Next run loses with lower tile 512
+        final lower = await useCase(
+          const RecordGameResultInput(
+            gameId: 'hexa_merge',
+            progressModel: HighScoreProgress(),
+            score: Score(1000),
+            status: GameStatus.lost,
+            moveCount: 20,
+            metrics: <String, int>{'highest_tile': 512},
+          ),
+        );
+
+        // When — Continued run ends with higher tile 8192
+        final higher = await useCase(
+          const RecordGameResultInput(
+            gameId: 'hexa_merge',
+            progressModel: HighScoreProgress(),
+            score: Score(12000),
+            status: GameStatus.lost,
+            moveCount: 95,
+            metrics: <String, int>{'highest_tile': 8192},
+          ),
+        );
+
+        // Then
+        expect(
+          first.progress.metrics,
+          equals(const <String, int>{'highest_tile': 2048}),
+        );
+        expect(
+          lower.progress.metrics,
+          equals(const <String, int>{'highest_tile': 2048}),
+        );
+        expect(
+          higher.progress.metrics,
+          equals(const <String, int>{'highest_tile': 8192}),
+        );
+        expect(
+          progressRepo.snapshot['hexa_merge']!.metrics,
+          equals(const <String, int>{'highest_tile': 8192}),
+        );
+      },
+    );
   });
 }
 
