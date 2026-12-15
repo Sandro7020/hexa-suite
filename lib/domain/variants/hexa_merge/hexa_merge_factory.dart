@@ -2,6 +2,7 @@ import '../../engine/capabilities/undo_history.dart';
 import '../../engine/factory/game_config.dart';
 import '../../engine/factory/game_variant.dart';
 import '../../engine/progress/high_score_progress.dart';
+import '../../engine/progress/progress.dart';
 import '../../engine/progress/progress_model.dart';
 import '../../engine/random/piece_source.dart';
 import '../../engine/random/random_source.dart';
@@ -22,6 +23,7 @@ import 'tile.dart';
 final class HexaMergeFactory
     extends IGameVariantFactory<Tile, Slide, MergeState<Tile>> {
   static const String defaultGameId = 'hexa_merge';
+  static const String highestTileMetricKey = 'highest_tile';
   static const int defaultBoardRadius = 2;
   static const int defaultTargetValue = 2048;
   static const int defaultInitialTileCount = 2;
@@ -29,7 +31,7 @@ final class HexaMergeFactory
   static const int defaultUndoLimit = 1;
 
   final int boardRadius;
-  final Tile targetTile;
+  final Tile? _targetTileOverride;
   final int initialTileCount;
   final int fourSpawnPercent;
   final int undoLimit;
@@ -42,7 +44,7 @@ final class HexaMergeFactory
     this.fourSpawnPercent = defaultFourSpawnPercent,
     this.undoLimit = defaultUndoLimit,
     IScoringPolicy<MergeState<Tile>>? scoringPolicy,
-  }) : targetTile = targetTile ?? Tile(defaultTargetValue),
+  }) : _targetTileOverride = targetTile,
        scoringPolicy = scoringPolicy ?? const HexaMergeScoringPolicy() {
     if (boardRadius < 1) {
       throw ArgumentError.value(
@@ -73,6 +75,19 @@ final class HexaMergeFactory
         'Undo limit must be at least 1.',
       );
     }
+  }
+
+  Tile get targetTile => _targetTileOverride ?? Tile(defaultTargetValue);
+
+  /// Derives a fresh session's **Target Tile** from the stored monotonic
+  /// `highest_tile` metric as `clamp(max(2048, highestTile * 2), 2048, Tile.maxValue)`.
+  static Tile deriveTargetTile(Progress? progress) {
+    final highest = progress?.metrics[highestTileMetricKey] ?? 0;
+    var target = defaultTargetValue;
+    while (target < Tile.maxValue && target <= highest) {
+      target *= 2;
+    }
+    return Tile(target);
   }
 
   @override
@@ -108,6 +123,7 @@ final class HexaMergeFactory
     IGameConfig cfg, {
     IRandomSource? rng,
     IPieceSource<Piece<Tile>>? pieceSource,
+    Progress? progress,
   }) {
     if (cfg is! EndlessConfig) {
       throw ArgumentError.value(
@@ -126,7 +142,22 @@ final class HexaMergeFactory
       board = board.withCell(coord, _spawnTile(effectiveRng));
     }
 
-    return MergeState<Tile>(board: board, target: targetTile);
+    final effectiveTarget = _targetTileOverride ?? deriveTargetTile(progress);
+    return MergeState<Tile>(board: board, target: effectiveTarget);
+  }
+
+  @override
+  Map<String, int> extractMetrics(MergeState<Tile> state) {
+    var highest = 0;
+    for (final tile in state.board.cells.values) {
+      if (tile.value > highest) {
+        highest = tile.value;
+      }
+    }
+    if (highest == 0) {
+      return const <String, int>{};
+    }
+    return <String, int>{highestTileMetricKey: highest};
   }
 
   @override

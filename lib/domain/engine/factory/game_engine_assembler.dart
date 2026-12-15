@@ -10,6 +10,7 @@ import '../core/game_engine_port.dart';
 import '../core/game_state.dart';
 import '../core/move.dart';
 import '../events/event_publisher.dart';
+import '../progress/progress.dart';
 import '../random/random_source.dart';
 import '../random/seeded_random.dart';
 import '../rules/continuable_rules.dart';
@@ -32,6 +33,7 @@ final class GameEngineAssembler {
     IGameConfig config, {
     IRandomSource? rng,
     IClock? clock,
+    Progress? progress,
   }) {
     final effectiveRng =
         rng ?? SeededRandom(config is EndlessConfig ? config.seed : 0);
@@ -81,6 +83,7 @@ final class GameEngineAssembler {
         config,
         rng: effectiveRng,
         pieceSource: pieceSource,
+        progress: progress,
       ),
     );
 

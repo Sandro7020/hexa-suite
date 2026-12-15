@@ -2,6 +2,7 @@ import '../../topology/piece.dart';
 import '../capabilities/undo_history.dart';
 import '../core/game_state.dart';
 import '../core/move.dart';
+import '../progress/progress.dart';
 import '../progress/progress_model.dart';
 import '../random/piece_source.dart';
 import '../random/random_source.dart';
@@ -46,9 +47,14 @@ abstract class IGameVariantFactory<
     IGameConfig cfg, {
     IRandomSource? rng,
     IPieceSource<Piece<TCell>>? pieceSource,
+    Progress? progress,
   });
 
   IProgressModel createProgressModel();
 
   IUndoHistory<TState>? createHistory();
+
+  /// Optional hook extracting variant-specific monotonic metrics from [state]
+  /// for recording into [Progress.metrics] (`ADR-0014`).
+  Map<String, int> extractMetrics(TState state) => const <String, int>{};
 }
