@@ -419,5 +419,71 @@ void main() {
         );
       },
     );
+
+    test(
+      'should_checkpoint_saved_session_and_record_progress_when_continuable_victory_move_accepted',
+      () async {
+        // Given — Continuable game with SavedSession and Progress enabled
+        final harness = ApplicationGameHarness.fake(
+          gameId: 'continuable_variant',
+          pointsPerTurn: 60,
+          continuable: true,
+          enableSavedSession: true,
+        );
+        final runningGame = await harness.startIsolatedGame();
+        final savedSessionRepo = harness.savedSessionRepo!;
+
+        // When — Winning move accepted on continuable variant
+        final output = await harness.submitMoveTo(
+          runningGame,
+          const FakeMove.win(),
+        );
+
+        // Then — SavedSession is preserved at GameStatus.won AND Progress is recorded
+        expect(output.turnResult.accepted, isTrue);
+        expect(output.turnResult.session.status, GameStatus.won);
+        expect(output.sessionSaveFailed, isFalse);
+        expect(output.progressSaveFailed, isFalse);
+        expect(output.updatedBestScore, 60);
+        expect(output.isNewBest, isTrue);
+        expect(
+          await savedSessionRepo.hasSavedSession('continuable_variant'),
+          isTrue,
+        );
+        final saved = await savedSessionRepo.load<FakeState>(
+          'continuable_variant',
+        );
+        expect(saved!.snapshot.session.status, GameStatus.won);
+      },
+    );
+
+    test(
+      'should_flag_session_save_failed_when_continuable_victory_checkpoint_throws',
+      () async {
+        // Given — Continuable game whose SavedSession checkpoint write fails
+        final harness = ApplicationGameHarness.fake(
+          gameId: 'continuable_variant',
+          pointsPerTurn: 60,
+          continuable: true,
+          savedSessionRepo: FakeSavedSessionRepository(
+            writeError: StateError('disk full'),
+          ),
+        );
+        final runningGame = await harness.startIsolatedGame();
+
+        // When — Winning move triggers checkpoint failure
+        final output = await harness.submitMoveTo(
+          runningGame,
+          const FakeMove.win(),
+        );
+
+        // Then — Victory and Progress recording succeed, sessionSaveFailed flagged
+        expect(output.turnResult.accepted, isTrue);
+        expect(output.turnResult.session.status, GameStatus.won);
+        expect(output.sessionSaveFailed, isTrue);
+        expect(output.progressSaveFailed, isFalse);
+        expect(output.updatedBestScore, 60);
+      },
+    );
   });
 }

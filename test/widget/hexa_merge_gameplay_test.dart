@@ -356,7 +356,7 @@ void main() {
     );
 
     testWidgets(
-      'should_show_victory_overlay_disable_undo_and_pad_persist_best_delete_checkpoint_and_replay_when_target_tile_reached',
+      'should_show_victory_overlay_disable_undo_and_pad_persist_best_preserve_checkpoint_and_replay_when_target_tile_reached',
       (tester) async {
         // Given — Low target (8) Hexa Merge session 1 slide away from Victory
         final factory = HexaMergeFactory(boardRadius: 2, targetTile: Tile(8));
@@ -396,8 +396,10 @@ void main() {
         // When — Slide East to merge 4 + 4 -> 8 (Target Tile)
         await robot.tapDirection(HexDirection.e);
 
-        // Then — Victory overlay shown, Undo & pad disabled, monotonic Progress saved, checkpoint deleted
+        // Then — Victory overlay shown with Keep going, Undo & pad disabled,
+        // monotonic Progress saved, continuable checkpoint preserved
         expect(robot.gameOverOverlay, findsOneWidget);
+        expect(robot.keepGoingButton, findsOneWidget);
         expect(tester.widget<Text>(robot.gameOverTitle).data, 'Victory!');
         expect(robot.newRecordBadge, findsOneWidget);
         expect(
@@ -423,14 +425,15 @@ void main() {
             isNull,
           );
         }
-        expect(await savedSessionRepo.hasSavedSession('hexa_merge'), isFalse);
+        expect(await savedSessionRepo.hasSavedSession('hexa_merge'), isTrue);
         expect(progressRepo.snapshot['hexa_merge']!.bestScore, 12);
 
         // When — Tap Play Again (UC-010)
         await robot.tapPlayAgain();
 
-        // Then — Overlay dismissed, clean session at score 0 with best 12, Undo disabled, pad re-enabled
+        // Then — Overlay dismissed, SavedSession discarded, clean session at score 0 with best 12
         expect(robot.gameOverOverlay, findsNothing);
+        expect(await savedSessionRepo.hasSavedSession('hexa_merge'), isFalse);
         expect(
           find.descendant(of: robot.scoreValue, matching: find.text('0')),
           findsOneWidget,
@@ -786,6 +789,9 @@ final class _NeutralSessionController implements IGameSessionController {
 
   @override
   Future<void> continuePlay() => viewModel.continuePlay();
+
+  @override
+  Future<void> discardSavedSession() => viewModel.discardSavedSession();
 
   @override
   Future<bool> startNextLevel() async => false;

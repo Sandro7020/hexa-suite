@@ -429,6 +429,9 @@ final class _InstantVictoryController implements IGameSessionController {
   Future<void> continuePlay() async {}
 
   @override
+  Future<void> discardSavedSession() async {}
+
+  @override
   Future<bool> startNextLevel() async => false;
 
   @override

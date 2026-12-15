@@ -129,5 +129,64 @@ void main() {
         expect(repo.deleteCount, 1);
       },
     );
+
+    test(
+      'should_checkpoint_and_preserve_saved_session_when_won_and_game_is_continuable',
+      () async {
+        // Given — Continuable game reaching Victory
+        final harness = ApplicationGameHarness.fake(
+          gameId: 'continuable_game',
+          pointsPerTurn: 20,
+          seeds: const [808],
+          continuable: true,
+          enableSavedSession: true,
+        );
+        final runningGame = await harness.startIsolatedGame();
+        final repo = harness.savedSessionRepo!;
+        runningGame.engine.submit(const FakeMove.win());
+        expect(runningGame.session.status, GameStatus.won);
+        expect(runningGame.continuable?.canContinue, isTrue);
+
+        // When
+        await harness.checkpoint(runningGame);
+
+        // Then — SavedSession is checkpointed and preserved at GameStatus.won
+        expect(repo.saveCount, 1);
+        expect(repo.deleteCount, 0);
+        expect(await repo.hasSavedSession('continuable_game'), isTrue);
+        final saved = await repo.load<FakeState>('continuable_game');
+        expect(saved, isNotNull);
+        expect(saved!.snapshot.session.status, GameStatus.won);
+        expect(saved.snapshot.session.state.continued, isFalse);
+        expect(saved.snapshot.session.score, const Score(20));
+      },
+    );
+
+    test(
+      'should_delete_saved_session_when_continuable_game_finishes_in_game_over',
+      () async {
+        // Given — Continuable game that entered Continued Play and has a checkpoint
+        final harness = ApplicationGameHarness.fake(
+          gameId: 'continuable_game',
+          pointsPerTurn: 20,
+          continuable: true,
+          enableSavedSession: true,
+        );
+        final runningGame = await harness.startIsolatedGame();
+        final repo = harness.savedSessionRepo!;
+        runningGame.engine.submit(const FakeMove.win());
+        await harness.checkpoint(runningGame);
+        await harness.continuePlayOn(runningGame);
+        expect(await repo.hasSavedSession('continuable_game'), isTrue);
+
+        // When — Continued Play ends in GameOver
+        runningGame.engine.submit(const FakeMove.lose());
+        await harness.checkpoint(runningGame);
+
+        // Then — SavedSession is deleted
+        expect(await repo.hasSavedSession('continuable_game'), isFalse);
+        expect(repo.deleteCount, 1);
+      },
+    );
   });
 }
