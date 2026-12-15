@@ -36,6 +36,8 @@ final class RunningGame<
 
   IRandomSeeded? get seeded => assembled.seeded;
 
+  IContinuable? get continuable => assembled.continuable;
+
   GameSession<TState> get session => assembled.engine.session;
 
   bool get isDisposed => _disposed;
