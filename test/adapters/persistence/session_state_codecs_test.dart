@@ -275,6 +275,18 @@ void main() {
           'targetValue': 2048,
           'cells': <Object?>[],
         };
+        final aboveCapTileValue = <String, Object?>{
+          'boardRadius': 2,
+          'targetValue': 2048,
+          'cells': [
+            {'q': 0, 'r': 0, 'value': 2097152},
+          ],
+        };
+        final aboveCapTarget = <String, Object?>{
+          'boardRadius': 2,
+          'targetValue': 2097152,
+          'cells': <Object?>[],
+        };
 
         // When / Then
         for (final bad in [
@@ -283,6 +295,8 @@ void main() {
           outOfBounds,
           duplicateCoord,
           negativeRadius,
+          aboveCapTileValue,
+          aboveCapTarget,
         ]) {
           expect(
             () => codec.decode(bad),
