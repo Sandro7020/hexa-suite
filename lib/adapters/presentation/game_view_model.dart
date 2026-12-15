@@ -476,35 +476,12 @@ final class GameViewModel<
         return _state;
       }
 
-      final session = output.session;
-      final boardView = _presenter.present(
-        session.state,
-        lastEvents: const <IDomainEvent>[],
-      );
-      final persistenceWarningCode = output.sessionSaveFailed
-          ? GameWarningCodes.sessionSaveFailed
-          : previousState.persistenceWarningCode ==
-                GameWarningCodes.sessionSaveFailed
-          ? null
-          : previousState.persistenceWarningCode;
-
-      _setState(
-        previousState.copyWith(
-          score: session.score.value,
-          moveCount: session.moveCount,
-          status: session.status,
-          isResolving: false,
-          isPaused: false,
-          boardView: boardView,
-          lastRejection: null,
-          lastEvents: const <IDomainEvent>[],
-          errorCode: null,
-          persistenceWarningCode: persistenceWarningCode,
-          canUndo: running.undoable?.canUndo ?? false,
-          canRedo: running.undoable?.canRedo ?? false,
-          canContinue: running.continuable?.canContinue ?? false,
-          elapsed: running.timed?.elapsed(),
-        ),
+      _projectTransition(
+        previousState: previousState,
+        running: running,
+        session: output.session,
+        sessionSaveFailed: output.sessionSaveFailed,
+        isPaused: false,
       );
     } finally {
       _isContinuing = false;
@@ -573,35 +550,12 @@ final class GameViewModel<
         return _state;
       }
 
-      final session = output.session;
-      final boardView = _presenter.present(
-        session.state,
-        lastEvents: const <IDomainEvent>[],
-      );
-      final persistenceWarningCode = output.sessionSaveFailed
-          ? GameWarningCodes.sessionSaveFailed
-          : previousState.persistenceWarningCode ==
-                GameWarningCodes.sessionSaveFailed
-          ? null
-          : previousState.persistenceWarningCode;
-
-      _setState(
-        previousState.copyWith(
-          score: session.score.value,
-          moveCount: session.moveCount,
-          status: session.status,
-          isResolving: false,
-          isPaused: isPaused,
-          boardView: boardView,
-          lastRejection: null,
-          lastEvents: const <IDomainEvent>[],
-          errorCode: null,
-          persistenceWarningCode: persistenceWarningCode,
-          canUndo: running.undoable?.canUndo ?? false,
-          canRedo: running.undoable?.canRedo ?? false,
-          canContinue: running.continuable?.canContinue ?? false,
-          elapsed: running.timed?.elapsed(),
-        ),
+      _projectTransition(
+        previousState: previousState,
+        running: running,
+        session: output.session,
+        sessionSaveFailed: output.sessionSaveFailed,
+        isPaused: isPaused,
       );
     } finally {
       _isNavigatingHistory = false;
@@ -611,6 +565,46 @@ final class GameViewModel<
     }
 
     return _state;
+  }
+
+  /// Projects a non-move session transition (such as undo, redo, or continue)
+  /// into [state] while preserving/clearing non-blocking persistence warnings.
+  void _projectTransition({
+    required GameViewState<TBoardView> previousState,
+    required RunningGame<TCell, TMove, TState> running,
+    required GameSession<TState> session,
+    required bool sessionSaveFailed,
+    required bool isPaused,
+  }) {
+    final boardView = _presenter.present(
+      session.state,
+      lastEvents: const <IDomainEvent>[],
+    );
+    final persistenceWarningCode = sessionSaveFailed
+        ? GameWarningCodes.sessionSaveFailed
+        : previousState.persistenceWarningCode ==
+              GameWarningCodes.sessionSaveFailed
+        ? null
+        : previousState.persistenceWarningCode;
+
+    _setState(
+      previousState.copyWith(
+        score: session.score.value,
+        moveCount: session.moveCount,
+        status: session.status,
+        isResolving: false,
+        isPaused: isPaused,
+        boardView: boardView,
+        lastRejection: null,
+        lastEvents: const <IDomainEvent>[],
+        errorCode: null,
+        persistenceWarningCode: persistenceWarningCode,
+        canUndo: running.undoable?.canUndo ?? false,
+        canRedo: running.undoable?.canRedo ?? false,
+        canContinue: running.continuable?.canContinue ?? false,
+        elapsed: running.timed?.elapsed(),
+      ),
+    );
   }
 
   /// Re-reads elapsed play time from the [ITimed] capability so the HUD clock

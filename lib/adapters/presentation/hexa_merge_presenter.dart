@@ -124,10 +124,6 @@ final class HexaMergePresenter
       for (final entry in state.board.cells.entries)
         entry.key: entry.value.value,
     };
-    final highestTile = state.board.cells.values.fold<int>(
-      0,
-      (maxValue, tile) => tile.value > maxValue ? tile.value : maxValue,
-    );
 
     final movements = <TileMovement<Tile>>[];
     final mergedCoords = <Coord>{};
@@ -149,7 +145,6 @@ final class HexaMergePresenter
       tiles: tiles,
       targetValue: state.target.value,
       isContinued: state.isContinued,
-      highestTile: highestTile,
       lastMovements: movements,
       lastMergedCoords: mergedCoords,
       lastSpawnedCoord: spawnedCoord,

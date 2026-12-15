@@ -42,6 +42,11 @@ final class RunningGame<
 
   GameSession<TState> get session => assembled.engine.session;
 
+  /// Whether the running session is paused at a `Victory` phase that can still
+  /// transition into **Continued Play** (`ADR-0014`).
+  bool get isContinuableVictory =>
+      session.status == GameStatus.won && (continuable?.canContinue ?? false);
+
   /// Extracts variant-specific monotonic metrics from the current session state
   /// without requiring callers to know the concrete variant (`ADR-0014`).
   Map<String, int> extractProgressMetrics() =>

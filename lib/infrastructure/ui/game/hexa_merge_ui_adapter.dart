@@ -219,7 +219,7 @@ final class HexaMergeUiAdapter extends IVariantUiAdapter {
     if (boardView is! HexaMergeBoardView) {
       return null;
     }
-    return _TargetHudMetric(
+    return _TargetOrHighestHudMetric(
       targetValue: boardView.targetValue,
       isContinued: boardView.isContinued,
       highestTile: boardView.highestTile,
@@ -413,12 +413,12 @@ final class _HexaMergePlayArea extends ConsumerWidget {
   }
 }
 
-final class _TargetHudMetric extends StatelessWidget {
+final class _TargetOrHighestHudMetric extends StatelessWidget {
   final int targetValue;
   final bool isContinued;
   final int highestTile;
 
-  const _TargetHudMetric({
+  const _TargetOrHighestHudMetric({
     required this.targetValue,
     required this.isContinued,
     required this.highestTile,
