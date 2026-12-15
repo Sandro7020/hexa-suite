@@ -82,7 +82,7 @@ Bind the typed domain factory and pure-Dart presenter to the shared Flutter shel
    - Add English and Spanish strings for the variant's title, description, rejection messages, and any variant-specific HUD/control labels.
    - Run `flutter gen-l10n` to regenerate `AppLocalizations`.
 2. **UI Adapter (`lib/infrastructure/ui/game/<variant>_ui_adapter.dart`):**
-   - Implement an `IGameSessionController` (including `start`, `playAgain`, `undo`, `redo`, `continuePlay`, `startNextLevel`, `refreshElapsed`, `pause`, `resume`, and `completeResolution`) wrapping `GameViewModel<TCell, TMove, TState, <Variant>BoardView>` (reading only immutable `viewModel.state`—never reaching into the underlying engine).
+   - Implement an `IGameSessionController` (including `start`, `playAgain`, `undo`, `redo`, `continuePlay`, `discardSavedSession`, `startNextLevel`, `refreshElapsed`, `pause`, `resume`, and `completeResolution`) wrapping `GameViewModel<TCell, TMove, TState, <Variant>BoardView>` (reading only immutable `viewModel.state`—never reaching into the underlying engine).
    - Extend `IVariantUiAdapter`:
      - `gameId` — matches the domain factory's canonical `gameId`.
      - `localizedTitle(AppLocalizations l10n)` and `localizedDescription(AppLocalizations l10n)` — consumed automatically by `HomeScreen`, `GameScreen`, and `localizedVariantCopy(...)` with zero `switch (gameId)` statements.
