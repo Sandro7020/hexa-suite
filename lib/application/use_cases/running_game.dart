@@ -26,10 +26,9 @@ final class RunningGame<
     required this.rng,
     this.progressModel = const HighScoreProgress(),
     this.levelId,
-    Map<String, int> Function(TState state)? metricsExtractor,
+    this._metricsExtractor,
     List<void Function()> onDispose = const <void Function()>[],
-  }) : _metricsExtractor = metricsExtractor,
-       _disposers = List<void Function()>.of(onDispose);
+  }) : _disposers = List<void Function()>.of(onDispose);
 
   IGameEngine<TCell, TMove, TState> get engine => assembled.engine;
 

@@ -192,7 +192,7 @@ class StubVariantFactory<
     )?
     initialStateWithProgressBuilder,
     IUndoHistory<TState>? Function()? historyBuilder,
-    Map<String, int> Function(TState state)? metricsExtractor,
+    this._metricsExtractor,
   }) : assert(
          rulesBuilder != null || rulesWithSourceBuilder != null,
          'Either rulesBuilder or rulesWithSourceBuilder must be provided.',
@@ -211,8 +211,7 @@ class StubVariantFactory<
                ? ((cfg, rng, source, _) =>
                      initialStateWithContextBuilder(cfg, rng, source))
                : ((cfg, _, _, _) => initialStateBuilder!(cfg))),
-       historyBuilder = historyBuilder ?? (() => null),
-       _metricsExtractor = metricsExtractor;
+       historyBuilder = historyBuilder ?? (() => null);
 
   @override
   IGameRules<TCell, TMove, TState> createRules(
