@@ -95,27 +95,7 @@ test/
 - README must keep the required sections (Architecture, Generic Engine, Design Patterns, SOLID, AOP, Getting Started, Running Tests, AI Usage, Contributing, License).
 - Diagrams: source files (`.puml`/`.drawio`) AND exported images live in `docs/`. Update when classes change.
 
-## 6. AI usage log (mandatory)
-
-Every significant session appends an entry to `AI_USAGE.md` under `## Usage Log`, following the template in that file. Also keep the **Tools Used** table (tool, model, role) up to date and bump **Last updated**.
-
-Entry format (increment `XXX`: 001, 002, …):
-```
-### Entry XXX — Task overview title
-
-**Task:** description of the asked task.
-
-**Session Prompts (paraphrase):** paraphrase of the user's prompts for this task.
-
-**Result obtained:** tangible results (files/folders, code, tests, compilation).
-
-**Team modifications:** modifications the team made to the AI output (may be none).
-
-**Lessons learned:** what the session taught.
-```
-Rules: never edit or delete past entries; no secrets, credentials or user data in prompts; the team must be able to explain every line in the defense.
-
-## 7. Other conventions
+## 6. Other conventions
 
 - **Immutability:** boards and states are immutable; moves return new state (`withCell`, `place`). Needed for undo and safe previews.
 - **AOP without libraries:** cross-cutting concerns (logging, metrics, auth, cache, error handling) are decorators/proxies over use cases. No logger calls in domain/business code.

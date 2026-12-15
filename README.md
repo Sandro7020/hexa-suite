@@ -40,7 +40,6 @@ Semester project for **Software Development (UCAB · NRC 15671 · 2026)**. This 
 - [CI/CD Pipeline](#cicd-pipeline)
 - [UI, Theme, Audio & Internationalization](#ui-theme-audio--internationalization)
 - [Third-Party Dependencies](#third-party-dependencies)
-- [AI Usage Documentation](#ai-usage-documentation)
 - [Contributing](#contributing)
 - [Project Structure](#project-structure)
 - [Additional Documentation](#additional-documentation)
@@ -555,16 +554,6 @@ All third-party packages are confined to outer layers (`infrastructure/` / `adap
 
 ---
 
-## AI Usage Documentation
-
-AI assistance is transparently documented in [`AI_USAGE.md`](AI_USAGE.md) in compliance with Section 7 of the project specification:
-
-- **Chronological audit trail:** **39 detailed entries** covering every significant architectural interview, specification, TDD implementation, performance diagnosis, UI redesign, test refactor, and code review — recording the task, paraphrased prompts, tangible outputs, team modifications, and lessons learned.
-- **Tools & models used:** **Antigravity** (Gemini), **Claude Code** (Claude), and **OpenCode** (DeepSeek), used for structured design interviews (`/grill-me`), ADR drafting, TDD implementation, and two-axis code reviews (standards + spec compliance).
-- **Human ownership & quality gates:** Architectural decisions (`ADR-0001`–`ADR-0014`), domain modeling (`GLOSSARY.md`), and bounded-generic boundaries are reviewed and owned by the team. Every AI-assisted change must pass `tool/check_architecture.py`, `flutter analyze --fatal-infos`, and the full pure-Dart + Flutter widget test suite before merging.
-
----
-
 ## Contributing
 
 ### Branching Workflow (Gitflow)
@@ -596,7 +585,7 @@ type(scope): concise imperative subject
 2. Run `flutter analyze --fatal-infos` (zero issues).
 3. Run both `dart test` and `flutter test` suites and verify CI Gate is green.
 4. Keep variant changes strictly additive — zero edits to `lib/domain/engine/` or generic `lib/application/` use cases.
-5. Update `docs/` diagrams and append an entry to `AI_USAGE.md` for significant AI-assisted sessions.
+5. Update `docs/` diagrams.
 
 ---
 
@@ -679,7 +668,6 @@ tool/                         # check_architecture.py · generate_audio_assets.p
 | [`docs/REQUIREMENTS_CATALOG.md`](docs/REQUIREMENTS_CATALOG.md) | Functional requirements (`RF-001`–`RF-049`), non-functional requirements (`RNF-01`–`RNF-18`), and constraints |
 | [`GLOSSARY.md`](GLOSSARY.md) | Ubiquitous domain language across topology, engine lifecycle, progress, accounts, and variants |
 | [`docs/diagrams/`](docs/diagrams/) | High-resolution SVG diagrams and editable `.drawio` / `.puml` source files (including the Level Catalog sync diagram) |
-| [`AI_USAGE.md`](AI_USAGE.md) | Complete chronological audit log of AI-assisted development |
 
 ---
 
