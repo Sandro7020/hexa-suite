@@ -52,6 +52,45 @@ void main() {
         expect(() => a.merge(c), throwsArgumentError);
       },
     );
+
+    test(
+      'should_accept_powers_of_two_up_to_max_value_and_reject_values_above_cap_when_constructing_tile',
+      () {
+        // Given
+        const expectedCap = 1048576;
+
+        // When
+        final maxTile = Tile(Tile.maxValue);
+        final halfMaxTile = Tile(524288);
+        final sixtyFiveKTile = Tile(65536);
+
+        // Then
+        expect(Tile.maxValue, equals(expectedCap));
+        expect(maxTile.value, equals(expectedCap));
+        expect(halfMaxTile.value, equals(524288));
+        expect(sixtyFiveKTile.value, equals(65536));
+        for (final invalid in [1048577, 2097152, 4194304, 1 << 30]) {
+          expect(() => Tile(invalid), throwsArgumentError);
+        }
+      },
+    );
+
+    test(
+      'should_refuse_merging_capped_tiles_and_allow_merging_into_cap_when_checking_can_merge_and_merge',
+      () {
+        // Given
+        final halfCapA = Tile(524288);
+        final halfCapB = Tile(524288);
+        final cappedA = Tile(Tile.maxValue);
+        final cappedB = Tile(Tile.maxValue);
+
+        // When / Then
+        expect(halfCapA.canMerge(halfCapB), isTrue);
+        expect(halfCapA.merge(halfCapB), equals(cappedA));
+        expect(cappedA.canMerge(cappedB), isFalse);
+        expect(() => cappedA.merge(cappedB), throwsArgumentError);
+      },
+    );
   });
 
   group('Slide move', () {

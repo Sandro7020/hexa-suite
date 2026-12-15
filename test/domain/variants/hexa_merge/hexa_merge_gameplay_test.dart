@@ -949,6 +949,164 @@ void main() {
       },
     );
   });
+
+  group('Hexa Merge — 2^20 tile cap & blocker behavior', () {
+    EngineScenario<Tile, Slide, MergeState<Tile>> endlessUncappedTargetScenario({
+      required HexBoard<Tile> board,
+      int seed = 1,
+    }) {
+      final factory = StubVariantFactory<Tile, Slide, MergeState<Tile>>(
+        gameId: HexaMergeFactory.defaultGameId,
+        rulesBuilder: (rng) => HexaMergeRules<Tile>(
+          rng: rng,
+          spawnCell: (_) => Tile(2),
+          isTargetReached: (_, _) => false,
+        ),
+        scoring: const HexaMergeScoringPolicy(),
+        initialStateBuilder: (_) =>
+            MergeState<Tile>(board: board, target: Tile(Tile.maxValue)),
+      );
+      return EngineScenario.assemble(
+        factory: factory,
+        config: EndlessConfig(seed: seed),
+      );
+    }
+
+    test(
+      'should_keep_colliding_max_tiles_as_unmergeable_blockers_without_scoring_when_sliding',
+      () {
+        // Given — Two 1,048,576 tiles separated by an empty cell on r=0
+        final scenario = endlessUncappedTargetScenario(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(-2, 0): Tile(Tile.maxValue),
+            const Coord(0, 0): Tile(Tile.maxValue),
+          }),
+          seed: 7,
+        );
+
+        // When — Slide East so both capped tiles collide at the East edge
+        final slideResult = scenario.play(const Slide(HexDirection.e));
+
+        // Then — Both stop side-by-side at (2,0) and (1,0) with zero merges or score
+        expect(slideResult.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.playing));
+        expect(
+          scenario.session.state.board.get(const Coord(2, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(
+          scenario.session.state.board.get(const Coord(1, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(slideResult.events.whereType<TileMerged<Tile>>(), isEmpty);
+        expect(scenario.session.score, equals(Score.zero));
+
+        // Given — Board packed against East edge with ONLY two adjacent capped tiles
+        scenario.stage(
+          state: MergeState<Tile>(
+            board: HexaMergeMother.boardWithCells({
+              const Coord(1, 0): Tile(Tile.maxValue),
+              const Coord(2, 0): Tile(Tile.maxValue),
+            }),
+            target: Tile(Tile.maxValue),
+          ),
+          score: Score.zero,
+          moveCount: 1,
+        );
+        final beforeBlocked = scenario.session;
+
+        // When — Slide East into the two adjacent capped tiles
+        final blockedResult = scenario.play(const Slide(HexDirection.e));
+
+        // Then — Rejected as invalidMove without overflowing or mutating state
+        expect(blockedResult.accepted, isFalse);
+        expect(blockedResult.rejection, equals(Rejection.invalidMove));
+        expect(scenario.session, equals(beforeBlocked));
+      },
+    );
+
+    test(
+      'should_declare_game_over_when_only_adjacent_equal_tiles_on_full_board_are_capped',
+      () {
+        // Given — Radius-1 board with two adjacent 1,048,576 tiles at (1,0) &
+        // (1,-1), 4 distinct lower tiles, and only (0,0) empty. Sliding East
+        // shifts (-1,0)=8 into (0,0) and deterministically spawns Tile(2) at
+        // (-1,0), leaving a full 7/7 board whose sole adjacent equal pair is
+        // the two capped 1,048,576 tiles.
+        final scenario = endlessUncappedTargetScenario(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(1, 0): Tile(Tile.maxValue),
+            const Coord(1, -1): Tile(Tile.maxValue),
+            const Coord(0, -1): Tile(64),
+            const Coord(0, 1): Tile(32),
+            const Coord(-1, 1): Tile(16),
+            const Coord(-1, 0): Tile(8),
+          }, radius: 1),
+          seed: 3,
+        );
+
+        // When
+        final result = scenario.play(const Slide(HexDirection.e));
+
+        // Then
+        expect(result.accepted, isTrue);
+        expect(scenario.session.state.board.occupiedCount, equals(7));
+        expect(
+          scenario.session.state.board.get(const Coord(1, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(
+          scenario.session.state.board.get(const Coord(1, -1)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(scenario.session.status, equals(GameStatus.lost));
+        expect(result.events.whereType<GameOver>(), hasLength(1));
+        expect(result.events.whereType<Victory>(), isEmpty);
+
+        // Confirm direct rule evaluation agrees on the resulting full board
+        final rules = HexaMergeRules<Tile>(
+          rng: SeededRandom(1),
+          spawnCell: (_) => Tile(2),
+          isTargetReached: (_, _) => false,
+        );
+        expect(rules.evaluate(scenario.session.state), equals(GameStatus.lost));
+        for (final direction in HexDirection.values) {
+          expect(
+            rules.validate(scenario.session.state, Slide(direction)).ok,
+            isFalse,
+          );
+        }
+      },
+    );
+
+    test(
+      'should_merge_524288_pair_into_max_tile_and_win_when_target_is_max_value',
+      () {
+        // Given — Two 524,288 tiles ready to merge into 1,048,576
+        final scenario = stagedMerge(
+          board: HexaMergeMother.boardWithCells({
+            const Coord(1, 0): Tile(524288),
+            const Coord(2, 0): Tile(524288),
+          }),
+          targetTile: Tile(Tile.maxValue),
+          seed: 5,
+        );
+
+        // When
+        final result = scenario.play(const Slide(HexDirection.e));
+
+        // Then
+        expect(result.accepted, isTrue);
+        expect(scenario.session.status, equals(GameStatus.won));
+        expect(
+          scenario.session.state.board.get(const Coord(2, 0)),
+          equals(Tile(Tile.maxValue)),
+        );
+        expect(scenario.session.score, equals(const Score(Tile.maxValue)));
+        expect(result.events.whereType<Victory>(), hasLength(1));
+      },
+    );
+  });
 }
 
 final class _FakeMergeable implements IMergeable<_FakeMergeable> {
